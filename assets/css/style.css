@@ -2,6 +2,12 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* No tap flash on touch (mobile). Inherited by every element in both light and
+   dark themes, so tapping a card/button/nav item never paints the highlight over
+   the whole block. Desktop mouse clicks never paint it anyway; keyboard focus
+   outlines are untouched (still shown via :focus-visible for accessibility). */
+html { -webkit-tap-highlight-color: transparent; }
+
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 12px); background: var(--page); overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 body { font-family: var(--font); background: var(--page); color: var(--ink); font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; max-width: 100%; }

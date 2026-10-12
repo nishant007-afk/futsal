@@ -291,6 +291,20 @@ if ($sort !== 'price_asc') {
 ?>
 <div id="courtsResults">
 
+    <?php if ($filterChips): ?>
+        <div class="filter-chips">
+            <?php foreach ($filterChips as $chip): ?>
+                <a class="fc-chip" href="<?php echo base_url('pages/courts.php?' . build_query([$chip[0] => ''])); ?>" title="Remove this filter">
+                    <?php echo e($chip[1]); ?>
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </a>
+            <?php endforeach; ?>
+            <?php if (count($filterChips) > 1): ?>
+                <a class="fc-chip fc-chip-clear" href="<?php echo base_url('pages/courts.php'); ?>">Clear all</a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
 <?php if ($slot !== ''): ?>
     <div class="courts-summary" role="status">
         <i class="fa-solid fa-sliders" aria-hidden="true"></i>

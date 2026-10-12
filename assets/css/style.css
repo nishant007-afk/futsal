@@ -14679,3 +14679,17 @@ th.sortable.sorted .sort-link { color: var(--brand-700); }
     .date-range-form { justify-content: flex-start; }
     .bulk-bar { bottom: 8px; }
 }
+
+/* ============ COURTS SEARCH - MOBILE COMPACT (2x2) ============
+   On phones the 5-field toolbar collapsed to a single tall column, pushing the
+   first result ~270px down the screen. Instead: the search box stays full width
+   on top and the four filter controls (location, date, slot, sort) sit in a tight
+   2x2 grid beneath it, roughly halving the height. Placed at the end of the file
+   so it wins the cascade over the earlier single-column rules (same specificity,
+   later declaration wins). The search field spans both columns via .sf-query. */
+@media (max-width: 560px) {
+    .courts-search-main { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .courts-search-main .sf-query { grid-column: 1 / -1; }
+    /* Slightly larger tap target for the removable filter chips. */
+    .fc-chip { padding: 7px 13px; }
+}

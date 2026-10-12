@@ -436,6 +436,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     requestAnimationFrame(authRafLoop);
 
+    var loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function() {
+            var btn = loginForm.querySelector('.auth-submit-btn');
+            if (btn && !btn.disabled) {
+                var span = btn.querySelector('span');
+                var icon = btn.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+                if (span) span.textContent = 'Signing in...';
+                btn.style.opacity = '0.85';
+                btn.style.cursor = 'wait';
+            }
+        });
+    }
+
     document.addEventListener('animationstart', function(e) {
         if (e.animationName === 'autofill') syncAuthFloatingLabels();
     }, true);

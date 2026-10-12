@@ -43,6 +43,19 @@ if ($editing) {
         $previewImages[] = base_url('uploads/grounds/' . rawurlencode($gimg));
     }
 }
+
+// Upcoming blocked dates for the editor's calendar. Past dates are never listed
+// (they can't be booked anyway), so the panel only ever shows actionable days.
+$blockedList = [];
+if ($editing) {
+    $blockToday = date('Y-m-d');
+    $blockStmt = $conn->prepare('SELECT block_date FROM blocked_dates WHERE ground_id = ? AND block_date >= ? ORDER BY block_date');
+    $blockStmt->bind_param('is', $editing['id'], $blockToday);
+    $blockStmt->execute();
+    foreach ($blockStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $blockRow) {
+        $blockedList[] = $blockRow['block_date'];
+    }
+}
 if (empty($previewImages)) {
     $previewImages = [
         base_url('uploads/grounds/court_brastad_arena.jpg'),
@@ -54,7 +67,7 @@ $firstImage = $previewImages[0];
 
 // Determine default active tab based on any errors or context
 $defaultTab = 'details';
-if (!empty($_GET['tab']) && in_array($_GET['tab'], ['details', 'location', 'pricing', 'media'], true)) {
+if (!empty($_GET['tab']) && in_array($_GET['tab'], ['details', 'location', 'pricing', 'media', 'blocked'], true)) {
     $defaultTab = $_GET['tab'];
 } elseif (!empty($errors['price_per_hour']) || !empty($errors['discount_price']) || !empty($errors['open_time']) || !empty($errors['close_time']) || !empty($errors['price_weekend'])) {
     $defaultTab = 'pricing';
@@ -97,6 +110,28 @@ foreach ($grounds as $g) {
     if (!empty($g['is_active'])) $activeCourts++;
 }
 $inactiveCourts = $totalCourts - $activeCourts;
+
+// Delete-impact counts, shown in each card's delete confirm: bookings and reviews
+// both FK-cascade on ground delete, so say what goes with the court up front.
+$futureBookingCounts = [];
+$reviewCounts = [];
+if ($grounds) {
+    $gidList = implode(',', array_map(static function ($g) {
+        return (int)$g['id'];
+    }, $grounds));
+    foreach ($conn->query(
+        "SELECT ground_id, COUNT(*) AS c FROM bookings
+         WHERE ground_id IN ($gidList) AND status <> 'cancelled' AND booking_date >= CURDATE()
+         GROUP BY ground_id"
+    )->fetch_all(MYSQLI_ASSOC) as $row) {
+        $futureBookingCounts[(int)$row['ground_id']] = (int)$row['c'];
+    }
+    foreach ($conn->query(
+        "SELECT ground_id, COUNT(*) AS c FROM reviews WHERE ground_id IN ($gidList) GROUP BY ground_id"
+    )->fetch_all(MYSQLI_ASSOC) as $row) {
+        $reviewCounts[(int)$row['ground_id']] = (int)$row['c'];
+    }
+}
 ?>
 
 <!-- Quick Overview Stats Bar -->
@@ -123,6 +158,27 @@ $inactiveCourts = $totalCourts - $activeCourts;
             $gcover = ground_cover((int)$g['id']);
             $coverUrl = $gcover ? base_url('uploads/grounds/' . rawurlencode($gcover)) : base_url('uploads/grounds/court_brastad_arena.jpg');
             $galleryCount = count(ground_images((int)$g['id']));
+
+            // Delete confirm: name the court and what cascades with it.
+            $gFuture = $futureBookingCounts[(int)$g['id']] ?? 0;
+            $gReviews = $reviewCounts[(int)$g['id']] ?? 0;
+            $cascadeParts = [];
+            if ($gFuture > 0) {
+                $cascadeParts[] = $gFuture . ' upcoming booking' . ($gFuture === 1 ? '' : 's');
+            }
+            if ($gReviews > 0) {
+                $cascadeParts[] = $gReviews . ' review' . ($gReviews === 1 ? '' : 's');
+            }
+            $deleteConfirm = 'Delete "' . $g['name'] . '" permanently?'
+                . ($cascadeParts
+                    ? ' This also removes ' . implode(' and ', $cascadeParts) . ', which cannot be undone.'
+                    : ' This cannot be undone.');
+            $toggleLabel = $g['is_active']
+                ? '<i class="fa-solid fa-eye-slash"></i> Hide'
+                : '<i class="fa-solid fa-eye"></i> Show';
+            $toggleConfirm = $g['is_active']
+                ? 'Hide "' . $g['name'] . '" from players? It disappears from search and can\'t be booked until you show it again.'
+                : 'Show "' . $g['name'] . '" to players? It becomes visible and bookable again.';
             ?>
             <div class="mc-card">
                 <div class="mc-card-media">
@@ -181,15 +237,16 @@ $inactiveCourts = $totalCourts - $activeCourts;
                         <a href="<?php echo base_url('manager/grounds.php?edit=' . (int)$g['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Edit</a>
                         <a href="<?php echo base_url('pages/ground.php?id=' . (int)$g['id']); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="View Public Listing"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
                         <?php echo post_action_form(base_url('manager/grounds.php'), 'duplicate_ground', (string)(int)$g['id'], '<i class="fa-solid fa-copy"></i>', 'btn btn-outline btn-sm', 'Duplicate this ground?', 'Duplicate ground', ['title' => 'Duplicate court'], 'Duplicate ground?'); ?>
-                        <?php echo post_action_form(base_url('manager/grounds.php'), 'delete_ground', (string)(int)$g['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-sm', 'Delete this ground permanently?', 'Delete ground', ['title' => 'Delete court'], 'Delete court?'); ?>
+                        <?php echo post_action_form(base_url('manager/grounds.php'), 'toggle_active', (string)(int)$g['id'], $toggleLabel, 'btn btn-outline btn-sm', $toggleConfirm, ($g['is_active'] ? 'Hide ' : 'Show ') . $g['name'] . ' from players', ['title' => 'Change visibility'], 'Change visibility?'); ?>
+                        <?php echo post_action_form(base_url('manager/grounds.php'), 'delete_ground', (string)(int)$g['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-sm', $deleteConfirm, 'Delete ' . $g['name'], ['title' => 'Delete court'], 'Delete court?'); ?>
                     </div>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
 <?php else: ?>
-    <div class="empty reveal" style="padding: 56px 24px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); text-align: center; margin-top: 14px;">
-        <span class="big" style="font-size: 3.2rem; color: var(--ink-4); margin-bottom: 14px; display: inline-block;"><i class="fa-solid fa-store"></i></span>
+    <div class="empty reveal" style="padding: 40px 20px; text-align: center; margin-top: 14px;">
+        <span class="big" style="margin-bottom: 14px; display: inline-flex;"><i class="fa-solid fa-store"></i></span>
         <h3 style="margin: 0 0 8px 0; font-size: 1.3rem;">No courts added yet</h3>
         <p class="muted" style="max-width: 460px; margin: 0 auto 24px; font-size: 0.95rem;">You haven't listed any futsal courts yet. Add your court details, set prices, and upload photos to start receiving player bookings.</p>
         <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Your First Court</a>
@@ -265,6 +322,17 @@ $inactiveCourts = $totalCourts - $activeCourts;
                 <button type="button" class="editor-tab-btn" data-tab="media" role="tab" aria-selected="false" aria-controls="panel-media">
                     <i class="fa-solid fa-images"></i> Media & QR
                 </button>
+                <?php if ($editing): ?>
+                <button type="button" class="editor-tab-btn" data-tab="blocked" role="tab" aria-selected="false" aria-controls="panel-blocked">
+                    <i class="fa-solid fa-calendar-xmark"></i> Blocked Dates
+                </button>
+                <?php else: ?>
+                <!-- New court: no id yet, so there are no dates to block. Not a tab (no
+                     data-tab) so the Back/Next chain and Create Ground button are untouched. -->
+                <button type="button" class="editor-tab-btn" disabled aria-disabled="true" title="Save the court first, then block dates here">
+                    <i class="fa-solid fa-lock"></i> Blocked Dates
+                </button>
+                <?php endif; ?>
                 <a href="<?php echo base_url('manager/promos.php'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener">
                     <i class="fa-solid fa-tags"></i> Promo Codes
                 </a>
@@ -574,6 +642,65 @@ $inactiveCourts = $totalCourts - $activeCourts;
                 </div>
             <?php endif; ?>
 
+            <?php if ($editing): ?>
+                <!-- TAB: BLOCKED DATES (whole-day closures on this court) -->
+                <div class="editor-panel-card" id="panel-blocked" role="tabpanel" hidden>
+                    <div class="panel-intro">
+                        <h3>Blocked Dates</h3>
+                        <p>Close whole days on this court. Players see no slots for a blocked day; existing bookings are not cancelled for you.</p>
+                    </div>
+
+                    <div class="block-cal-bar">
+                        <button type="button" class="btn btn-outline btn-sm" id="blockPrevMonth"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                        <span class="block-cal-range" id="blockCalRange" aria-live="polite"></span>
+                        <button type="button" class="btn btn-outline btn-sm" id="blockNextMonth">Next <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+
+                    <div class="block-cal" id="blockCal"
+                         data-ground-id="<?php echo (int)$editing['id']; ?>"
+                         data-csrf="<?php echo e(csrf_token()); ?>"
+                         data-today="<?php echo date('Y-m-d'); ?>"
+                         data-max="<?php echo date('Y-m-d', strtotime('+6 months')); ?>"
+                         data-blocked="<?php echo e(json_encode($blockedList)); ?>"
+                         data-action="<?php echo e(base_url('manager/grounds.php')); ?>">
+                        <div class="block-cal-month" id="blockMonthA"></div>
+                        <div class="block-cal-month" id="blockMonthB"></div>
+                    </div>
+
+                    <p class="field-error block-cal-error" id="blockCalError" role="alert" hidden><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+
+                    <!-- Plain fallback: works without JS (and if the calendar script fails). -->
+                    <form method="post" action="" id="blockDateFallback" class="block-fallback">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="toggle_block" value="1">
+                        <input type="hidden" name="ground_id" value="<?php echo (int)$editing['id']; ?>">
+                        <label for="blockDateInput">Block a specific date</label>
+                        <input type="date" id="blockDateInput" name="block_date" min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+6 months')); ?>" required>
+                        <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-xmark"></i> Block this date</button>
+                    </form>
+
+                    <div class="block-upcoming">
+                        <h4 class="block-upcoming-title">Upcoming blocked dates</h4>
+                        <span class="block-upcoming-count" id="blockUpcomingCount"><?php echo count($blockedList); ?> blocked</span>
+                    </div>
+                    <ul class="block-upcoming-list" id="blockUpcomingList">
+                        <?php foreach ($blockedList as $bd): ?>
+                            <li data-date="<?php echo e($bd); ?>">
+                                <span class="block-upcoming-date"><i class="fa-solid fa-calendar-xmark"></i> <?php echo e(date('D, M j, Y', strtotime($bd))); ?></span>
+                                <form method="post" action="" class="d-inline">
+                                    <?php echo csrf_field(); ?>
+                                    <input type="hidden" name="toggle_block" value="1">
+                                    <input type="hidden" name="ground_id" value="<?php echo (int)$editing['id']; ?>">
+                                    <input type="hidden" name="block_date" value="<?php echo e($bd); ?>">
+                                    <button type="submit" class="btn btn-outline btn-sm" aria-label="Unblock <?php echo e(date('D, M j, Y', strtotime($bd))); ?>">Unblock</button>
+                                </form>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="muted block-upcoming-empty" id="blockUpcomingEmpty"<?php echo $blockedList ? ' hidden' : ''; ?>>No upcoming blocked dates — this court is open for bookings on every open day.</p>
+                </div>
+            <?php endif; ?>
+
             <!-- Card Bottom Action Bar (Next link on right side beside Create Ground / Save Changes) -->
             <div class="editor-card-footer">
                 <div class="action-footer-left">
@@ -633,6 +760,121 @@ $inactiveCourts = $totalCourts - $activeCourts;
 <?php endif; ?>
 
 <style>
+/* Blocked dates panel (court editor) — the day grid itself uses .block-cal* from style.css */
+.block-cal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.block-cal-range {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+.block-cal-error[hidden] {
+    display: none;
+}
+.block-cal-day.is-busy {
+    opacity: 0.55;
+    pointer-events: none;
+}
+/* style.css marks blocked days as non-interactive; here they toggle back open. */
+.block-cal-day.blocked {
+    cursor: pointer;
+}
+.editor-panel-card input.js-invalid,
+.editor-panel-card textarea.js-invalid,
+.editor-panel-card select.js-invalid {
+    border-color: var(--danger);
+}
+.block-fallback {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-2);
+    border-radius: var(--r-md);
+}
+.block-fallback label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink-3);
+    margin: 0;
+}
+.block-fallback input[type="date"] {
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+}
+.block-fallback[hidden] {
+    display: none;
+}
+.block-upcoming {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 8px;
+}
+.block-upcoming-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--ink);
+}
+.block-upcoming-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.block-upcoming-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.block-upcoming-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--bg);
+}
+.block-upcoming-date {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.block-upcoming-date i {
+    color: var(--danger);
+}
+.block-upcoming-empty {
+    font-size: 0.9rem;
+    margin: 0;
+}
+.block-upcoming-empty[hidden] {
+    display: none;
+}
+
 /* Stats bar in My Courts */
 .courts-stat-strip {
     display: flex;
@@ -821,6 +1063,7 @@ $inactiveCourts = $totalCourts - $activeCourts;
 .mc-card-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
 }
 .mc-card-actions .btn {
@@ -1218,7 +1461,7 @@ $inactiveCourts = $totalCourts - $activeCourts;
       and on mobile min-height: 56px; padding: 27px 13px 7px.  */
 .editor-panel-card .input-group.floating input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
     min-height: 46px;
-    padding: 21px 14px 2px !important;
+    padding: 21px 16px 2px 16px !important;
 }
 
 /* 2. Tighter, single-source spacing: the grid gap owns the rhythm, the
@@ -1271,7 +1514,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'details': 'Details',
         'pricing': 'Pricing & Hours',
         'location': 'Location & Pin',
-        'media': 'Media & QR'
+        'media': 'Media & QR',
+        'blocked': 'Blocked Dates'
     };
 
     function switchTab(targetKey) {
@@ -1388,29 +1632,69 @@ document.addEventListener('DOMContentLoaded', function () {
             if (target) { switchTab(target); }
         });
     }
+
+    // Inline client-side check for the required Details fields. Messages match the
+    // server-side ones, and each error is printed under its own field (the old
+    // version used alert() and read `target` before it was assigned, so the whole
+    // block ran on every Next click with no way to see which field was wrong).
+    function clearClientErrors() {
+        Array.prototype.forEach.call(document.querySelectorAll('.js-client-error'), function (el) {
+            el.parentNode.removeChild(el);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.js-invalid'), function (el) {
+            el.classList.remove('js-invalid');
+        });
+    }
+
+    function setClientError(fieldId, message) {
+        var input = document.getElementById(fieldId);
+        if (!input) { return; }
+        var group = input.closest('.form-group') || input.parentNode;
+        var p = document.createElement('p');
+        p.className = 'field-error js-client-error';
+        p.setAttribute('role', 'alert');
+        var icon = document.createElement('i');
+        icon.className = 'fa-solid fa-circle-exclamation';
+        p.appendChild(icon);
+        p.appendChild(document.createTextNode(message));
+        group.appendChild(p);
+        input.classList.add('js-invalid');
+    }
+
+    function validateDetails() {
+        clearClientErrors();
+
+        var nameVal = (document.getElementById('name') || {}).value || '';
+        var locVal = (document.getElementById('location') || {}).value || '';
+        var capVal = (document.getElementById('capacity') || {}).value || '';
+        var priceVal = (document.getElementById('price_per_hour') || {}).value || '';
+
+        var failed = [];
+        if (!nameVal.trim()) { setClientError('name', 'Enter a name for this ground.'); failed.push('name'); }
+        if (!locVal.trim()) { setClientError('location', 'Enter where this court is located.'); failed.push('location'); }
+        if (!capVal || parseInt(capVal, 10) < 1) { setClientError('capacity', 'Capacity must be at least 1 player.'); failed.push('capacity'); }
+        if (!priceVal || isNaN(parseFloat(priceVal)) || parseFloat(priceVal) <= 0) { setClientError('price_per_hour', 'Price must be greater than zero.'); failed.push('price_per_hour'); }
+
+        if (failed.length > 0) {
+            var first = document.getElementById(failed[0]);
+            if (first) { first.focus(); }
+            return false;
+        }
+        return true;
+    }
+
     if (nextBtn) {
         nextBtn.addEventListener('click', function () {
-            // When switching to details tab from another tab, validate required fields
+            // Read the destination first — it was referenced below before assignment.
+            var target = this.getAttribute('data-target');
             var currentTarget = document.querySelector('.editor-tab-btn.active');
             var currentTab = currentTarget ? currentTarget.getAttribute('data-tab') : null;
 
-            // If we're on or moving to details tab, validate required fields
-            if (!target || target === 'details' || currentTab === 'details') {
-                var name = document.getElementById('name')?.value.trim();
-                var location = document.getElementById('location')?.value.trim();
-                var capacity = document.getElementById('capacity')?.value;
-                var price = document.getElementById('price_per_hour')?.value;
-
-                var hasErrors = false;
-                if (!name) { alert('Please enter a ground name.'); hasErrors = true; }
-                if (!location) { alert('Please enter a location.'); hasErrors = true; }
-                if (!capacity || capacity < 1) { alert('Please enter a valid capacity.'); hasErrors = true; }
-                if (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0) { alert('Please enter a valid price per hour.'); hasErrors = true; }
-
-                if (hasErrors) { return; }
+            // Leaving (or heading back to) the Details tab: required fields first.
+            if (target === 'details' || currentTab === 'details') {
+                if (!validateDetails()) { return; }
             }
 
-            var target = this.getAttribute('data-target');
             if (target) { switchTab(target); }
         });
     }
@@ -1601,6 +1885,264 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     wireDropzone(document.getElementById('qrDropzone'), qrInput, handleQrFile);
+
+    // 4. Blocked dates: two side-by-side month calendars (this month + next),
+    //    day buttons toggle through grounds_actions.php's toggle_block handler.
+    var blockCal = document.getElementById('blockCal');
+    if (blockCal) {
+        var blockedSet = new Set();
+        try {
+            (JSON.parse(blockCal.getAttribute('data-blocked') || '[]') || []).forEach(function (d) {
+                if (typeof d === 'string') { blockedSet.add(d); }
+            });
+        } catch (parseErr) {
+            blockedSet = new Set();
+        }
+
+        var blockAction = blockCal.getAttribute('data-action') || '';
+        var blockGroundId = blockCal.getAttribute('data-ground-id') || '';
+        var blockCsrf = blockCal.getAttribute('data-csrf') || '';
+        var blockTodayStr = blockCal.getAttribute('data-today') || '';
+        var blockMaxStr = blockCal.getAttribute('data-max') || '';
+
+        var blockMonthA = document.getElementById('blockMonthA');
+        var blockMonthB = document.getElementById('blockMonthB');
+        var blockRange = document.getElementById('blockCalRange');
+        var blockPrevBtn = document.getElementById('blockPrevMonth');
+        var blockNextBtn = document.getElementById('blockNextMonth');
+        var blockError = document.getElementById('blockCalError');
+        var blockUpcomingList = document.getElementById('blockUpcomingList');
+        var blockUpcomingCount = document.getElementById('blockUpcomingCount');
+        var blockUpcomingEmpty = document.getElementById('blockUpcomingEmpty');
+        var blockFallback = document.getElementById('blockDateFallback');
+
+        var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+        function blockYmd(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function blockParse(ymd) {
+            var p = ymd.split('-');
+            return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+        }
+        function blockPretty(ymd) {
+            var d = blockParse(ymd);
+            return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Window: today .. +6 months, matching the server-side guard.
+        var blockMinMonth = (function () { var d = blockParse(blockTodayStr); return new Date(d.getFullYear(), d.getMonth(), 1); }());
+        var blockMaxMonth = (function () { var d = blockParse(blockMaxStr); return new Date(d.getFullYear(), d.getMonth(), 1); }());
+        var blockCursor = new Date(blockMinMonth);
+
+        function renderMonth(container, year, month) {
+            container.innerHTML = '';
+
+            var head = document.createElement('div');
+            head.className = 'block-cal-head';
+            head.textContent = MONTH_LONG[month] + ' ' + year;
+            container.appendChild(head);
+
+            var dow = document.createElement('div');
+            dow.className = 'block-cal-dow';
+            ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(function (label) {
+                var s = document.createElement('span');
+                s.textContent = label;
+                dow.appendChild(s);
+            });
+            container.appendChild(dow);
+
+            var grid = document.createElement('div');
+            grid.className = 'block-cal-grid';
+
+            var first = new Date(year, month, 1);
+            var offset = (first.getDay() + 6) % 7; // weeks start Monday
+            var daysInMonth = new Date(year, month + 1, 0).getDate();
+            var i;
+            for (i = 0; i < offset; i++) {
+                var blank = document.createElement('div');
+                blank.className = 'block-cal-empty';
+                grid.appendChild(blank);
+            }
+            for (i = 1; i <= daysInMonth; i++) {
+                var ymd = blockYmd(new Date(year, month, i));
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'block-cal-day';
+                btn.textContent = String(i);
+                btn.setAttribute('data-date', ymd);
+                if (ymd < blockTodayStr || ymd > blockMaxStr) {
+                    btn.classList.add('past');
+                    btn.disabled = true;
+                    btn.title = (ymd < blockTodayStr) ? 'Past date' : 'You can only block dates up to 6 months ahead';
+                } else {
+                    btn.setAttribute('aria-pressed', blockedSet.has(ymd) ? 'true' : 'false');
+                    if (blockedSet.has(ymd)) {
+                        btn.classList.add('blocked');
+                        btn.title = 'Blocked — click to unblock';
+                    } else {
+                        btn.title = 'Click to block this day';
+                    }
+                }
+                grid.appendChild(btn);
+            }
+            container.appendChild(grid);
+        }
+
+        function renderCalendars() {
+            var nextMonth = new Date(blockCursor.getFullYear(), blockCursor.getMonth() + 1, 1);
+            renderMonth(blockMonthA, blockCursor.getFullYear(), blockCursor.getMonth());
+            renderMonth(blockMonthB, nextMonth.getFullYear(), nextMonth.getMonth());
+
+            if (blockRange) {
+                blockRange.textContent = MONTH_SHORT[blockCursor.getMonth()] + ' ' + blockCursor.getFullYear()
+                    + ' – ' + MONTH_SHORT[nextMonth.getMonth()] + ' ' + nextMonth.getFullYear();
+            }
+            if (blockPrevBtn) { blockPrevBtn.disabled = blockCursor.getTime() <= blockMinMonth.getTime(); }
+            if (blockNextBtn) {
+                var after = new Date(blockCursor.getFullYear(), blockCursor.getMonth() + 2, 1);
+                blockNextBtn.disabled = after.getTime() > blockMaxMonth.getTime();
+            }
+        }
+
+        function showBlockError(msg) {
+            if (!blockError) { return; }
+            blockError.querySelector('span').textContent = msg;
+            blockError.hidden = false;
+        }
+        function hideBlockError() {
+            if (blockError) { blockError.hidden = true; }
+        }
+
+        function buildUpcomingItem(ymd) {
+            var li = document.createElement('li');
+            li.setAttribute('data-date', ymd);
+
+            var span = document.createElement('span');
+            span.className = 'block-upcoming-date';
+            var icon = document.createElement('i');
+            icon.className = 'fa-solid fa-calendar-xmark';
+            span.appendChild(icon);
+            span.appendChild(document.createTextNode(' ' + blockPretty(ymd)));
+            li.appendChild(span);
+
+            var form = document.createElement('form');
+            form.method = 'post';
+            form.className = 'd-inline';
+            [['csrf_token', blockCsrf], ['toggle_block', '1'], ['ground_id', blockGroundId], ['block_date', ymd]].forEach(function (pair) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = pair[0];
+                input.value = pair[1];
+                form.appendChild(input);
+            });
+            var btn = document.createElement('button');
+            btn.type = 'submit';
+            btn.className = 'btn btn-outline btn-sm';
+            btn.textContent = 'Unblock';
+            btn.setAttribute('aria-label', 'Unblock ' + blockPretty(ymd));
+            form.appendChild(btn);
+            li.appendChild(form);
+            return li;
+        }
+
+        function renderUpcoming() {
+            if (!blockUpcomingList) { return; }
+            var dates = Array.from(blockedSet).sort();
+            blockUpcomingList.innerHTML = '';
+            dates.forEach(function (d) { blockUpcomingList.appendChild(buildUpcomingItem(d)); });
+            if (blockUpcomingCount) { blockUpcomingCount.textContent = dates.length + ' blocked'; }
+            if (blockUpcomingEmpty) { blockUpcomingEmpty.hidden = dates.length > 0; }
+        }
+
+        function applyDayState(ymd) {
+            var isBlocked = blockedSet.has(ymd);
+            Array.prototype.forEach.call(blockCal.querySelectorAll('.block-cal-day[data-date="' + ymd + '"]'), function (b) {
+                b.classList.toggle('blocked', isBlocked);
+                b.setAttribute('aria-pressed', isBlocked ? 'true' : 'false');
+                b.title = isBlocked ? 'Blocked — click to unblock' : 'Click to block this day';
+                b.classList.remove('is-busy');
+            });
+        }
+
+        function toggleBlockDate(ymd, btn) {
+            if (!btn || btn.classList.contains('is-busy')) { return; }
+            if (ymd < blockTodayStr || ymd > blockMaxStr) { return; }
+
+            var willBlock = !blockedSet.has(ymd);
+            btn.classList.add('is-busy');
+            hideBlockError();
+
+            // Optimistic: flip the day and the list now, roll back if the POST fails.
+            if (willBlock) { blockedSet.add(ymd); } else { blockedSet.delete(ymd); }
+            applyDayState(ymd);
+            renderUpcoming();
+
+            var body = new URLSearchParams();
+            body.append('toggle_block', '1');
+            body.append('ground_id', blockGroundId);
+            body.append('block_date', ymd);
+            body.append('csrf_token', blockCsrf);
+
+            fetch(blockAction, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'xmlhttprequest',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                },
+                body: body.toString()
+            }).then(function (res) {
+                return res.json();
+            }).then(function (data) {
+                if (!data || data.ok !== true) {
+                    throw new Error((data && data.error) || 'Could not save that date.');
+                }
+                // Server state wins (it validated the date and the uniqueness guard).
+                if (data.blocked) { blockedSet.add(data.date); } else { blockedSet.delete(data.date); }
+                applyDayState(data.date);
+                renderUpcoming();
+            }).catch(function (err) {
+                if (willBlock) { blockedSet.delete(ymd); } else { blockedSet.add(ymd); }
+                applyDayState(ymd);
+                renderUpcoming();
+
+                var msg = (err && err.message) ? err.message : 'Could not save that date.';
+                showBlockError(msg);
+                if (typeof showToast === 'function') {
+                    showToast({ message: msg, type: 'error' });
+                }
+            });
+        }
+
+        blockCal.addEventListener('click', function (e) {
+            var btn = e.target.closest('.block-cal-day');
+            if (!btn || btn.disabled) { return; }
+            toggleBlockDate(btn.getAttribute('data-date'), btn);
+        });
+
+        if (blockPrevBtn) {
+            blockPrevBtn.addEventListener('click', function () {
+                if (blockCursor.getTime() <= blockMinMonth.getTime()) { return; }
+                blockCursor = new Date(blockCursor.getFullYear(), blockCursor.getMonth() - 1, 1);
+                renderCalendars();
+            });
+        }
+        if (blockNextBtn) {
+            blockNextBtn.addEventListener('click', function () {
+                var after = new Date(blockCursor.getFullYear(), blockCursor.getMonth() + 2, 1);
+                if (after.getTime() > blockMaxMonth.getTime()) { return; }
+                blockCursor = new Date(blockCursor.getFullYear(), blockCursor.getMonth() + 1, 1);
+                renderCalendars();
+            });
+        }
+
+        renderCalendars();
+        renderUpcoming();
+        // The calendar is live, so the no-JS date form would only duplicate it.
+        if (blockFallback) { blockFallback.hidden = true; }
+    }
 });
 </script>
 <?php endif; ?>

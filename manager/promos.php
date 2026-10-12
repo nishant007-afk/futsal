@@ -4,19 +4,40 @@ require_manager();
 
 $errors = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
-    verify_csrf();
-    $code = strtoupper(trim($_POST['code'] ?? ''));
-    $discount_type = $_POST['discount_type'] ?? 'percent';
-    $discount_value = (float)($_POST['discount_value'] ?? 0);
-    $min_total = (float)($_POST['min_total'] ?? 0);
-    $max_uses = (int)($_POST['max_uses'] ?? 0);
-    $starts_at = trim($_POST['starts_at'] ?? '') ?: null;
-    $expires_at = trim($_POST['expires_at'] ?? '') ?: null;
+/**
+ * Shared validation for the create and edit forms (same rules, one source).
+ * Returns ['errors' => [...], 'clean' => [...]] where 'clean' holds normalised
+ * string values so flash_form() can repopulate either form. $in['code'] is only
+ * passed when creating: an existing code is immutable, so there is nothing to
+ * re-check once it is in the table.
+ */
+function promo_validate(array $in): array
+{
+    $errors = [];
+    $clean = [
+        'discount_type' => (string)($in['discount_type'] ?? 'percent'),
+        'discount_value' => (string)(float)($in['discount_value'] ?? 0),
+        'min_total' => (string)(float)($in['min_total'] ?? 0),
+        'max_uses' => (string)(int)($in['max_uses'] ?? 0),
+        'starts_at' => trim((string)($in['starts_at'] ?? '')),
+        'expires_at' => trim((string)($in['expires_at'] ?? '')),
+    ];
 
-    if (!preg_match('/^[A-Z0-9_-]{3,40}$/', $code)) {
-        $errors['code'] = 'Code must be 3-40 characters using letters, numbers, dash or underscore.';
+    if (array_key_exists('code', $in)) {
+        $code = strtoupper(trim((string)$in['code']));
+        $clean['code'] = $code;
+        if (!preg_match('/^[A-Z0-9_-]{3,40}$/', $code)) {
+            $errors['code'] = 'Code must be 3-40 characters using letters, numbers, dash or underscore.';
+        }
     }
+
+    $discount_type = $clean['discount_type'];
+    $discount_value = (float)$clean['discount_value'];
+    $min_total = (float)$clean['min_total'];
+    $max_uses = (int)$clean['max_uses'];
+    $starts_at = $clean['starts_at'] !== '' ? $clean['starts_at'] : null;
+    $expires_at = $clean['expires_at'] !== '' ? $clean['expires_at'] : null;
+
     if (!in_array($discount_type, ['percent', 'flat'], true)) {
         $errors['discount_type'] = 'Discount type is invalid.';
     } else {
@@ -41,17 +62,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
     if ($starts_at && $expires_at && $expires_at < $starts_at) {
         $errors['expires_at'] = 'End date must be on or after the start date.';
     }
+
+    return ['errors' => $errors, 'clean' => $clean];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
+    verify_csrf();
+    $res = promo_validate([
+        'code' => $_POST['code'] ?? '',
+        'discount_type' => $_POST['discount_type'] ?? 'percent',
+        'discount_value' => $_POST['discount_value'] ?? 0,
+        'min_total' => $_POST['min_total'] ?? 0,
+        'max_uses' => $_POST['max_uses'] ?? 0,
+        'starts_at' => $_POST['starts_at'] ?? '',
+        'expires_at' => $_POST['expires_at'] ?? '',
+    ]);
+    $errors = $res['errors'];
+    $clean = $res['clean'];
+    $code = $clean['code'];
+
     if ($errors) {
-        flash_form($errors, [
-            'code' => $code,
-            'discount_type' => $discount_type,
-            'discount_value' => (string)$discount_value,
-            'min_total' => (string)$min_total,
-            'max_uses' => (string)$max_uses,
-            'starts_at' => (string)$starts_at,
-            'expires_at' => (string)$expires_at,
-        ]);
+        flash_form($errors, $clean);
     } else {
+        $discount_type = $clean['discount_type'];
+        $discount_value = (float)$clean['discount_value'];
+        $min_total = (float)$clean['min_total'];
+        $max_uses = (int)$clean['max_uses'];
+        $starts_at = $clean['starts_at'] !== '' ? $clean['starts_at'] : null;
+        $expires_at = $clean['expires_at'] !== '' ? $clean['expires_at'] : null;
         $stmt = $conn->prepare('INSERT INTO promo_codes (manager_id, code, discount_type, discount_value, min_total, max_uses, starts_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->bind_param('issddiss', $_SESSION['user_id'], $code, $discount_type, $discount_value, $min_total, $max_uses, $starts_at, $expires_at);
         if ($stmt->execute()) {
@@ -66,6 +104,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
         }
     }
     redirect('manager/promos.php');
+}
+
+// Editing keeps the code itself fixed (players may already hold it), so this
+// updates everything else. Scoped to the owner twice over: the lookup and the
+// UPDATE both carry manager_id.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_promo'])) {
+    verify_csrf();
+    $id = (int)($_POST['promo_id'] ?? 0);
+    $stmt = $conn->prepare('SELECT code FROM promo_codes WHERE id = ? AND manager_id = ?');
+    $stmt->bind_param('ii', $id, $_SESSION['user_id']);
+    $stmt->execute();
+    $mine = $stmt->get_result()->fetch_assoc();
+    if (!$mine) {
+        set_flash_error(
+            'We couldn\'t find that promo code.',
+            'It may have been deleted, or it isn\'t linked to your account.',
+            'Refresh your promo list to see what you can manage.',
+            'manager/promos.php'
+        );
+        redirect('manager/promos.php');
+    }
+
+    $res = promo_validate([
+        'discount_type' => $_POST['discount_type'] ?? 'percent',
+        'discount_value' => $_POST['discount_value'] ?? 0,
+        'min_total' => $_POST['min_total'] ?? 0,
+        'max_uses' => $_POST['max_uses'] ?? 0,
+        'starts_at' => $_POST['starts_at'] ?? '',
+        'expires_at' => $_POST['expires_at'] ?? '',
+    ]);
+    if ($res['errors']) {
+        flash_form($res['errors'], $res['clean']);
+        redirect('manager/promos.php?edit=' . $id);
+    }
+
+    $clean = $res['clean'];
+    $discount_type = $clean['discount_type'];
+    $discount_value = (float)$clean['discount_value'];
+    $min_total = (float)$clean['min_total'];
+    $max_uses = (int)$clean['max_uses'];
+    $starts_at = $clean['starts_at'] !== '' ? $clean['starts_at'] : null;
+    $expires_at = $clean['expires_at'] !== '' ? $clean['expires_at'] : null;
+    $stmt = $conn->prepare(
+        'UPDATE promo_codes SET discount_type = ?, discount_value = ?, min_total = ?, max_uses = ?, starts_at = ?, expires_at = ?
+         WHERE id = ? AND manager_id = ?'
+    );
+    $stmt->bind_param('sddissii', $discount_type, $discount_value, $min_total, $max_uses, $starts_at, $expires_at, $id, $_SESSION['user_id']);
+    if ($stmt->execute()) {
+        set_flash('success', 'Promo code ' . $mine['code'] . ' updated.');
+    } else {
+        set_flash_error('Could not update that promo code.', 'The database rejected the change.', 'Try again.', 'manager/promos.php?edit=' . $id);
+    }
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_promo'])) {
@@ -97,22 +188,225 @@ $old = form_old();
 // using the shared promo_status() so the two can never disagree.
 $promoStats = manager_promo_stats((int)$_SESSION['user_id'], $promos, $today);
 
-$page_title = 'Promo Codes';
+// Optional code search (?q=...). Stats above stay all-codes; only the table filters.
+$q = trim((string)($_GET['q'] ?? ''));
+$shownPromos = $promos;
+if ($q !== '') {
+    $shownPromos = array_values(array_filter($promos, static function ($p) use ($q) {
+        return stripos((string)$p['code'], $q) !== false;
+    }));
+}
+
+// ?edit=<id> -> the same form, prefilled, for updating an existing code.
+$editingPromo = null;
+if (isset($_GET['edit'])) {
+    $editId = (int)$_GET['edit'];
+    $stmt = $conn->prepare('SELECT * FROM promo_codes WHERE id = ? AND manager_id = ?');
+    $stmt->bind_param('ii', $editId, $_SESSION['user_id']);
+    $stmt->execute();
+    $editingPromo = $stmt->get_result()->fetch_assoc();
+    if (!$editingPromo) {
+        set_flash_error(
+            'We couldn\'t find that promo code.',
+            'It may have been removed, or it isn\'t linked to your account.',
+            'Refresh your promo list to see what you can manage.',
+            'manager/promos.php'
+        );
+        redirect('manager/promos.php');
+    }
+}
+
+// ?usage=<id> -> which bookings actually redeemed this code.
+$usagePromo = null;
+$usageRows = [];
+$usageTotal = 0;
+$usageShown = 0;
+$usageDiscount = 0.0;
+$usageFuture = 0;
+if (isset($_GET['usage'])) {
+    $usageId = (int)$_GET['usage'];
+    $stmt = $conn->prepare('SELECT * FROM promo_codes WHERE id = ? AND manager_id = ?');
+    $stmt->bind_param('ii', $usageId, $_SESSION['user_id']);
+    $stmt->execute();
+    $usagePromo = $stmt->get_result()->fetch_assoc();
+    if (!$usagePromo) {
+        set_flash_error(
+            'We couldn\'t find that promo code.',
+            'It may have been removed, or it isn\'t linked to your account.',
+            'Refresh your promo list to see what you can manage.',
+            'manager/promos.php'
+        );
+        redirect('manager/promos.php');
+    }
+    $usageId = (int)$usagePromo['id'];
+
+    $stmt = $conn->prepare(
+        'SELECT COUNT(*) c,
+                COALESCE(SUM(b.discount), 0) d,
+                COALESCE(SUM(CASE WHEN b.status != "cancelled" AND b.booking_date >= CURDATE() THEN 1 ELSE 0 END), 0) f
+         FROM bookings b
+         INNER JOIN grounds g ON g.id = b.ground_id AND g.manager_id = ?
+         WHERE b.promo_id = ?'
+    );
+    $stmt->bind_param('ii', $_SESSION['user_id'], $usageId);
+    $stmt->execute();
+    $sumRow = $stmt->get_result()->fetch_assoc();
+    $usageTotal = (int)($sumRow['c'] ?? 0);
+    $usageDiscount = (float)($sumRow['d'] ?? 0);
+    $usageFuture = (int)($sumRow['f'] ?? 0);
+
+    // 51 rows: the extra one only tells us whether a "more" line is needed.
+    $stmt = $conn->prepare(
+        'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount,
+                b.status, b.payment_status, b.created_at,
+                u.name AS user_name, u.email AS user_email, g.name AS ground_name
+         FROM bookings b
+         INNER JOIN grounds g ON g.id = b.ground_id AND g.manager_id = ?
+         LEFT JOIN users u ON u.id = b.user_id
+         WHERE b.promo_id = ?
+         ORDER BY b.created_at DESC, b.id DESC
+         LIMIT 51'
+    );
+    $stmt->bind_param('ii', $_SESSION['user_id'], $usageId);
+    $stmt->execute();
+    $allUsage = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $usageShown = min($usageTotal, count($allUsage));
+    $usageRows = array_slice($allUsage, 0, 50);
+}
+
+$page_title = $usagePromo ? 'Promo Usage'
+    : ($editingPromo ? 'Edit Promo Code' : 'Promo Codes');
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">My Promo Codes</h1>
+        <?php if ($editingPromo || $usagePromo): ?>
+            <a href="<?php echo qs_url('manager/promos.php', ['edit' => '', 'usage' => '']); ?>" class="page-back-arrow" aria-label="Back to promo codes"><i class="fa-solid fa-arrow-left"></i></a>
+        <?php else: ?>
+            <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <?php endif; ?>
+        <h1 class="page-title"><?php echo $usagePromo ? 'Promo Redemptions' : ($editingPromo ? 'Edit Promo Code' : 'My Promo Codes'); ?></h1>
+        <?php if ($usagePromo || $editingPromo): ?>
+            <span class="promo-chip promo-chip--page"><?php echo e($usagePromo ? $usagePromo['code'] : $editingPromo['code']); ?></span>
+        <?php endif; ?>
     </div>
 </div>
 
+<?php if ($usagePromo): ?>
+<!-- ======================= REDEMPTION DETAIL (?usage=) ======================= -->
+<div class="promo-usage reveal">
+    <div class="promo-stats" role="group" aria-label="Redemption summary">
+        <div class="promo-stat">
+            <span class="promo-stat-label">Redemptions</span>
+            <strong class="promo-stat-value"><?php echo number_format($usageTotal); ?></strong>
+            <span class="promo-stat-hint">bookings that used this code</span>
+        </div>
+        <div class="promo-stat">
+            <span class="promo-stat-label">Total Discount Given</span>
+            <strong class="promo-stat-value"><?php echo format_price($usageDiscount); ?></strong>
+            <span class="promo-stat-hint">across those bookings</span>
+        </div>
+        <div class="promo-stat">
+            <span class="promo-stat-label">Still To Play</span>
+            <strong class="promo-stat-value"><?php echo number_format($usageFuture); ?></strong>
+            <span class="promo-stat-hint">upcoming, not cancelled</span>
+        </div>
+    </div>
+
+    <p class="promo-usage-note">
+        Showing <?php echo $usageShown; ?> of <?php echo number_format($usageTotal); ?> redemption<?php echo $usageTotal === 1 ? '' : 's'; ?>
+        for <strong><?php echo e($usagePromo['code']); ?></strong><?php echo $usageTotal > $usageShown ? ' — the 50 most recent' : ''; ?>.
+        <a href="<?php echo qs_url('manager/promos.php', ['usage' => '']); ?>">Back to all promo codes</a>
+    </p>
+
+    <?php if (!$usageRows): ?>
+        <?php empty_state('fa-solid fa-ticket', 'No redemptions yet', 'As soon as a player applies this code at checkout, the booking shows up here with the discount it gave.'); ?>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Booking</th>
+                        <th>Player</th>
+                        <th>Court</th>
+                        <th>When</th>
+                        <th class="num">Total</th>
+                        <th class="num">Discount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($usageRows as $ur): ?>
+                        <?php
+                        $cancelled = $ur['status'] === 'cancelled';
+                        if ($cancelled) {
+                            $uStatusText = 'Cancelled';
+                            $uStatusIcon = 'fa-circle-xmark';
+                            $uStatusClass = 'status-cancelled';
+                        } elseif ($ur['status'] === 'pending') {
+                            $uStatusText = 'Pending';
+                            $uStatusIcon = 'fa-clock';
+                            $uStatusClass = 'status-pending';
+                        } else {
+                            $uStatusText = 'Confirmed';
+                            $uStatusIcon = 'fa-circle-check';
+                            $uStatusClass = 'status-confirmed';
+                        }
+                        ?>
+                        <tr>
+                            <td class="strong" data-label="Booking"><?php echo e($ur['booking_ref'] ?? ('#' . ($ur['id'] ?? ''))); ?></td>
+                            <td data-label="Player">
+                                <?php if (!empty($ur['user_name'])): ?>
+                                    <span class="promo-usage-player"><?php echo e($ur['user_name']); ?></span>
+                                    <span class="muted promo-usage-email"><?php echo e($ur['user_email']); ?></span>
+                                <?php else: ?>
+                                    <span class="muted">Deleted player</span>
+                                <?php endif; ?>
+                            </td>
+                            <td data-label="Court"><?php echo e($ur['ground_name']); ?></td>
+                            <td data-label="When">
+                                <?php echo e(date('D, M j, Y', strtotime($ur['booking_date']))); ?>
+                                <span class="muted"><?php echo e(substr($ur['start_time'], 0, 5)); ?> – <?php echo e(substr($ur['end_time'], 0, 5)); ?></span>
+                            </td>
+                            <td class="num" data-label="Total"><?php echo format_price((float)$ur['total_price']); ?></td>
+                            <td class="num" data-label="Discount"><strong class="promo-usage-discount">-<?php echo format_price((float)$ur['discount']); ?></strong></td>
+                            <td data-label="Status">
+                                <span class="status-badge <?php echo $uStatusClass; ?>"><i class="fa-solid <?php echo $uStatusIcon; ?>"></i> <?php echo e($uStatusText); ?></span>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php else: ?>
 <div class="promos-layout">
 <div class="form-card reveal md" id="promoCodeForm">
-    <h3>New promo code</h3>
+    <h3><?php echo $editingPromo ? 'Edit promo code' : 'New promo code'; ?></h3>
+    <?php if ($editingPromo): ?>
+        <p class="field-hint promo-edit-hint"><i class="fa-solid fa-lock"></i> The code itself can't be changed — players may already have it shared. Everything else below is editable.</p>
+    <?php endif; ?>
     <form method="post" action="" class="promo-form" novalidate>
         <?php echo csrf_field(); ?>
+        <?php
+        // Edit mode prefills from the code itself; after a validation bounce the
+        // posted values (form_old) win, same as the create form.
+        $fp = $editingPromo ?: [];
+        $pv = static function (string $field, string $default = '') use ($old, $fp) {
+            return old_value($old, $field, $fp ? (string)$fp[$field] : $default);
+        };
+        ?>
+        <?php if ($editingPromo): ?>
+            <input type="hidden" name="promo_id" value="<?php echo (int)$editingPromo['id']; ?>">
+            <div class="form-group">
+                <label for="codeLocked">Code</label>
+                <div class="promo-chip promo-chip--locked" id="codeLocked"><i class="fa-solid fa-lock"></i> <?php echo e($editingPromo['code']); ?></div>
+                <p class="field-hint">Codes are fixed once created so shared links keep working.</p>
+            </div>
+        <?php else: ?>
         <div class="form-group<?php echo has_error($errors, 'code'); ?>">
             <div class="input-group floating">
                 <!-- KEPT (removed per request): the code field had no case styling, so a manager
@@ -124,22 +418,23 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'code'); ?>
         </div>
+        <?php endif; ?>
         <div class="form-group<?php echo has_error($errors, 'discount_type'); ?>">
             <label for="discountType">Discount type</label>
             <!-- KEPT (removed per request): the value below was a bare number box, so a manager
                  could not tell "Rs 20 off" from "20% off" without looking at the dropdown.
                  data-affix-target lets the script swap the inner unit when this changes. -->
             <select id="discountType" name="discount_type" data-affix-for="discountValue">
-                <option value="percent" <?php echo old_value($old, 'discount_type', 'percent') === 'percent' ? 'selected' : ''; ?>>Percent off</option>
-                <option value="flat" <?php echo old_value($old, 'discount_type') === 'flat' ? 'selected' : ''; ?>>Fixed amount off</option>
+                <option value="percent" <?php echo $pv('discount_type', 'percent') === 'percent' ? 'selected' : ''; ?>>Percent off</option>
+                <option value="flat" <?php echo $pv('discount_type', 'percent') === 'flat' ? 'selected' : ''; ?>>Fixed amount off</option>
             </select>
             <?php field_error($errors, 'discount_type'); ?>
         </div>
         <div class="form-group<?php echo has_error($errors, 'discount_value'); ?>">
             <div class="input-group floating affix-group" id="discountValueGroup"
-                 data-affix-state="<?php echo old_value($old, 'discount_type', 'percent') === 'flat' ? 'flat' : 'percent'; ?>">
+                 data-affix-state="<?php echo $pv('discount_type', 'percent') === 'flat' ? 'flat' : 'percent'; ?>">
                 <span class="affix affix-prefix" id="discountValuePrefix" aria-hidden="true">Rs.</span>
-                <input type="number" id="discountValue" name="discount_value" step="0.01" min="1" value="<?php echo e(old_value($old, 'discount_value')); ?>" placeholder=" " required>
+                <input type="number" id="discountValue" name="discount_value" step="0.01" min="1" value="<?php echo e($pv('discount_value')); ?>" placeholder=" " required>
                 <span class="affix affix-suffix" id="discountValueSuffix" aria-hidden="true">%</span>
                 <label for="discountValue">Discount value <span class="req">*</span></label>
             </div>
@@ -152,7 +447,7 @@ require __DIR__ . '/../includes/header.php';
                  keeps the label readable while the hint stays discoverable. -->
             <div class="form-group<?php echo has_error($errors, 'min_total'); ?>">
                 <div class="input-group floating">
-                    <input type="number" id="minTotal" name="min_total" step="0.01" min="0" value="<?php echo e(old_value($old, 'min_total', '0')); ?>" placeholder=" ">
+                    <input type="number" id="minTotal" name="min_total" step="0.01" min="0" value="<?php echo e($pv('min_total', '0')); ?>" placeholder=" ">
                     <label for="minTotal">Minimum Booking Amount</label>
                 </div>
                 <p class="field-hint">Leave 0 for no minimum amount</p>
@@ -160,7 +455,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="form-group<?php echo has_error($errors, 'max_uses'); ?>">
                 <div class="input-group floating">
-                    <input type="number" id="maxUses" name="max_uses" min="0" value="<?php echo e(old_value($old, 'max_uses', '0')); ?>" placeholder=" ">
+                    <input type="number" id="maxUses" name="max_uses" min="0" value="<?php echo e($pv('max_uses', '0')); ?>" placeholder=" ">
                     <label for="maxUses">Usage Limit</label>
                 </div>
                 <p class="field-hint">Leave 0 for unlimited uses</p>
@@ -175,21 +470,48 @@ require __DIR__ . '/../includes/header.php';
         <div class="grid grid-2">
             <div class="form-group<?php echo has_error($errors, 'starts_at'); ?>">
                 <label for="startsAt">Start Date <span class="muted">(optional)</span></label>
-                <input type="date" id="startsAt" name="starts_at" value="<?php echo e(old_value($old, 'starts_at')); ?>">
+                <input type="date" id="startsAt" name="starts_at" value="<?php echo e($pv('starts_at')); ?>">
                 <?php field_error($errors, 'starts_at'); ?>
             </div>
             <div class="form-group<?php echo has_error($errors, 'expires_at'); ?>">
                 <label for="expiresAt">End Date <span class="muted">(optional)</span></label>
-                <input type="date" id="expiresAt" name="expires_at" value="<?php echo e(old_value($old, 'expires_at')); ?>">
+                <input type="date" id="expiresAt" name="expires_at" value="<?php echo e($pv('expires_at')); ?>">
                 <?php field_error($errors, 'expires_at'); ?>
             </div>
         </div>
-        <button type="submit" name="add_promo" value="1" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Create promo</button>
+        <div class="promo-form-actions">
+            <button type="submit" name="<?php echo $editingPromo ? 'update_promo' : 'add_promo'; ?>" value="1" class="btn btn-primary">
+                <i class="fa-solid <?php echo $editingPromo ? 'fa-floppy-disk' : 'fa-plus'; ?>"></i>
+                <?php echo $editingPromo ? 'Save changes' : 'Create promo'; ?>
+            </button>
+            <?php if ($editingPromo): ?>
+                <a href="<?php echo qs_url('manager/promos.php', ['edit' => '']); ?>" class="btn btn-ghost">Cancel</a>
+            <?php endif; ?>
+        </div>
     </form>
 </div>
 
 <div class="promos-list">
-<h3 class="reveal block-title">My promo codes</h3>
+<div class="promos-list-head reveal">
+    <h3 class="block-title">My promo codes</h3>
+    <?php if (count($promos) > 0): ?>
+        <!-- NICE: filter the table by code. GET form, so ?q= survives in the URL. -->
+        <form method="get" action="<?php echo base_url('manager/promos.php'); ?>" class="promo-search" role="search">
+            <label class="visually-hidden" for="promoSearch">Search promo codes</label>
+            <input type="search" id="promoSearch" name="q" value="<?php echo e($q); ?>" placeholder="Search codes..." autocomplete="off">
+            <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+            <?php if ($q !== ''): ?>
+                <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-ghost btn-sm">Clear</a>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+</div>
+<?php if ($q !== '' && count($shownPromos) !== count($promos)): ?>
+    <p class="promo-search-note">
+        <?php echo count($shownPromos); ?> of <?php echo count($promos); ?> code<?php echo count($promos) === 1 ? '' : 's'; ?> match <strong><?php echo e($q); ?></strong>.
+        <a href="<?php echo base_url('manager/promos.php'); ?>">Clear search</a>
+    </p>
+<?php endif; ?>
 
 <!-- KEPT (removed per request): the table had no summary, so a manager could not see at a
      glance whether any code was actually working. Three counters derived from the rows below. -->
@@ -242,6 +564,15 @@ require __DIR__ . '/../includes/header.php';
             <i class="fa-solid fa-plus"></i> Create your first promo
         </a>
     </div>
+<?php elseif (!$shownPromos): ?>
+    <div class="promo-empty reveal">
+        <span class="promo-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <h3>No codes match that search</h3>
+        <p>Nothing here contains <strong><?php echo e($q); ?></strong>. Clear the search to see every code you have created.</p>
+        <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-xmark"></i> Clear search
+        </a>
+    </div>
 <?php else: ?>
     <div class="table-wrap reveal">
         <table>
@@ -257,13 +588,14 @@ require __DIR__ . '/../includes/header.php';
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($promos as $p): ?>
+                <?php foreach ($shownPromos as $p): ?>
                     <?php
                     // Single source of truth for the label + colour, shared with the counters above.
                     $st = promo_status($p, $today);
                     $canToggle = !in_array($st['key'], ['expired', 'depleted'], true);
+                    $isRowBeingEdited = $editingPromo && (int)$editingPromo['id'] === (int)$p['id'];
                     ?>
-                    <tr>
+                    <tr<?php echo $isRowBeingEdited ? ' class="is-editing"' : ''; ?>>
                         <td class="strong" data-label="Code">
                             <div class="promo-code-cell">
                                 <span class="promo-chip"><?php echo e($p['code']); ?></span>
@@ -291,6 +623,17 @@ require __DIR__ . '/../includes/header.php';
                         </td>
                         <td data-label="">
                             <div class="row-actions">
+                                <a href="<?php echo qs_url('manager/promos.php', ['edit' => (int)$p['id'], 'usage' => '']); ?>"
+                                   class="btn btn-outline btn-xs" title="Edit this code"
+                                   <?php echo $isRowBeingEdited ? 'aria-current="true"' : ''; ?>>
+                                    <i class="fa-solid fa-pen"></i> <?php echo $isRowBeingEdited ? 'Editing' : 'Edit'; ?>
+                                </a>
+                                <?php if ((int)$p['used_count'] > 0): ?>
+                                    <a href="<?php echo qs_url('manager/promos.php', ['usage' => (int)$p['id'], 'edit' => '']); ?>"
+                                       class="btn btn-outline btn-xs" title="See the bookings that used this code">
+                                        <i class="fa-solid fa-receipt"></i> Usage
+                                    </a>
+                                <?php endif; ?>
                                 <!-- KEPT (removed per request): pausing was an icon-only button that
                                      looked like a delete control. It is now a labelled switch that
                                      still posts the same toggle_promo action, so the backend and CSRF
@@ -319,6 +662,99 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 </div>
 </div>
+<?php endif; ?>
+
+<style>
+/* Page-local styles: edit/usage views, search box, redemption detail */
+.promos-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.promos-list-head .block-title {
+    margin: 28px 0 0;
+}
+.promo-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+}
+.promo-search input[type="search"] {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    min-width: 180px;
+}
+.promo-search-note {
+    margin: 10px 0 0;
+    font-size: 0.9rem;
+    color: var(--ink-3);
+}
+.promo-search-note a {
+    font-weight: 700;
+}
+.promo-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+.promo-edit-hint {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 16px;
+}
+.promo-chip--locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    padding: 9px 12px;
+    background: var(--brand-soft);
+    color: var(--brand-700);
+    border: 1px dashed var(--brand);
+    border-radius: var(--r-sm);
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.promo-chip--locked i {
+    font-size: 0.8rem;
+}
+.promo-chip--page {
+    margin-left: auto;
+}
+.promo-usage-player {
+    display: block;
+    font-weight: 700;
+}
+.promo-usage-email {
+    display: block;
+    font-size: 0.8rem;
+}
+.promo-usage-discount {
+    color: var(--brand-700);
+}
+.promo-usage-note {
+    margin: 0 0 14px;
+    font-size: 0.92rem;
+    color: var(--ink-3);
+}
+.promo-usage-note strong {
+    color: var(--ink);
+}
+.table-wrap tr.is-editing td {
+    background: var(--brand-soft);
+}
+</style>
 
 <script>
 /* Promo page: dynamic unit on the discount value, and copy-to-clipboard for codes. */

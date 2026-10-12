@@ -15,6 +15,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_ground'])) {
     redirect('admin/grounds.php');
 }
 
+// Quick active/inactive toggle from the list: flips the flag in place and
+// returns to the exact same filtered/paged view (PRG). The save handler has no
+// subscription guard, so none is needed here either.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_active'])) {
+    verify_csrf();
+    if (!is_admin()) {
+        set_flash_error('You do not have permission to change court status.');
+        redirect_self();
+    }
+    $id = (int)$_POST['toggle_active'];
+    $chk = $conn->prepare('SELECT name, is_active FROM grounds WHERE id = ?');
+    $chk->bind_param('i', $id);
+    $chk->execute();
+    $row = $chk->get_result()->fetch_assoc();
+    if (!$row) {
+        set_flash('error', 'Court not found.');
+    } else {
+        $newActive = empty($row['is_active']) ? 1 : 0;
+        $upd = $conn->prepare('UPDATE grounds SET is_active = ? WHERE id = ?');
+        $upd->bind_param('ii', $newActive, $id);
+        if ($upd->execute()) {
+            set_flash('success', $row['name'] . ($newActive ? ' is now active and bookable.' : ' is now inactive.'));
+        } else {
+            set_flash('error', 'Could not update court status.');
+        }
+    }
+    redirect_self();
+}
+
+// Bulk activate / deactivate from the list checkboxes.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_status'])) {
+    verify_csrf();
+    if (!is_admin()) {
+        set_flash_error('You do not have permission to change court status.');
+        redirect_self();
+    }
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])), fn($v) => $v > 0)));
+    $newActive = ($_POST['bulk_status'] ?? '') === 'inactive' ? 0 : 1;
+    if (!$ids) {
+        set_flash('error', 'Select at least one court first.');
+    } else {
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $types = 'i' . str_repeat('i', count($ids));
+        $stmt = $conn->prepare("UPDATE grounds SET is_active = ? WHERE id IN ($in)");
+        $stmt->bind_param($types, $newActive, ...$ids);
+        if ($stmt->execute()) {
+            $n = $stmt->affected_rows;
+            set_flash('success', $n . ' court(s) ' . ($newActive ? 'activated.' : 'deactivated.'));
+        } else {
+            set_flash('error', 'Could not update the selected courts.');
+        }
+    }
+    redirect_self();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_photo'])) {
     verify_csrf();
     $photo_id = (int)$_POST['delete_photo'];
@@ -200,6 +255,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr'])) {
     redirect('admin/grounds.php?edit=' . $ground_id);
 }
 
+// Intra-page routing: the create/edit wizard only renders when explicitly
+// asked for (?new=1 / ?edit=N) or when a form POST came back with errors.
+// Default view = just the list, so finding a court never means scrolling
+// past a whole 4-tab wizard.
+$showWizard = false;
+if (($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($errors)) || isset($_GET['edit']) || isset($_GET['new'])) {
+    $showWizard = true;
+}
+
 $groundsAll = $conn->query(
     'SELECT g.*, u.name AS owner_name
      FROM grounds g
@@ -211,6 +275,8 @@ $f_g_search = trim($_GET['g_search'] ?? '');
 if (mb_strlen($f_g_search) > 60) { $f_g_search = mb_substr($f_g_search, 0, 60); }
 $f_g_active = trim($_GET['g_active'] ?? '');
 if (!in_array($f_g_active, ['', 'active', 'inactive'], true)) { $f_g_active = ''; }
+$f_g_manager = (int)($_GET['manager'] ?? 0);
+if ($f_g_manager > 0 && !in_array($f_g_manager, array_map('intval', array_column($managers, 'id')), true)) { $f_g_manager = 0; }
 
 $grounds = $groundsAll;
 if ($f_g_search !== '') {
@@ -227,10 +293,27 @@ if ($f_g_active !== '') {
             : empty($g['is_active']);
     }));
 }
+if ($f_g_manager > 0) {
+    $grounds = array_values(array_filter($grounds, function ($g) use ($f_g_manager) {
+        return (int)($g['manager_id'] ?? 0) === $f_g_manager;
+    }));
+}
 
+// Sortable columns: name / location / manager / price (numeric) / status.
+// Empty default keeps the natural (by id) order.
+$sortAllowed = ['name', 'location', 'manager', 'price', 'status'];
+apply_sort($grounds, [
+    'name' => fn($g) => (string)$g['name'],
+    'location' => fn($g) => (string)$g['location'],
+    'manager' => fn($g) => (string)($g['owner_name'] ?? ''),
+    'price' => fn($g) => (float)$g['price_per_hour'],
+    'status' => fn($g) => (int)$g['is_active'],
+], $sortAllowed, '');
+
+// Export respects the active search + status + manager filters.
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     $rows = [['ID', 'Ground', 'Location', 'Manager', 'Price/hr (Rs)', 'Capacity', 'Open', 'Close', 'Slot (min)', 'Weekend Price (Rs)', 'Active']];
-    foreach ($groundsAll as $g) {
+    foreach ($grounds as $g) {
         $rows[] = [
             $g['id'],
             $g['name'],
@@ -251,17 +334,9 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     export_csv($rows, 'grounds.csv');
 }
 
-function build_grounds_query(array $overrides = []): string {
-    $params = array_merge(
-        [
-            'g_search' => trim($_GET['g_search'] ?? ''),
-            'g_active' => trim($_GET['g_active'] ?? ''),
-        ],
-        $overrides
-    );
-    $params = array_filter($params, fn($v) => $v !== '' && $v !== null);
-    return http_build_query($params);
-}
+// Shared URL builder for sort headers + pagination: keeps search/status/
+// manager filters (and the current sort) across every link.
+$urlFor = fn($o) => qs_url('admin/grounds.php', $o);
 
 $perPage = 10;
 $totalGrounds = count($grounds);
@@ -273,6 +348,34 @@ if ($page > $totalPages) {
 $pageGrounds = array_slice($grounds, ($page - 1) * $perPage, $perPage);
 $showFrom = $totalGrounds > 0 ? ($page - 1) * $perPage + 1 : 0;
 $showTo = min($totalGrounds, $page * $perPage);
+
+// Delete impact: count FUTURE bookings + total reviews for every court on the
+// current page, so each delete button can warn exactly what it takes down.
+$upcomingCounts = [];
+$reviewCounts = [];
+if (!$showWizard && $pageGrounds) {
+    $pageIds = array_map(fn($g) => (int)$g['id'], $pageGrounds);
+    $inSql = implode(',', array_fill(0, count($pageIds), '?'));
+    $countTypes = str_repeat('i', count($pageIds));
+    $cntStmt = $conn->prepare(
+        "SELECT ground_id, COUNT(*) AS c FROM bookings
+         WHERE ground_id IN ($inSql) AND status != 'cancelled' AND booking_date >= CURDATE()
+         GROUP BY ground_id"
+    );
+    $cntStmt->bind_param($countTypes, ...$pageIds);
+    $cntStmt->execute();
+    foreach ($cntStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $cr) {
+        $upcomingCounts[(int)$cr['ground_id']] = (int)$cr['c'];
+    }
+    $cntStmt = $conn->prepare(
+        "SELECT ground_id, COUNT(*) AS c FROM reviews WHERE ground_id IN ($inSql) GROUP BY ground_id"
+    );
+    $cntStmt->bind_param($countTypes, ...$pageIds);
+    $cntStmt->execute();
+    foreach ($cntStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $cr) {
+        $reviewCounts[(int)$cr['ground_id']] = (int)$cr['c'];
+    }
+}
 
 $previewImages = [];
 $photos = [];
@@ -291,25 +394,38 @@ if (!empty($errors['open_time']) || !empty($errors['close_time']) || !empty($err
     $defaultTab = 'location';
 }
 
-$page_title = $editing ? 'Edit Court: ' . $editing['name'] : 'Add New Court';
+$page_title = $showWizard
+    ? ($editing ? 'Edit Court: ' . $editing['name'] : 'Add New Court')
+    : 'Courts';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?php if ($showWizard): ?>
 <link rel="stylesheet" href="<?php echo base_url('assets/css/leaflet/leaflet.css'); ?>">
+<?php endif; ?>
 
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title"><?php echo $editing ? 'Edit Court: ' . e($editing['name']) : 'Add New Court'; ?></h1>
+        <h1 class="page-title"><?php
+            if ($showWizard) {
+                echo $editing ? 'Edit Court: ' . e($editing['name']) : 'Add New Court';
+            } else {
+                echo 'Courts';
+            }
+        ?></h1>
         <div class="actions">
-            <?php if ($editing): ?>
-                <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+            <?php if ($showWizard): ?>
+                <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to list</a>
+            <?php else: ?>
+                <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+                <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+                <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             <?php endif; ?>
-            <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
 
+<?php if ($showWizard): ?>
 <div class="court-editor-container">
     <div class="editor-main-pane">
         <div class="editor-card-unified">
@@ -623,9 +739,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="editor-card-footer">
                 <div class="action-footer-left">
                     <button type="button" class="btn btn-outline btn-sm" id="prevTabBtn" style="display: none;"><i class="fa-solid fa-arrow-left"></i> Back</button>
-                    <?php if ($editing): ?>
-                        <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
-                    <?php endif; ?>
+                    <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
                 </div>
                 <div class="action-footer-right">
                     <button type="button" class="btn btn-outline btn-sm" id="nextTabBtn">Next: Pricing &amp; Hours <i class="fa-solid fa-arrow-right"></i></button>
@@ -677,7 +791,9 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+<?php endif; /* /wizard */ ?>
 
+<?php if (!$showWizard): ?>
 <div id="groundsResults">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 40px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
         <h3 class="dash-section reveal" style="margin: 0;">All Listed Courts (<?php echo count($grounds); ?>)</h3>
@@ -701,8 +817,17 @@ require __DIR__ . '/../includes/header.php';
                         <option value="inactive" <?php echo $f_g_active === 'inactive' ? 'selected' : ''; ?>>Inactive</option>
                     </select>
                 </div>
+                <div class="search-field">
+                    <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                    <select id="groundsManager" name="manager" aria-label="Filter by manager">
+                        <option value="">Any manager</option>
+                        <?php foreach ($managers as $fm): ?>
+                            <option value="<?php echo (int)$fm['id']; ?>" <?php echo $f_g_manager === (int)$fm['id'] ? 'selected' : ''; ?>><?php echo e($fm['name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div class="toolbar-actions">
-                    <?php if ($f_g_search !== '' || $f_g_active !== ''): ?>
+                    <?php if ($f_g_search !== '' || $f_g_active !== '' || $f_g_manager > 0): ?>
                         <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
                     <?php endif; ?>
                 </div>
@@ -711,114 +836,153 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <?php if (!$groundsAll): ?>
-        <div class="empty reveal"><span class="big"><i class="fa-solid fa-store"></i></span><h3>No grounds yet</h3><p>Add your first futsal court above.</p></div>
+        <div class="empty reveal">
+            <span class="big"><i class="fa-solid fa-store"></i></span>
+            <h3>No grounds yet</h3>
+            <p>Add your first futsal court to start taking bookings.</p>
+            <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+        </div>
     <?php elseif (!$grounds): ?>
-        <div class="empty reveal"><span class="big"><i class="fa-solid fa-magnifying-glass"></i></span><h3>No courts match your search</h3><p>Try a different name, area or status.</p></div>
+        <div class="empty reveal"><span class="big"><i class="fa-solid fa-magnifying-glass"></i></span><h3>No courts match your search</h3><p>Try a different name, area, manager or status.</p></div>
     <?php else: ?>
-        <div class="table-wrap reveal">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th style="min-width: 250px;">Court</th>
-                        <th style="min-width: 140px;">Manager</th>
-                        <th style="min-width: 160px;">Price / hr</th>
-                        <th style="min-width: 150px;">Hours &amp; Slots</th>
-                        <th style="width: 100px; text-align: center;">Status</th>
-                        <th style="width: 140px; text-align: right;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($pageGrounds as $g): ?>
-                        <?php
-                        $gcover = ground_cover((int)$g['id']);
-                        $gPrice = (float)$g['price_per_hour'];
-                        $gDisc = !empty($g['discount_price']) ? (float)$g['discount_price'] : 0;
-                        $gSale = $gDisc > 0 && $gDisc < $gPrice;
-                        $gOff = $gSale ? (int)round((1 - $gDisc / $gPrice) * 100) : 0;
-                        ?>
+        <form class="bulk-form" method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>">
+            <?php echo csrf_field(); ?>
+            <div class="table-wrap reveal">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <td data-label="Court">
-                                <div class="court-table-cell">
-                                    <div class="court-table-thumb-wrap">
-                                        <?php if ($gcover): ?>
-                                            <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($gcover)); ?>" alt="<?php echo e($g['name']); ?> cover" class="court-table-thumb" loading="lazy" decoding="async">
+                            <th class="bulk-col"><input type="checkbox" class="bulk-all" aria-label="Select all courts"></th>
+                            <?php echo sort_th('Court', 'name', $sortAllowed, $urlFor); ?>
+                            <?php echo sort_th('Location', 'location', $sortAllowed, $urlFor); ?>
+                            <?php echo sort_th('Manager', 'manager', $sortAllowed, $urlFor); ?>
+                            <?php echo sort_th('Price / hr', 'price', $sortAllowed, $urlFor); ?>
+                            <th style="min-width: 150px;">Hours &amp; Slots</th>
+                            <?php echo sort_th('Status', 'status', $sortAllowed, $urlFor); ?>
+                            <th style="width: 140px; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($pageGrounds as $g): ?>
+                            <?php
+                            $gId = (int)$g['id'];
+                            $gcover = ground_cover($gId);
+                            $gPrice = (float)$g['price_per_hour'];
+                            $gDisc = !empty($g['discount_price']) ? (float)$g['discount_price'] : 0;
+                            $gSale = $gDisc > 0 && $gDisc < $gPrice;
+                            $gOff = $gSale ? (int)round((1 - $gDisc / $gPrice) * 100) : 0;
+                            $upN = $upcomingCounts[$gId] ?? 0;
+                            $rvN = $reviewCounts[$gId] ?? 0;
+                            $delConfirm = 'Delete ' . $g['name'] . '? This permanently removes ' . $upN . ' upcoming booking(s) and ' . $rvN . ' review(s). This cannot be undone.';
+                            $toggleLabel = $g['is_active'] ? 'Deactivate' : 'Activate';
+                            ?>
+                            <tr>
+                                <td class="bulk-col"><input type="checkbox" class="bulk-check" name="ids[]" value="<?php echo $gId; ?>" aria-label="Select <?php echo e($g['name']); ?>"></td>
+                                <td data-label="Court">
+                                    <div class="court-table-cell">
+                                        <div class="court-table-thumb-wrap">
+                                            <?php if ($gcover): ?>
+                                                <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($gcover)); ?>" alt="<?php echo e($g['name']); ?> cover" class="court-table-thumb" loading="lazy" decoding="async">
+                                            <?php else: ?>
+                                                <div class="court-table-thumb-placeholder"><i class="fa-solid fa-futbol"></i></div>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="court-table-details">
+                                            <strong class="court-table-name"><?php echo e($g['name']); ?></strong>
+                                            <?php if (!empty($g['court_number'])): ?>
+                                                <span class="court-table-loc"><i class="fa-solid fa-layer-group"></i> Court <?php echo e($g['court_number']); ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Location">
+                                    <span class="court-table-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($g['location']); ?></span>
+                                </td>
+                                <td data-label="Manager">
+                                    <?php if (!empty($g['owner_name'])): ?>
+                                        <span class="court-table-manager"><i class="fa-solid fa-user-tie"></i> <?php echo e($g['owner_name']); ?></span>
+                                    <?php else: ?>
+                                        <span class="badge badge-unassigned">Unassigned</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-label="Price / hr">
+                                    <div class="table-court-price">
+                                        <?php if ($gSale): ?>
+                                            <span class="price-orig">Rs <?php echo number_format($gPrice, 0); ?></span>
+                                            <strong class="price-current">Rs <?php echo number_format($gDisc, 0); ?></strong>
+                                            <span class="price-unit">/hr</span>
+                                            <span class="price-off">-<?php echo $gOff; ?>%</span>
                                         <?php else: ?>
-                                            <div class="court-table-thumb-placeholder"><i class="fa-solid fa-futbol"></i></div>
+                                            <strong class="price-current">Rs <?php echo number_format($gPrice, 0); ?></strong>
+                                            <span class="price-unit">/hr</span>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="court-table-details">
-                                        <strong class="court-table-name"><?php echo e($g['name']); ?></strong>
-                                        <span class="court-table-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($g['location']); ?><?php if (!empty($g['court_number'])): ?> &middot; <?php echo e($g['court_number']); ?><?php endif; ?></span>
+                                </td>
+                                <td data-label="Hours & Slots">
+                                    <div class="court-table-schedule">
+                                        <span class="court-table-hours"><i class="fa-regular fa-clock"></i> <?php echo substr($g['open_time'], 0, 5); ?> &ndash; <?php echo substr($g['close_time'], 0, 5); ?></span>
+                                        <span class="court-table-specs"><?php echo (int)$g['slot_interval']; ?>m slots &middot; <?php echo (int)$g['capacity']; ?> players</span>
                                     </div>
-                                </div>
-                            </td>
-                            <td data-label="Manager">
-                                <?php if (!empty($g['owner_name'])): ?>
-                                    <span class="court-table-manager"><i class="fa-solid fa-user-tie"></i> <?php echo e($g['owner_name']); ?></span>
-                                <?php else: ?>
-                                    <span class="badge badge-unassigned">Unassigned</span>
-                                <?php endif; ?>
-                            </td>
-                            <td data-label="Price / hr">
-                                <div class="table-court-price">
-                                    <?php if ($gSale): ?>
-                                        <span class="price-orig">Rs <?php echo number_format($gPrice, 0); ?></span>
-                                        <strong class="price-current">Rs <?php echo number_format($gDisc, 0); ?></strong>
-                                        <span class="price-unit">/hr</span>
-                                        <span class="price-off">-<?php echo $gOff; ?>%</span>
-                                    <?php else: ?>
-                                        <strong class="price-current">Rs <?php echo number_format($gPrice, 0); ?></strong>
-                                        <span class="price-unit">/hr</span>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
-                            <td data-label="Hours & Slots">
-                                <div class="court-table-schedule">
-                                    <span class="court-table-hours"><i class="fa-regular fa-clock"></i> <?php echo substr($g['open_time'], 0, 5); ?> &ndash; <?php echo substr($g['close_time'], 0, 5); ?></span>
-                                    <span class="court-table-specs"><?php echo (int)$g['slot_interval']; ?>m slots &middot; <?php echo (int)$g['capacity']; ?> players</span>
-                                </div>
-                            </td>
-                            <td data-label="Status" class="cell-status" style="text-align: center;">
-                                <?php if ($g['is_active']): ?>
-                                    <span class="badge badge-confirmed"><i class="fa-solid fa-circle-check"></i> Active</span>
-                                <?php else: ?>
-                                    <span class="badge badge-cancelled"><i class="fa-solid fa-circle-xmark"></i> Inactive</span>
-                                <?php endif; ?>
-                            </td>
-                            <td data-label="Actions" class="cell-actions" style="text-align: right;">
-                                <div class="court-table-actions">
-                                    <a href="<?php echo base_url('admin/grounds.php?edit=' . (int)$g['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Edit</a>
-                                    <a href="<?php echo base_url('pages/ground.php?id=' . (int)$g['id']); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener" title="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                                    <?php echo post_action_form(base_url('admin/grounds.php'), 'delete_ground', (string)(int)$g['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-sm', 'Delete this ground?', 'Delete ground', [], 'Delete ground?'); ?>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+                                </td>
+                                <td data-label="Status" class="cell-status" style="text-align: center;">
+                                    <div style="display:inline-flex; align-items:center; gap:8px;">
+                                        <?php if ($g['is_active']): ?>
+                                            <span class="badge badge-confirmed"><i class="fa-solid fa-circle-check"></i> Active</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-cancelled"><i class="fa-solid fa-circle-xmark"></i> Inactive</span>
+                                        <?php endif; ?>
+                                        <input type="hidden" name="toggle_active" form="gTog<?php echo $gId; ?>" value="<?php echo $gId; ?>">
+                                        <button type="submit" form="gTog<?php echo $gId; ?>" class="btn btn-outline btn-sm" title="<?php echo $toggleLabel . ' ' . e($g['name']); ?>" aria-label="<?php echo $toggleLabel . ' ' . e($g['name']); ?>"><i class="fa-solid fa-power-off"></i></button>
+                                    </div>
+                                </td>
+                                <td data-label="Actions" class="cell-actions" style="text-align: right;">
+                                    <div class="court-table-actions">
+                                        <a href="<?php echo base_url('admin/grounds.php?edit=' . $gId); ?>" class="btn btn-primary btn-sm" data-ajax-link="none"><i class="fa-solid fa-pen"></i> Edit</a>
+                                        <a href="<?php echo base_url('pages/ground.php?id=' . $gId); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener" title="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                        <input type="hidden" name="delete_ground" form="gDel<?php echo $gId; ?>" value="<?php echo $gId; ?>">
+                                        <button type="submit" form="gDel<?php echo $gId; ?>" class="btn btn-danger btn-sm" data-confirm="<?php echo e($delConfirm); ?>" data-confirm-title="Delete ground" title="Delete" aria-label="Delete ground"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bulk-bar" hidden>
+                <span class="bulk-count">0 selected</span>
+                <button type="submit" name="bulk_status" value="active" class="btn btn-outline btn-sm" data-confirm="Activate the selected courts? They will become visible and bookable for players." data-confirm-title="Activate courts"><i class="fa-solid fa-circle-check"></i> Activate selected</button>
+                <button type="submit" name="bulk_status" value="inactive" class="btn btn-outline btn-sm" data-confirm="Deactivate the selected courts? Players will no longer be able to book them." data-confirm-title="Deactivate courts"><i class="fa-solid fa-circle-xmark"></i> Deactivate selected</button>
+            </div>
+        </form>
+
+        <!-- Per-row action forms sit OUTSIDE the bulk form on purpose: nested
+             form elements are invalid HTML and the parser would wreck the
+             table. Their controls inside the table stay associated via the
+             form="..." attribute, which the data-confirm modal's f.submit()
+             path honours as well. -->
+        <div hidden>
+            <?php foreach ($pageGrounds as $g): $fgId = (int)$g['id']; ?>
+                <form method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>" id="gTog<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
+                <form method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>" id="gDel<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
+            <?php endforeach; ?>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-            <nav class="pagination" aria-label="Grounds pages" data-ajax-link="groundsResults" style="margin-top: 20px;">
-                <?php if ($page > 1): ?>
-                    <a class="page-link" href="<?php echo base_url('admin/grounds.php?' . build_grounds_query(['page' => $page - 1])); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
-                <?php endif; ?>
-                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                    <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo base_url('admin/grounds.php?' . build_grounds_query(['page' => $i])); ?>"><?php echo $i; ?></a>
-                <?php endfor; ?>
-                <?php if ($page < $totalPages): ?>
-                    <a class="page-link" href="<?php echo base_url('admin/grounds.php?' . build_grounds_query(['page' => $page + 1])); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
-                <?php endif; ?>
-            </nav>
-        <?php endif; ?>
+        <div style="margin-top: 20px;">
+            <?php echo pagination_html(fn($p) => qs_url('admin/grounds.php', ['page' => $p]), $page, $totalPages, 'Grounds pages', 'groundsResults'); ?>
+        </div>
     <?php endif; ?>
 </div>
+<?php endif; /* /list */ ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
+<?php if ($showWizard): /* the wizard scripts are pointless (and would querySelector empty) on the list view */ ?>
 <script src="<?php echo base_url('assets/js/leaflet/leaflet.js'); ?>"></script>
 <script src="<?php echo base_url('assets/js/map-picker.js'); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Defensive bail-out: the wizard markup only renders in new/edit mode.
+    if (!document.getElementById('groundForm')) { return; }
+
     // 1. Tab switching system
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.editor-tab-btn[data-tab]'));
     var panels = Array.prototype.slice.call(document.querySelectorAll('.editor-panel-card'));
@@ -913,23 +1077,60 @@ document.addEventListener('DOMContentLoaded', function () {
             if (target) { switchTab(target); }
         });
     }
+    // Inline validation for the Details tab. Mirrors the server-side
+    // .field-error rendering instead of blocking with a modal dialog.
+    function setFieldError(input, msg) {
+        var group = input.closest('.form-group');
+        if (!group) { return; }
+        var existing = group.querySelector('p.field-error');
+        if (msg) {
+            group.classList.add('has-error');
+            input.setAttribute('aria-invalid', 'true');
+            if (!existing) {
+                existing = document.createElement('p');
+                existing.className = 'field-error';
+                existing.setAttribute('role', 'alert');
+                group.appendChild(existing);
+            }
+            existing.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>' + msg;
+        } else {
+            group.classList.remove('has-error');
+            input.removeAttribute('aria-invalid');
+            if (existing) { existing.remove(); }
+        }
+    }
+
+    // Same messages the server-side validator prints for these fields.
+    var detailFields = [
+        { el: document.getElementById('name'), ok: function (v) { return v.trim() !== ''; }, msg: 'Enter a name for this ground.' },
+        { el: document.getElementById('location'), ok: function (v) { return v.trim() !== ''; }, msg: 'Enter where this court is located.' },
+        { el: document.getElementById('capacity'), ok: function (v) { return v !== '' && parseInt(v, 10) >= 1; }, msg: 'Capacity must be at least 1 player.' }
+    ];
+    detailFields.forEach(function (f) {
+        if (!f.el) { return; }
+        f.el.addEventListener('input', function () {
+            if (f.ok(f.el.value)) { setFieldError(f.el, null); }
+        });
+    });
+
+    function validateDetailsTab() {
+        var firstBad = null;
+        detailFields.forEach(function (f) {
+            if (!f.el) { return; }
+            var good = f.ok(f.el.value);
+            setFieldError(f.el, good ? null : f.msg);
+            if (!good && !firstBad) { firstBad = f.el; }
+        });
+        if (firstBad) { firstBad.focus(); }
+        return !firstBad;
+    }
+
     if (nextBtn) {
         nextBtn.addEventListener('click', function () {
             var currentTarget = document.querySelector('.editor-tab-btn.active');
             var currentTab = currentTarget ? currentTarget.getAttribute('data-tab') : null;
 
-            if (currentTab === 'details') {
-                var name = document.getElementById('name') ? document.getElementById('name').value.trim() : '';
-                var location = document.getElementById('location') ? document.getElementById('location').value.trim() : '';
-                var capacity = document.getElementById('capacity') ? document.getElementById('capacity').value : '';
-
-                var hasErrors = false;
-                if (!name) { alert('Please enter a ground name.'); hasErrors = true; }
-                else if (!location) { alert('Please enter a location.'); hasErrors = true; }
-                else if (!capacity || capacity < 1) { alert('Please enter a valid capacity.'); hasErrors = true; }
-
-                if (hasErrors) { return; }
-            }
+            if (currentTab === 'details' && !validateDetailsTab()) { return; }
 
             var target = this.getAttribute('data-target');
             if (target) { switchTab(target); }
@@ -1114,4 +1315,5 @@ document.addEventListener('DOMContentLoaded', function () {
     wireDropzone(document.getElementById('qrDropzone'), qrInput, handleQrFile);
 });
 </script>
+<?php endif; /* /wizard scripts */ ?>
 

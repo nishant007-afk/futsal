@@ -50,7 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('sssi', $name, $email, $phone, $id);
         if ($stmt->execute()) {
             set_flash('success', 'User updated.');
-            redirect('admin/users.php');
+            // Stay on the edit page so the admin sees the confirmation next to
+            // the record they just changed.
+            redirect_self();
         } else {
             $errors['general'] = 'Could not update user.';
         }
@@ -95,6 +97,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <p class="form-hint">Role: <strong><?php echo e(ucfirst($user['role'])); ?></strong> &middot; Member since <?php echo date('M j, Y', strtotime($user['created_at'])); ?></p>
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save changes</button>
+                <a href="<?php echo base_url('admin/users.php'); ?>" class="btn btn-outline" style="margin-inline-start:8px;"><i class="fa-solid fa-xmark"></i> Cancel</a>
             </form>
         </div>
     </div>

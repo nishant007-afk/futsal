@@ -533,12 +533,16 @@ document.addEventListener('DOMContentLoaded', function () {
             } else if (el.tagName === 'BUTTON' && el.type === 'submit') {
                 const f = el.form || el.closest('form');
                 if (f) f.submit();
+            } else if (el.tagName === 'FORM') {
+                el.submit();
             }
         }, {
             okText: el.dataset.confirmOk || confirmOkLabel(el.dataset.confirm),
             cancelText: el.dataset.confirmCancel || 'Cancel',
             title: el.dataset.confirmTitle || '',
             type: el.dataset.confirmType || '',
+            hold: el.dataset.confirmHold === 'true' || el.dataset.confirmHold === '1',
+            holdDuration: el.dataset.confirmDuration ? parseInt(el.dataset.confirmDuration, 10) : undefined,
             userName: el.dataset.userName || '',
             userEmail: el.dataset.userEmail || '',
             userRole: el.dataset.userRole || '',
@@ -564,6 +568,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('form').forEach(function (form) {
         form.addEventListener('submit', function (e) {
+            // An earlier listener (inline validation, ajax filter) already said no —
+            // don't mark the form busy or it would get stuck.
+            if (e.defaultPrevented) return;
+            // Hard double-submit block: a second submit (e.g. the walk-in page's
+            // sidebar "Complete Reservation" button while the main one is in
+            // flight) must never create a duplicate booking.
+            if (form.dataset.busy === '1') {
+                e.preventDefault();
+                return;
+            }
+            form.dataset.busy = '1';
             const sub = e.submitter;
             const btn = sub && sub.matches('button[type="submit"]')
                 ? sub
@@ -576,6 +591,73 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    // ----- Bulk selection for list tables -------------------------------
+    // Convention (admin/manager list pages):
+    //   form.bulk-form
+    //     input.bulk-all            (master checkbox, in <th>)
+    //     input.bulk-check[value=ID](row checkboxes)
+    //     .bulk-bar > .bulk-count   (sticky action bar, hidden until 1 selected)
+    // Submitting with nothing selected is blocked with a toast.
+    (function () {
+        function wireBulk(form) {
+            const all = form.querySelector('.bulk-all');
+            const checks = function () {
+                return form.querySelectorAll('.bulk-check');
+            };
+            const bar = form.querySelector('.bulk-bar');
+            const count = form.querySelector('.bulk-count');
+            function sync() {
+                const n = form.querySelectorAll('.bulk-check:checked').length;
+                const total = checks().length;
+                if (count) count.textContent = n + ' selected';
+                if (bar) bar.hidden = n === 0;
+                if (all) {
+                    all.checked = n > 0 && n === total;
+                    all.indeterminate = n > 0 && n < total;
+                }
+            }
+            if (all) {
+                all.addEventListener('change', function () {
+                    checks().forEach(function (c) { c.checked = all.checked; });
+                    sync();
+                });
+            }
+            form.addEventListener('change', function (e) {
+                if (e.target.classList && e.target.classList.contains('bulk-check')) sync();
+            });
+            form.addEventListener('submit', function (e) {
+                if (e.defaultPrevented) return;
+                if (form.querySelectorAll('.bulk-check:checked').length === 0) {
+                    e.preventDefault();
+                    if (typeof showToast === 'function') {
+                        showToast({ message: 'Select at least one row first.', type: 'error' });
+                    }
+                    form.dataset.busy = '';
+                    return;
+                }
+                form.dataset.busy = '';
+            });
+            sync();
+        }
+        const seen = new WeakSet();
+        document.querySelectorAll('form.bulk-form').forEach(function (f) {
+            seen.add(f);
+            wireBulk(f);
+        });
+        // Rows injected later (ajax filter swaps) get wired on mutation too.
+        if (window.MutationObserver && document.body) {
+            const mo = new MutationObserver(function () {
+                document.querySelectorAll('form.bulk-form').forEach(function (f) {
+                    if (!seen.has(f)) {
+                        seen.add(f);
+                        wireBulk(f);
+                    }
+                });
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
+        }
+    })();
 
     // ----- Floating labels + gated CTA buttons ---------------------------
     // Both react to typing AND to browser autofill (which often fires no
@@ -817,6 +899,8 @@ document.addEventListener('DOMContentLoaded', function () {
             source.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
+        let isFilling = false;
+
         // Fill every box from one pasted/autofilled code and park focus at the end.
         function fillFrom(text) {
             const digits = String(text === null || text === undefined ? '' : text).replace(/[^0-9]/g, '');
@@ -826,7 +910,20 @@ document.addEventListener('DOMContentLoaded', function () {
             readBoxes();
             emitChange();
             const last = Math.min(digits.length, boxes.length) - 1;
-            boxes[last >= 0 ? last : 0].focus();
+            const targetBox = boxes[last >= 0 ? last : 0];
+            if (targetBox) {
+                isFilling = true;
+                targetBox.focus();
+                if (typeof targetBox.setSelectionRange === 'function') {
+                    targetBox.setSelectionRange(targetBox.value.length, targetBox.value.length);
+                }
+                setTimeout(function () {
+                    isFilling = false;
+                    if (document.activeElement === targetBox && typeof targetBox.setSelectionRange === 'function') {
+                        targetBox.setSelectionRange(targetBox.value.length, targetBox.value.length);
+                    }
+                }, 50);
+            }
             return digits;
         }
 
@@ -872,7 +969,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }
                 if (e.key === 'ArrowRight' && i < boxes.length - 1) { e.preventDefault(); boxes[i + 1].focus(); }
             });
-            box.addEventListener('focus', function () { box.select(); });
+            box.addEventListener('focus', function () {
+                if (isFilling) return;
+                box.select();
+            });
             box.addEventListener('paste', function (e) {
                 e.preventDefault();
                 const cd = e.clipboardData || window.clipboardData;
@@ -916,32 +1016,65 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ---- Top loading bar (page navigation, ~1–2s) ---- */
     const topBar = document.getElementById('topBar');
+    let topBarTimer = null;
     function showTopBar() {
-        if (topBar) topBar.classList.add('loading');
+        if (!topBar) return;
+        if (topBarTimer) clearTimeout(topBarTimer);
+        topBar.classList.add('loading');
+        // Safety timeout: auto-hide after 4.5 seconds so it NEVER runs indefinitely
+        // if navigation is cancelled, handled by AJAX, or takes too long.
+        topBarTimer = setTimeout(function () {
+            hideTopBar();
+        }, 4500);
     }
     function hideTopBar() {
+        if (topBarTimer) {
+            clearTimeout(topBarTimer);
+            topBarTimer = null;
+        }
         if (topBar) topBar.classList.remove('loading');
     }
     window.showTopBar = showTopBar;
     window.hideTopBar = hideTopBar;
-    const internalLinks = Array.prototype.slice.call(document.querySelectorAll('a[href]:not([target="_blank"]):not([download]):not([data-no-bar])'))
-        .filter(function (a) {
-            const href = a.getAttribute('href') || '';
-            if (href.charAt(0) === '#') return false;
-            if (/^(https?:)?\/\//i.test(href)) return false;
-            return true;
-        })
-        .filter(function (a) {
-            let url;
-            try { url = new URL(a.href, window.location.href); } catch (e) { return true; }
+
+    // Use delegated click on document so we capture only true full-page navigations
+    document.addEventListener('click', function (e) {
+        // Ignore modified clicks (new tab / window) and non-left clicks
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target.closest('a[href]');
+        if (!a) return;
+        if (a.hasAttribute('download') || a.getAttribute('target') === '_blank' || a.hasAttribute('data-no-bar')) return;
+        if (a.closest('[data-no-bar], [data-ajax-link], [data-confirm], [data-back], [data-modal], [data-drawer], [data-toggle], [role="tab"], .fav-toggle, .card-gallery')) return;
+
+        const href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href) || /^mailto:/i.test(href) || /^tel:/i.test(href)) return;
+        if (/^(https?:)?\/\//i.test(href)) {
+            try {
+                const u = new URL(a.href, window.location.href);
+                if (u.origin !== window.location.origin) return;
+            } catch (err) { return; }
+        }
+
+        try {
+            const url = new URL(a.href, window.location.href);
             const samePage = url.origin === window.location.origin && url.pathname === window.location.pathname;
-            return !(samePage && url.hash);
-        });
-    internalLinks.forEach(function (a) {
-        a.addEventListener('click', function () { showTopBar(); });
+            if (samePage && url.search === window.location.search && url.hash) return;
+        } catch (err) { return; }
+
+        // Give any synchronously preventing click listeners a chance to cancel
+        setTimeout(function () {
+            if (e.defaultPrevented) {
+                hideTopBar();
+            } else {
+                showTopBar();
+            }
+        }, 0);
     });
+
     window.addEventListener('hashchange', hideTopBar);
     window.addEventListener('pagehide', hideTopBar);
+    window.addEventListener('pageshow', hideTopBar);
+    window.addEventListener('popstate', hideTopBar);
 
     const alDots = document.getElementById('alDots');
     if (alDots) {
@@ -956,9 +1089,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // Button actions use the inline spinner (btn-loading) and normal navigation uses the top bar.
     document.addEventListener('submit', function (e) {
         const form = e.target;
-        if (form.hasAttribute('data-no-loader') || form.classList.contains('no-loader')) return;
+        if (form.hasAttribute('data-no-loader') || form.classList.contains('no-loader') || form.hasAttribute('data-ajax-results')) return;
         setTimeout(function () {
-            if (e.defaultPrevented) return;
+            if (e.defaultPrevented) {
+                hideTopBar();
+                return;
+            }
             if (form.matches('.auth-form') || form.hasAttribute('data-fullscreen-loader') || document.body.classList.contains('auth-page')) {
                 showLoader();
             } else {
@@ -1056,6 +1192,254 @@ document.addEventListener('DOMContentLoaded', function () {
         return 'Yes, continue';
     }
 
+    /**
+     * Vanilla recreation of React HoldToConfirmButton.
+     * Manages hold-down duration with linear clip-path fill, pointer capture,
+     * bounds checking, keyboard support (Enter/Space), and spring cancel.
+     */
+    function initHoldToConfirm(button, options) {
+        if (!button || button._holdToConfirm) return button && button._holdToConfirm;
+        options = options || {};
+
+        const duration = typeof options.duration === 'number' ? options.duration : 1600;
+        const resetAfter = typeof options.resetAfter === 'number' ? options.resetAfter : 1800;
+        const onConfirm = typeof options.onConfirm === 'function' ? options.onConfirm : function () {};
+        const onCancel = typeof options.onCancel === 'function' ? options.onCancel : function () {};
+        const onStart = typeof options.onStart === 'function' ? options.onStart : function () {};
+
+        let confirmTimer = null;
+        let resetTimer = null;
+        let activePointerId = null;
+        let inputMode = 'pointer';
+        let isHolding = false;
+        let status = 'idle';
+
+        const initialContent = options.label !== undefined ? options.label : button.innerHTML;
+        const confirmedContent = options.confirmedContent !== undefined
+            ? options.confirmedContent
+            : '<i class="fa-solid fa-check" aria-hidden="true"></i> Confirmed';
+
+        button.type = 'button';
+        button.classList.add('btn-hold-confirm');
+        button.setAttribute('aria-busy', 'false');
+
+        button.innerHTML =
+            '<span class="btn-hold-label">' + initialContent + '</span>' +
+            '<span class="btn-hold-overlay" aria-hidden="true">' + initialContent + '</span>' +
+            '<span class="btn-hold-confirmed" aria-hidden="true">' + confirmedContent + '</span>';
+
+        const overlayEl = button.querySelector('.btn-hold-overlay');
+
+        const prefersReducedMotion = function () {
+            return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        };
+
+        function clearConfirmTimer() {
+            if (confirmTimer !== null) {
+                clearTimeout(confirmTimer);
+                confirmTimer = null;
+            }
+        }
+
+        function clearResetTimer() {
+            if (resetTimer !== null) {
+                clearTimeout(resetTimer);
+                resetTimer = null;
+            }
+        }
+
+        function releasePointerCapture(pointerId) {
+            try {
+                if (button.hasPointerCapture && button.hasPointerCapture(pointerId)) {
+                    button.releasePointerCapture(pointerId);
+                }
+            } catch (err) {}
+        }
+
+        function resetToIdle() {
+            clearConfirmTimer();
+            clearResetTimer();
+            isHolding = false;
+            activePointerId = null;
+            status = 'idle';
+            button.removeAttribute('data-input');
+            button.classList.remove('is-holding', 'is-confirmed');
+            button.setAttribute('aria-busy', 'false');
+            if (overlayEl) {
+                overlayEl.style.transitionDuration = '180ms';
+                overlayEl.style.transitionTimingFunction = 'cubic-bezier(0.23, 1, 0.32, 1)';
+                overlayEl.style.transitionProperty = 'clip-path, -webkit-clip-path';
+                overlayEl.style.clipPath = 'inset(0 100% 0 0)';
+                overlayEl.style.webkitClipPath = 'inset(0 100% 0 0)';
+            }
+        }
+
+        function completeHold() {
+            if (!isHolding) return;
+            isHolding = false;
+            if (activePointerId !== null) {
+                releasePointerCapture(activePointerId);
+                activePointerId = null;
+            }
+            clearConfirmTimer();
+            status = 'confirmed';
+            button.classList.remove('is-holding');
+            button.classList.add('is-confirmed');
+            button.setAttribute('aria-busy', 'false');
+
+            if (overlayEl) {
+                overlayEl.style.transitionDuration = '0ms';
+                overlayEl.style.clipPath = 'inset(0 0 0 0)';
+                overlayEl.style.webkitClipPath = 'inset(0 0 0 0)';
+            }
+
+            const currentInputMode = inputMode;
+            onConfirm(currentInputMode);
+
+            if (resetAfter > 0) {
+                resetTimer = setTimeout(function () {
+                    resetToIdle();
+                }, resetAfter);
+            }
+        }
+
+        function cancelHold() {
+            if (!isHolding) return;
+            isHolding = false;
+            if (activePointerId !== null) {
+                releasePointerCapture(activePointerId);
+                activePointerId = null;
+            }
+            clearConfirmTimer();
+            status = 'idle';
+            button.removeAttribute('data-input');
+            button.classList.remove('is-holding');
+            button.setAttribute('aria-busy', 'false');
+
+            if (overlayEl) {
+                overlayEl.style.transitionDuration = '180ms';
+                overlayEl.style.transitionTimingFunction = 'cubic-bezier(0.23, 1, 0.32, 1)';
+                overlayEl.style.transitionProperty = 'clip-path, -webkit-clip-path';
+                overlayEl.style.clipPath = 'inset(0 100% 0 0)';
+                overlayEl.style.webkitClipPath = 'inset(0 100% 0 0)';
+            }
+
+            onCancel();
+        }
+
+        function startHold(input) {
+            if (button.disabled || status === 'confirmed' || isHolding) {
+                return;
+            }
+            clearResetTimer();
+            inputMode = input;
+            button.dataset.input = input;
+            isHolding = true;
+            status = 'holding';
+            button.classList.add('is-holding');
+            button.setAttribute('aria-busy', 'true');
+
+            const reduce = prefersReducedMotion();
+            const animDuration = (reduce || input === 'keyboard') ? 0 : duration;
+
+            if (overlayEl) {
+                overlayEl.style.transitionDuration = animDuration + 'ms';
+                overlayEl.style.transitionProperty = 'clip-path, -webkit-clip-path';
+                overlayEl.style.transitionTimingFunction = 'linear';
+                overlayEl.style.clipPath = 'inset(0 0 0 0)';
+                overlayEl.style.webkitClipPath = 'inset(0 0 0 0)';
+            }
+
+            confirmTimer = setTimeout(completeHold, duration);
+            onStart(input);
+        }
+
+        function handlePointerDown(e) {
+            if (!e.isPrimary || e.button !== 0 || button.disabled || status === 'confirmed') {
+                return;
+            }
+            activePointerId = e.pointerId;
+            try {
+                if (button.setPointerCapture) {
+                    button.setPointerCapture(e.pointerId);
+                }
+            } catch (err) {}
+            startHold('pointer');
+        }
+
+        function handlePointerMove(e) {
+            if (!isHolding || activePointerId !== e.pointerId) return;
+            const rect = button.getBoundingClientRect();
+            const boundaryPadding = 8;
+            const isOutside =
+                e.clientX < rect.left - boundaryPadding ||
+                e.clientX > rect.right + boundaryPadding ||
+                e.clientY < rect.top - boundaryPadding ||
+                e.clientY > rect.bottom + boundaryPadding;
+
+            if (isOutside) {
+                cancelHold();
+            }
+        }
+
+        function handlePointerEnd(e) {
+            if (activePointerId !== e.pointerId) return;
+            cancelHold();
+        }
+
+        function handleKeyDown(e) {
+            if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            startHold('keyboard');
+        }
+
+        function handleKeyUp(e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            cancelHold();
+        }
+
+        button.addEventListener('pointerdown', handlePointerDown);
+        button.addEventListener('pointermove', handlePointerMove);
+        button.addEventListener('pointerup', handlePointerEnd);
+        button.addEventListener('pointercancel', handlePointerEnd);
+        button.addEventListener('lostpointercapture', cancelHold);
+        button.addEventListener('keydown', handleKeyDown);
+        button.addEventListener('keyup', handleKeyUp);
+        button.addEventListener('blur', cancelHold);
+
+        // Prevent accidental form submission on regular quick click
+        button.addEventListener('click', function (e) {
+            if (status !== 'confirmed') {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+
+        const instance = {
+            cancel: cancelHold,
+            complete: completeHold,
+            reset: resetToIdle,
+            destroy: function () {
+                clearConfirmTimer();
+                clearResetTimer();
+                button.removeEventListener('pointerdown', handlePointerDown);
+                button.removeEventListener('pointermove', handlePointerMove);
+                button.removeEventListener('pointerup', handlePointerEnd);
+                button.removeEventListener('pointercancel', handlePointerEnd);
+                button.removeEventListener('lostpointercapture', cancelHold);
+                button.removeEventListener('keydown', handleKeyDown);
+                button.removeEventListener('keyup', handleKeyUp);
+                button.removeEventListener('blur', cancelHold);
+                delete button._holdToConfirm;
+            }
+        };
+
+        button._holdToConfirm = instance;
+        return instance;
+    }
+    window.initHoldToConfirm = initHoldToConfirm;
+
     function openConfirmModal(message, onConfirm, labels) {
         labels = labels || {};
         const prevFocused = document.activeElement;
@@ -1068,8 +1452,13 @@ document.addEventListener('DOMContentLoaded', function () {
             (labels.title && labels.title.toLowerCase().indexOf('log out') !== -1) ||
             (message && (message.toLowerCase().indexOf('log out') !== -1 || message.toLowerCase().indexOf('logout') !== -1));
 
+        const isDeleteAccount = labels.type === 'delete_account' ||
+            labels.hold === true ||
+            (labels.title && /delete (your )?account/i.test(labels.title)) ||
+            (message && /delete (your |this )?account/i.test(message));
+
         const modal = document.createElement('div');
-        modal.className = 'modal' + (isLogout ? ' modal-logout' : '') + ' open';
+        modal.className = 'modal' + (isLogout ? ' modal-logout' : '') + (isDeleteAccount ? ' modal-delete-account' : '') + ' open';
         modal.setAttribute('role', 'alertdialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'confirmModalTitle');
@@ -1086,6 +1475,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<div class="modal-actions">' +
                     '<button type="button" class="btn btn-ghost" data-modal-cancel>' + esc(labels.cancelText || 'Cancel') + '</button>' +
                     '<button type="button" class="btn btn-danger" data-modal-ok><i class="fa-solid fa-right-from-bracket"></i> ' + esc(labels.okText || 'Log out') + '</button>' +
+                '</div>';
+        } else if (isDeleteAccount) {
+            const okText = labels.okText || 'Hold to delete';
+            modal.innerHTML =
+                '<button type="button" class="modal-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
+                '<div class="modal-head">' +
+                    '<span class="modal-icon modal-icon-danger"><i class="fa-solid fa-triangle-exclamation"></i></span>' +
+                    '<h3 id="confirmModalTitle">' + esc(labels.title || 'Delete account?') + '</h3>' +
+                '</div>' +
+                '<p class="modal-msg" id="confirmModalMsg">' + esc(message || 'Delete your account permanently? This action cannot be undone.') + '</p>' +
+                '<div class="modal-hold-hint"><i class="fa-solid fa-hand-pointer"></i> Press and hold the button to confirm deletion</div>' +
+                '<div class="modal-actions">' +
+                    '<button type="button" class="btn btn-ghost" data-modal-cancel>' + esc(labels.cancelText || 'Cancel') + '</button>' +
+                    '<button type="button" class="btn btn-danger btn-hold-confirm" data-modal-ok data-modal-hold="true"><i class="fa-solid fa-trash-can"></i> ' + esc(okText) + '</button>' +
                 '</div>';
         } else {
             modal.innerHTML =
@@ -1146,14 +1549,29 @@ document.addEventListener('DOMContentLoaded', function () {
         if (cancelBtn) cancelBtn.addEventListener('click', close);
         const okBtn = modal.querySelector('[data-modal-ok]');
         if (okBtn) {
-            okBtn.addEventListener('click', function () {
-                close();
-                if (typeof onConfirm === 'function') onConfirm();
-            });
+            if (okBtn.hasAttribute('data-modal-hold') || isDeleteAccount || labels.hold) {
+                initHoldToConfirm(okBtn, {
+                    duration: labels.holdDuration || 1600,
+                    resetAfter: 1800,
+                    confirmedContent: '<i class="fa-solid fa-check" aria-hidden="true"></i> Confirmed',
+                    onConfirm: function () {
+                        setTimeout(function () {
+                            close();
+                            if (typeof onConfirm === 'function') onConfirm();
+                        }, 280);
+                    }
+                });
+            } else {
+                okBtn.addEventListener('click', function () {
+                    close();
+                    if (typeof onConfirm === 'function') onConfirm();
+                });
+            }
         }
         // Focus the safe option: a stray Enter must never confirm a destructive action.
         setTimeout(function () { if (cancelBtn) cancelBtn.focus(); }, 40);
     }
+    window.openConfirmModal = openConfirmModal;
     function openErrorModal(message, title, opts) {
         opts = opts || {};
         const prevFocused = document.activeElement;
@@ -2308,6 +2726,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var dialogObserver = new MutationObserver(function () {
         syncDialogScrollLock();
     });
-    dialogObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    // Auto-init any standalone buttons with data-hold-to-confirm
+    document.querySelectorAll('[data-hold-to-confirm]').forEach(function (btn) {
+        initHoldToConfirm(btn, {
+            duration: btn.dataset.holdDuration ? parseInt(btn.dataset.holdDuration, 10) : 1600,
+            resetAfter: btn.dataset.resetAfter ? parseInt(btn.dataset.resetAfter, 10) : 1800,
+            onConfirm: function () {
+                if (btn.type === 'submit') {
+                    const f = btn.form || btn.closest('form');
+                    if (f) f.submit();
+                }
+            }
+        });
+    });
 });
 

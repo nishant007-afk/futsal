@@ -7,7 +7,10 @@ $sub = manager_subscription($managerId);
 $status = subscription_status($managerId);
 
 // Invoice history + lifetime totals for the Recent Invoices table.
-$invoices = manager_subscription_payments($managerId);
+// The helper's $limit param caps the table; the summary count powers the
+// "Showing X of Y" line so a long history can't look like a short one.
+$invoiceListLimit = 12;
+$invoices = manager_subscription_payments($managerId, $invoiceListLimit);
 $invoiceSummary = manager_subscription_payment_summary($managerId);
 
 // Venue checkout QR codes, one per court, for the QR dialog.
@@ -20,32 +23,69 @@ $qrGrounds = $conn->query(
 $firstGround = $conn->query('SELECT id FROM grounds WHERE manager_id = ' . $managerId . ' ORDER BY id ASC LIMIT 1')->fetch_assoc();
 $editQrUrl = $firstGround ? base_url('manager/grounds.php?edit=' . (int)$firstGround['id'] . '&tab=media') : base_url('manager/grounds.php?add=1&tab=media');
 
+// "I Have Paid" details (setup + renewal reports). record_subscription_payment()
+// in includes/lib/settings_fees.php is the ADMIN confirmation step (admin/settlements.php
+// re-derives the channel and the period and stamps CURDATE), so a manager self-report
+// cannot call it directly. The reference, date and amount therefore ride along in BOTH
+// the admin announcement and the manager's own receipt notification, and the admin
+// re-enters them when confirming in Settlements.
+$subPayErrors = [];
+$subPayOld = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    if (isset($_POST['request_setup_payment']) && $sub && $sub['setup_paid_at'] === null) {
-        notify_announcement(
-            'Setup fee payment request',
-            'Manager #' . $managerId . ' paid the setup fee of ' . format_price((float)$sub['setup_fee']) . ' and requests activation. Review in Settlements.',
-            'admins',
-            false
-        );
-        notify_user($managerId, 'Setup payment recorded', 'We received your setup fee request. An admin will activate your courts shortly.', 'fa-circle-check', 'manager/subscription.php');
-        set_flash('success', 'Payment request sent. Your courts will go live once the admin confirms the setup fee.');
+    $setupReport = isset($_POST['request_setup_payment']) && $sub && $sub['setup_paid_at'] === null;
+    $renewReport = isset($_POST['request_renew']) && $sub && !$setupReport;
+    if ($setupReport || $renewReport) {
+        $payRef = trim((string)($_POST['txn_ref'] ?? ''));
+        $payDate = trim((string)($_POST['payment_date'] ?? ''));
+        $payAmountRaw = trim((string)($_POST['amount_paid'] ?? ''));
+        $subPayOld = ['txn_ref' => $payRef, 'payment_date' => $payDate, 'amount_paid' => $payAmountRaw];
+
+        if ($payRef === '') {
+            $subPayErrors['txn_ref'] = 'Enter the transaction reference from your payment receipt.';
+        } elseif (mb_strlen($payRef) > 80) {
+            $subPayErrors['txn_ref'] = 'Transaction reference is too long (max 80 characters).';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $payDate)
+            || DateTime::createFromFormat('Y-m-d', $payDate)->format('Y-m-d') !== $payDate) {
+            $subPayErrors['payment_date'] = 'Pick the date you made the payment.';
+        } elseif ($payDate > date('Y-m-d')) {
+            $subPayErrors['payment_date'] = 'The payment date can\'t be in the future.';
+        }
+        if ($payAmountRaw === '' || !is_numeric($payAmountRaw) || (float)$payAmountRaw <= 0) {
+            $subPayErrors['amount_paid'] = 'Enter the amount you paid (greater than zero).';
+        }
+
+        if (!$subPayErrors) {
+            $payAmount = round((float)$payAmountRaw, 2);
+            $payDatePretty = date('M j, Y', strtotime($payDate));
+            $payLine = 'Paid Rs ' . number_format($payAmount, 2) . ' on ' . $payDatePretty . ' (ref ' . $payRef . ').';
+            if ($setupReport) {
+                notify_announcement(
+                    'Setup fee payment request',
+                    'Manager #' . $managerId . ' paid the setup fee of ' . format_price((float)$sub['setup_fee']) . ' and requests activation. ' . $payLine . ' Review in Settlements.',
+                    'admins',
+                    false
+                );
+                notify_user($managerId, 'Setup payment recorded', 'We received your setup fee request: ' . $payLine . ' An admin will activate your courts shortly.', 'fa-circle-check', 'manager/subscription.php');
+                set_flash('success', 'Payment request sent (ref ' . $payRef . '). Your courts will go live once the admin confirms the setup fee.');
+            } else {
+                notify_announcement(
+                    'Subscription renewal request',
+                    'Manager #' . $managerId . ' paid the monthly fee of ' . format_price((float)$sub['monthly_fee']) . ' and requests renewal. ' . $payLine . ' Review in Settlements.',
+                    'admins',
+                    false
+                );
+                notify_user($managerId, 'Renewal payment recorded', 'We received your renewal request: ' . $payLine . ' An admin will review and extend your subscription period shortly.', 'fa-calendar-check', 'manager/subscription.php');
+                set_flash('success', 'Renewal request sent (ref ' . $payRef . '). Courts remain active while an admin confirms your payment.');
+            }
+            redirect('manager/subscription.php');
+        }
+        // Errors: fall through and re-render with inline errors + the entered values.
+    } else {
+        set_flash('info', 'No action taken.');
         redirect('manager/subscription.php');
     }
-    if (isset($_POST['request_renew']) && $sub) {
-        notify_announcement(
-            'Subscription renewal request',
-            'Manager #' . $managerId . ' paid the monthly fee of ' . format_price((float)$sub['monthly_fee']) . ' and requests renewal. Review in Settlements.',
-            'admins',
-            false
-        );
-        notify_user($managerId, 'Renewal payment recorded', 'We received your renewal request. An admin will review and extend your subscription period shortly.', 'fa-calendar-check', 'manager/subscription.php');
-        set_flash('success', 'Renewal request sent successfully. Courts remain active while an admin confirms your payment.');
-        redirect('manager/subscription.php');
-    }
-    set_flash('info', 'No action taken.');
-    redirect('manager/subscription.php');
 }
 
 $page_title = 'Subscription & Billing';
@@ -75,6 +115,24 @@ if ($sub && !empty($sub['period_end'])) {
 </div>
 
 <?php if (!empty(get_flash())): render_inline(get_flash()); endif; ?>
+
+<?php
+// Expiry nudge: with a week or less left, surface the renewal before the manager
+// has to hunt for it. The Renew button reveals the (normally hidden) renewal panel.
+$subNudgeDays = ($sub && $status['active'] && !empty($sub['period_end']) && $daysRemaining <= 7) ? $daysRemaining : -1;
+if ($subNudgeDays >= 0):
+    $nudgeWhen = $subNudgeDays === 0
+        ? 'expires today'
+        : 'expires in ' . $subNudgeDays . ' day' . ($subNudgeDays === 1 ? '' : 's');
+?>
+    <div class="notice notice-warning reveal sub-expiry-nudge" role="status">
+        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+        <span><strong>Renew soon:</strong> Your subscription <?php echo $nudgeWhen; ?> (<?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>). Renew now to keep your courts live and bookable for players.</span>
+        <span class="notice-action">
+            <button type="button" class="btn btn-primary btn-sm" id="btnNudgeRenew"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Renew</button>
+        </span>
+    </div>
+<?php endif; ?>
 
 <div class="sub-layout">
     <?php if ($sub): ?>
@@ -172,13 +230,34 @@ if ($sub && !empty($sub['period_end'])) {
             </div>
 
             <!-- Collapsible: Renewal & Payment Request Form -->
-            <div class="sub-expand-panel" id="panelRenew" <?php echo ($status['key'] === 'overdue' || $status['key'] === 'setup_pending') ? '' : 'hidden'; ?>>
+            <div class="sub-expand-panel" id="panelRenew" <?php echo ($status['key'] === 'overdue' || $status['key'] === 'setup_pending' || $subPayErrors) ? '' : 'hidden'; ?>>
                 <div class="sep-header">
                     <h4><i class="fa-solid fa-receipt"></i> Submit Payment Notification</h4>
                     <p>Transfer the fee via eSewa, Khalti, or Bank, then confirm below for admin verification.</p>
                 </div>
                 <form method="post" action="" class="sep-form" novalidate>
                     <?php echo csrf_field(); ?>
+                    <!-- Payment details the admin verifies in Settlements. Shared by the
+                         setup and renewal variants below (only the due amount differs). -->
+                    <div class="sub-pay-details">
+                        <div class="form-group<?php echo has_error($subPayErrors, 'txn_ref'); ?>">
+                            <label for="subTxnRef">Transaction reference <span class="req">*</span></label>
+                            <input type="text" id="subTxnRef" name="txn_ref" maxlength="80" value="<?php echo e(old_value($subPayOld, 'txn_ref')); ?>" placeholder="e.g. eSewa/Khalti serial no." autocomplete="off">
+                            <?php field_error($subPayErrors, 'txn_ref'); ?>
+                        </div>
+                        <div class="sub-pay-row">
+                            <div class="form-group<?php echo has_error($subPayErrors, 'payment_date'); ?>">
+                                <label for="subPayDate">Payment date <span class="req">*</span></label>
+                                <input type="date" id="subPayDate" name="payment_date" max="<?php echo date('Y-m-d'); ?>" value="<?php echo e(old_value($subPayOld, 'payment_date', date('Y-m-d'))); ?>">
+                                <?php field_error($subPayErrors, 'payment_date'); ?>
+                            </div>
+                            <div class="form-group<?php echo has_error($subPayErrors, 'amount_paid'); ?>">
+                                <label for="subPayAmount">Amount paid (Rs) <span class="req">*</span></label>
+                                <input type="number" id="subPayAmount" name="amount_paid" step="0.01" min="0" value="<?php echo e(old_value($subPayOld, 'amount_paid', $status['key'] === 'setup_pending' ? (string)$sub['setup_fee'] : (string)$sub['monthly_fee'])); ?>">
+                                <?php field_error($subPayErrors, 'amount_paid'); ?>
+                            </div>
+                        </div>
+                    </div>
                     <?php if ($status['key'] === 'setup_pending'): ?>
                         <div class="form-group mb-12">
                             <label>Amount to pay</label>
@@ -265,6 +344,9 @@ if ($sub && !empty($sub['period_end'])) {
                 <div class="sub-invoices-meta">
                     <span class="muted"><?php echo (int)$invoiceSummary['count']; ?> invoice<?php echo $invoiceSummary['count'] === 1 ? '' : 's'; ?></span>
                     <span class="strong"><?php echo format_price($invoiceSummary['total']); ?> paid</span>
+                    <?php if (count($invoices) < (int)$invoiceSummary['count']): ?>
+                        <span class="muted sub-invoices-showing">Showing the <?php echo count($invoices); ?> most recent of <?php echo (int)$invoiceSummary['count']; ?></span>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -457,6 +539,58 @@ if ($sub && !empty($sub['period_end'])) {
     margin-top: 20px;
     animation: fadeInTab 0.18s ease;
 }
+/* "I Have Paid" details: reference / date / amount shared by both form variants */
+.sub-pay-details {
+    margin-bottom: 16px;
+}
+.sub-pay-details .form-group {
+    margin-bottom: 12px;
+}
+.sub-pay-details label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--ink);
+}
+.sub-pay-details input {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 0 12px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+}
+.sub-pay-details input:focus {
+    border-color: var(--brand);
+    outline: none;
+}
+.sub-pay-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+@media (max-width: 480px) {
+    .sub-pay-row {
+        grid-template-columns: 1fr;
+    }
+}
+/* Copy buttons next to the platform account numbers */
+.sub-copy-btn {
+    margin-left: 6px;
+    vertical-align: middle;
+}
+/* Expiry nudge: keep the Renew button pinned to the right edge of the notice */
+.sub-expiry-nudge {
+    margin: 0 0 16px;
+}
+.sub-invoices-showing {
+    font-size: 0.78rem;
+}
 .sep-header h4 {
     margin: 0 0 4px 0;
     font-size: 1.05rem;
@@ -593,6 +727,61 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Expiry nudge banner: reveal the renewal panel (it is hidden while the
+    // subscription is healthy) and bring it into view.
+    var btnNudge = document.getElementById('btnNudgeRenew');
+    if (btnNudge && panelRenew) {
+        btnNudge.addEventListener('click', function () {
+            panelRenew.hidden = false;
+            panelRenew.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            var firstField = document.getElementById('subTxnRef');
+            if (firstField) { firstField.focus({ preventScroll: true }); }
+        });
+    }
+
+    // Copy-to-clipboard on the platform account numbers in the payment dialog.
+    // Same fallback chain as the promo codes page (clipboard API needs a secure
+    // context; the hidden-textarea path keeps plain http:// working).
+    document.querySelectorAll('.sub-copy-btn[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var text = btn.getAttribute('data-copy') || '';
+            var icon = btn.querySelector('i');
+
+            function done(ok) {
+                if (icon) { icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark'; }
+                if (typeof showToast === 'function') {
+                    showToast({ message: ok ? 'Copied' : 'Press Ctrl+C to copy', type: ok ? 'success' : 'error' });
+                }
+                setTimeout(function () {
+                    if (icon) { icon.className = 'fa-solid fa-copy'; }
+                }, 1600);
+            }
+
+            function legacy() {
+                try {
+                    var ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    var ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    done(ok);
+                } catch (err) {
+                    done(false);
+                }
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(function () { done(true); }, legacy);
+            } else {
+                legacy();
+            }
+        });
+    });
+
     // Native <dialog> overlays. Esc and the backdrop close them for free; we only
     // wire the explicit open buttons and the [data-close-dialog] controls.
     document.querySelectorAll('[data-open-dialog]').forEach(function (trigger) {
@@ -640,13 +829,17 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="payment-methods-grid">
             <div class="pay-method-card">
                 <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
-                <p class="pm-data">ID: <code>9800000000</code></p>
+                <p class="pm-data">ID: <code>9800000000</code>
+                    <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy eSewa / Khalti ID"><i class="fa-solid fa-copy"></i> Copy</button>
+                </p>
                 <p class="pm-note">Name: GoalSpace Sports Pvt. Ltd.</p>
             </div>
             <div class="pay-method-card">
                 <div class="pm-head"><i class="fa-solid fa-building-columns text-emerald"></i> <strong>Bank Transfer</strong></div>
                 <p class="pm-data">Global IME Bank &middot; Current A/C</p>
-                <p class="pm-note">A/C: <code>01201010009988</code> &middot; Kathmandu Branch</p>
+                <p class="pm-note">A/C: <code>01201010009988</code>
+                    <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="01201010009988" aria-label="Copy bank account number"><i class="fa-solid fa-copy"></i> Copy</button>
+ &middot; Kathmandu Branch</p>
             </div>
             <div class="pay-method-card">
                 <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification Timeline</strong></div>

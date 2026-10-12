@@ -69,10 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             redirect('pages/security.php');
         } else {
-            $left = otp_attempts_left($email, 'delete_account');
-            $errors['otp'] = $left > 0
-                ? 'That code didn\'t work or it has expired. ' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left.'
-                : 'Too many wrong attempts. Request a new code.';
+            $errors['otp'] = otp_error_message($email, 'delete_account', $otp);
         }
     }
 }
@@ -96,14 +93,7 @@ require __DIR__ . '/../includes/header.php';
 
     <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
 
-    <?php if ($codeSent): ?>
-        <div class="notice mt-8">
-            <i class="fa-solid fa-envelope-circle-check"></i>
-            <span>Check your inbox (and spam folder). The code expires in 5 minutes.</span>
-        </div>
-    <?php endif; ?>
-
-    <form method="post" action="" novalidate role="form" class="mt-10">
+    <form method="post" action="" novalidate role="form" class="mt-10" id="deleteAccountOtpForm">
         <?php echo csrf_field(); ?>
         <div class="form-group<?php echo has_error($errors, 'otp'); ?>">
             <label for="otp">Security code <span class="req">*</span></label>
@@ -118,34 +108,52 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'otp'); ?>
         </div>
+
+        <div class="otp-sub-actions">
+            <a href="<?php echo base_url('pages/security.php'); ?>" class="otp-cancel-link">Cancel and keep my account</a>
+            <button type="submit" form="resendForm" id="resendBtn" class="btn-resend-link"
+                <?php if ($cooldown > 0): ?>disabled<?php endif; ?>>
+                <i class="fa-solid fa-rotate-right"></i>
+                <span id="resendLabel">
+                    <?php if ($cooldown > 0): ?>
+                        Resend in <span id="resendCountdown"><?php echo $cooldown; ?></span>s
+                    <?php else: ?>
+                        Resend code
+                    <?php endif; ?>
+                </span>
+            </button>
+        </div>
+
         <button type="submit" class="btn btn-danger btn-block"><i class="fa-solid fa-trash-can"></i> Permanently delete my account</button>
     </form>
 
-    <form method="post" action="" id="resendForm" class="mt-10" novalidate>
+    <form method="post" action="" id="resendForm" style="display:none;" novalidate>
         <?php echo csrf_field(); ?>
         <input type="hidden" name="resend" value="1">
-        <button type="submit" id="resendBtn" class="btn btn-ghost btn-block"
-            <?php if ($cooldown > 0): ?>disabled<?php endif; ?>>
-            <i class="fa-solid fa-rotate-right"></i>
-            <span id="resendLabel">
-                <?php if ($cooldown > 0): ?>
-                    Resend in <span id="resendCountdown"><?php echo $cooldown; ?></span>s
-                <?php else: ?>
-                    Resend code
-                <?php endif; ?>
-            </span>
-        </button>
     </form>
-    <p class="form-foot"><a href="<?php echo base_url('pages/security.php'); ?>">Cancel and keep my account</a></p>
 </div>
 
-<?php if ($cooldown > 0): ?>
 <script>
 (function(){
-    var s = <?php echo (int)$cooldown; ?>;
+    var form = document.getElementById('resendForm');
     var btn = document.getElementById('resendBtn');
     var cd  = document.getElementById('resendCountdown');
     var lbl = document.getElementById('resendLabel');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.style.opacity = '0.75';
+            btn.style.cursor = 'wait';
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+            if (lbl) lbl.textContent = 'Sending code...';
+        });
+    }
+
+    <?php if ($cooldown > 0): ?>
+    var s = <?php echo (int)$cooldown; ?>;
     var t = setInterval(function(){
         s--;
         if (s <= 0) {
@@ -153,11 +161,11 @@ require __DIR__ . '/../includes/header.php';
             btn.disabled = false;
             lbl.textContent = 'Resend code';
         } else {
-            cd.textContent = s;
+            if (cd) cd.textContent = s;
         }
     }, 1000);
+    <?php endif; ?>
 })();
 </script>
-<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

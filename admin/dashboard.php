@@ -21,8 +21,22 @@ foreach ($roleCounts as $r) {
     $roleMap[$r['role']] = (int)$r['c'];
 }
 
-$recent = $conn->query(
-    'SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
+// Money still owed to the platform/courts on live bookings.
+$unpaidBookings = (int)$conn->query(
+    "SELECT COUNT(*) c FROM bookings WHERE payment_status IN ('unpaid','partial') AND status != 'cancelled'"
+)->fetch_assoc()['c'];
+
+$today = date('Y-m-d');
+// KEPT (removed per request): this list used to render every row it fetched, so the
+// dashboard grew without bound on a busy day. It now shows the first 10 of the day
+// and says so underneath, with a link to the full list - the count below is taken
+// from a separate COUNT so the two can never drift apart.
+$todayShown = 10;
+$todayBookingsTotal = (int)$conn->query(
+    "SELECT COUNT(*) c FROM bookings b WHERE b.booking_date = '$today' AND b.status != 'cancelled'"
+)->fetch_assoc()['c'];
+$todayBookings = $conn->query(
+    "SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
             b.payment_status, b.amount_paid, b.payment_method, b.created_at,
             g.name AS ground_name, u.name AS user_name, u.email AS user_email,
             m.name AS manager_name
@@ -30,8 +44,9 @@ $recent = $conn->query(
      JOIN grounds g ON g.id = b.ground_id
      JOIN users u ON u.id = b.user_id
      LEFT JOIN users m ON m.id = g.manager_id
-     ORDER BY b.created_at DESC
-     LIMIT 6'
+     WHERE b.booking_date = '$today' AND b.status != 'cancelled'
+     ORDER BY b.start_time ASC
+     LIMIT $todayShown"
 )->fetch_all(MYSQLI_ASSOC);
 
 $months = [];
@@ -89,6 +104,17 @@ $setupPending = $conn->query(
      LIMIT 6"
 )->fetch_all(MYSQLI_ASSOC);
 
+// KEPT (removed per request): the attention strip printed count($setupPending) as
+// the total, but that query stops at LIMIT 6 - the number could never read above 6
+// and any manager beyond the sixth was silently dropped from the headline count.
+// The total is counted separately, with no LIMIT.
+$setupPendingTotal = (int)$conn->query(
+    "SELECT COUNT(*) c
+     FROM users u
+     LEFT JOIN manager_subscriptions ms ON ms.manager_id = u.id
+     WHERE u.role = 'manager' AND (ms.id IS NULL OR ms.setup_paid_at IS NULL)"
+)->fetch_assoc()['c'];
+
 $page_title = 'Admin Dashboard';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -99,9 +125,10 @@ require __DIR__ . '/../includes/header.php';
         <p class="muted" style="margin-top:4px; font-size:14px;">Platform financials, active courts, and system overview</p>
     </div>
     <div class="actions">
+        <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New Booking</a>
         <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-outline btn-sm">Courts</a>
         <a href="<?php echo base_url('admin/users.php'); ?>" class="btn btn-outline btn-sm">Users</a>
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-primary btn-sm">All Bookings</a>
+        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">All Bookings</a>
     </div>
 </div>
 
@@ -109,31 +136,39 @@ require __DIR__ . '/../includes/header.php';
        `repeat(auto-fit, minmax(200px,1fr))` and broke as 4 + 2, leaving a wide empty
        gap on the right of the second row. `.six` pins two clean rows of three. */ ?>
 <div class="stat-grid six">
-    <div class="stat reveal">
+    <?php /* Each KPI is a whole-card link (same .stat-link pattern as the Overdue card),
+             so the card itself is the hit target - no inner stretched-link markup and no
+             extra CSS needed. */ ?>
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/bookings.php'); ?>"
+       title="Open all bookings">
         <h3>Bookings Revenue</h3>
         <p class="stat-amount"><?php echo format_price($revenue); ?></p>
         <span class="muted"><?php echo $totalBookings; ?> total bookings &middot; paid to courts directly</span>
-    </div>
-    <div class="stat reveal">
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php'); ?>"
+       title="Open manager billing and settlements">
         <h3>Subscription Revenue</h3>
         <p class="stat-amount"><?php echo format_price($subRevenue); ?></p>
         <span class="muted"><?php echo $setupCollected; ?> setup fees collected</span>
-    </div>
-    <div class="stat reveal">
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/grounds.php'); ?>"
+       title="Manage courts">
         <h3>Total Courts</h3>
         <p><?php echo $totalGrounds; ?></p>
         <span class="muted">Across <?php echo $managerCount; ?> manager<?php echo $managerCount === 1 ? '' : 's'; ?></span>
-    </div>
-    <div class="stat reveal">
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/users.php?role=user'); ?>"
+       title="Manage players">
         <h3>Platform Players</h3>
         <p><?php echo $roleMap['user']; ?></p>
         <span class="muted"><?php echo $totalUsers; ?> total registered accounts</span>
-    </div>
-    <div class="stat reveal">
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php?filter=active'); ?>"
+       title="Open active subscriptions">
         <h3>Active Subscriptions</h3>
         <p><?php echo $activeSubs; ?></p>
         <span class="muted"><?php echo $setupCollected; ?> / <?php echo $managerCount; ?> managers setup</span>
-    </div>
+    </a>
     <?php /* Actionable: goes straight to the delinquent accounts, pre-filtered. */ ?>
     <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php?filter=overdue'); ?>"
        <?php if ($overdueSubs === 0): ?>aria-disabled="true"<?php endif; ?>>
@@ -148,11 +183,22 @@ require __DIR__ . '/../includes/header.php';
     </a>
 </div>
 
-<?php if ($setupPending): ?>
+<?php if ($setupPendingTotal > 0 && $setupPending): ?>
     <div class="attention-strip reveal">
         <a href="<?php echo base_url('admin/settlements.php'); ?>" class="attention-item">
             <i class="fa-solid fa-file-invoice-dollar"></i>
-            <span><strong><?php echo count($setupPending); ?> manager<?php echo count($setupPending) > 1 ? "s haven't" : " hasn't"; ?> paid the setup fee:</strong> <em><?php echo e(implode(', ', array_map(fn($m) => $m['name'], array_slice($setupPending, 0, 3)))); ?><?php echo count($setupPending) > 3 ? ' +' . (count($setupPending) - 3) . ' more' : ''; ?></em></span>
+            <span><strong><?php echo $setupPendingTotal; ?> manager<?php echo $setupPendingTotal > 1 ? "s haven't" : " hasn't"; ?> paid the setup fee:</strong> <em><?php echo e(implode(', ', array_map(fn($m) => $m['name'], array_slice($setupPending, 0, 3)))); ?><?php echo $setupPendingTotal > 3 ? ' +' . ($setupPendingTotal - 3) . ' more' : ''; ?></em></span>
+            <i class="fa-solid fa-arrow-right attention-go"></i>
+        </a>
+    </div>
+<?php endif; ?>
+
+<?php /* Actionable: money sitting on the table, straight into the unpaid list. */ ?>
+<?php if ($unpaidBookings > 0): ?>
+    <div class="attention-strip reveal">
+        <a href="<?php echo base_url('admin/bookings.php?payment=unpaid&view=unpaid'); ?>" class="attention-item">
+            <i class="fa-solid fa-wallet"></i>
+            <span><strong><?php echo $unpaidBookings; ?> booking<?php echo $unpaidBookings === 1 ? '' : 's'; ?> unpaid:</strong> <em>partial or full payment still outstanding</em></span>
             <i class="fa-solid fa-arrow-right attention-go"></i>
         </a>
     </div>
@@ -212,13 +258,24 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<h3 class="reveal dash-section">Recent Bookings</h3>
-<?php bookings_table_html($recent, [
-    'show_player' => true,
-    'show_ref' => true,
-    'empty_icon' => 'fa-regular fa-calendar-xmark',
-    'empty_title' => 'No bookings yet',
-    'empty_sub' => 'New bookings from across the platform will appear here.',
-]); ?>
+<div class="<?php echo empty($todayBookings) ? 'dash-bookings-empty' : ''; ?>">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayBookings) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
+        <h3 class="dash-section" style="margin:0;">Today's Bookings</h3>
+        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">All Bookings &rarr;</a>
+    </div>
+    <?php bookings_table_html($todayBookings, [
+        'show_player' => true,
+        'show_ref' => true,
+        'empty_icon' => 'fa-regular fa-calendar-check',
+        'empty_title' => 'Nothing booked today',
+        'empty_sub' => 'Platform bookings scheduled for today will appear here.',
+    ]); ?>
+    <?php if ($todayBookingsTotal > count($todayBookings)): ?>
+        <p class="muted" style="text-align:center; margin:14px 0 0; font-size:13px;">
+            Showing <?php echo count($todayBookings); ?> of <?php echo $todayBookingsTotal; ?> of today's bookings &middot;
+            <a href="<?php echo base_url('admin/bookings.php'); ?>"><strong>Open bookings</strong> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </p>
+    <?php endif; ?>
+</div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

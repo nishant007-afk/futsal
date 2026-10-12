@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($sent) {
             if ($newCount === 1) {
-                set_flash('success', 'A fresh code was sent to ' . $resendEmail . '. We invalidated any previous code, so please use this newest one.');
+                set_flash('success', 'A fresh code was sent to ' . $resendEmail . '.');
             } elseif ($newCount === 2) {
                 set_flash('success', 'Second reset code dispatched! If you still don\'t see it, search for "' . $senderEmail . '" in your Spam, Junk, or Promotions folder.');
             } else {
@@ -72,15 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['reset_verified'] = ['email' => $verifyEmail, 'ts' => time()];
             redirect('pages/reset_password.php');
         } elseif (!$errors) {
-            $left = otp_attempts_left($verifyEmail, 'password_reset');
             $resendCount = (int)($pending['resend_count'] ?? 0);
-            if ($left <= 0) {
-                $errors['code'] = 'Too many failed attempts. This code is locked  -  click "Resend code" below for a fresh one.';
-            } elseif ($resendCount > 0) {
-                $errors['code'] = 'That code didn\'t match. Since you resent the code, make sure you\'re entering the newest one from ' . $senderEmail . '. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
-            } else {
-                $errors['code'] = 'That code didn\'t work or it has expired. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
-            }
+            $errors['code'] = otp_error_message($verifyEmail, 'password_reset', $code, $senderEmail, $resendCount);
         }
 
     } else {
@@ -181,7 +174,23 @@ if (!empty($pending['email'])) {
     (function() {
         var btn = document.getElementById('resendBtn');
         var text = document.getElementById('resendBtnText');
+        var form = document.getElementById('resendForm');
         if (!btn || !text) return;
+
+        if (form) {
+            form.addEventListener('submit', function() {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                btn.style.opacity = '0.75';
+                btn.style.cursor = 'wait';
+                var icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-circle-notch fa-spin';
+                }
+                text.textContent = 'Sending code...';
+            });
+        }
+
         var cd = parseInt(btn.getAttribute('data-cooldown') || '0', 10);
         if (cd > 0) {
             btn.disabled = true;

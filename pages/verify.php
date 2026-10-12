@@ -53,10 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'Your email is verified! You can now log in.');
                 redirect('pages/login.php');
             } else {
-                $left = otp_attempts_left($email, 'email_verify');
-                $errors['code'] = $left > 0
-                    ? 'That code didn\'t work or it has expired. ' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left.'
-                    : 'Too many wrong attempts. Request a new code.';
+                $errors['code'] = otp_error_message($email, 'email_verify', $code);
             }
         }
     }

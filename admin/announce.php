@@ -3,6 +3,90 @@ require_once __DIR__ . '/../config/db.php';
 require_admin();
 require_once __DIR__ . '/../includes/functions.php';
 
+/**
+ * How many users a send would reach for ?scope=..., for the live preview badge
+ * and the confirmation dialog. Prepared statement, and the same 500-recipient
+ * per-run cap notify_announcement() applies, so the preview never overstates.
+ */
+function announce_scope_count(string $scope): int
+{
+    global $conn;
+    $roleMap = ['admins' => 'admin', 'managers' => 'manager', 'users' => 'user'];
+    $sql = 'SELECT COUNT(*) c FROM users';
+    $role = $roleMap[$scope] ?? '';
+    if ($role !== '') {
+        $sql .= ' WHERE role = ?';
+    }
+    $stmt = $conn->prepare($sql);
+    if ($role !== '') {
+        $stmt->bind_param('s', $role);
+    }
+    $stmt->execute();
+    $n = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    return min(500, $n);
+}
+
+/* ------------------------------------------------------------------
+   Send history. settings.setting_value is VARCHAR(255), which cannot
+   hold one JSON document with 20 sends in it (a single entry with its
+   subject already lands near 240 characters). The newest send is
+   therefore stored as JSON under the requested key `announce_history`
+   and the older ones step down through `announce_history_1` ..
+   `announce_history_19`, giving the same 20-entry history as a single
+   blob would. Entries keep subject / scope / recipients / emailed / at
+   (plus msg_hash, which the duplicate guard compares against).
+   ------------------------------------------------------------------ */
+function announce_history_key(int $i): string
+{
+    return $i === 0 ? 'announce_history' : 'announce_history_' . $i;
+}
+
+/** Newest first. @return array<int,array<string,mixed>> */
+function announce_history_read(): array
+{
+    $entries = [];
+    for ($i = 0; $i < 20; $i++) {
+        $raw = setting(announce_history_key($i), '');
+        if ($raw === '') {
+            continue;
+        }
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            $entries[] = $decoded;
+        }
+    }
+    return $entries;
+}
+
+function announce_history_push(array $entry): void
+{
+    $entries = array_merge([$entry], announce_history_read());
+    $entries = array_slice($entries, 0, 20);
+    for ($i = 0; $i < 20; $i++) {
+        if (!isset($entries[$i])) {
+            continue;
+        }
+        $json = json_encode($entries[$i], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        // Never write past the column: shave the display subject first.
+        while (strlen($json) > 250 && ($entries[$i]['subject'] ?? '') !== '') {
+            $entries[$i]['subject'] = mb_substr((string)$entries[$i]['subject'], 0, max(0, mb_strlen((string)$entries[$i]['subject']) - 10));
+            $json = json_encode($entries[$i], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        save_setting(announce_history_key($i), $json);
+    }
+}
+
+// Recipient count preview: JSON, answered before any HTML is emitted.
+if (isset($_GET['count'])) {
+    $countScope = trim((string)($_GET['scope'] ?? 'all'));
+    if (!in_array($countScope, ['all', 'admins', 'managers', 'users'], true)) {
+        $countScope = 'all';
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['count' => announce_scope_count($countScope)]);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $subject  = trim((string)($_POST['subject'] ?? ''));
@@ -18,13 +102,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($subject === '' || $message === '') {
         set_flash_error('Subject and message are required.', 'Both fields must be filled in.', 'Fill in the form and try again.', 'admin/announce.php');
     } else {
-        $n = notify_announcement($subject, $message, $scope, $sendMail);
-        set_flash('success', $n > 0
-            ? "Announcement sent to $n user(s)."
-            : 'No users matched that scope.');
+        // Duplicate guard: the same subject + scope + body within two minutes is
+        // almost always a double click on Send.
+        $msgHash = hash('sha256', $message);
+        $subjectKey = mb_substr($subject, 0, 60);
+        $earlier = null;
+        foreach (announce_history_read() as $h) {
+            $at = strtotime((string)($h['at'] ?? ''));
+            if ($at === false || (time() - $at) >= 120 || (time() - $at) < 0) {
+                continue;
+            }
+            if (($h['subject'] ?? '') === $subjectKey
+                && ($h['scope'] ?? '') === $scope
+                && ($h['msg_hash'] ?? '') === $msgHash) {
+                $earlier = $at;
+                break;
+            }
+        }
+        if ($earlier !== null) {
+            $scopeNames = ['all' => 'all users', 'admins' => 'all admins', 'managers' => 'all managers', 'users' => 'all players'];
+            set_flash_error(
+                'Already sent ' . date('g:i A', $earlier) . '.',
+                'The identical announcement went out to ' . ($scopeNames[$scope] ?? $scope) . ' moments ago.',
+                'Wait two minutes, or change the message, if you really meant to send it again.',
+                'admin/announce.php'
+            );
+        } else {
+            $n = notify_announcement($subject, $message, $scope, $sendMail);
+            announce_history_push([
+                'subject'    => $subjectKey,
+                'scope'      => $scope,
+                'recipients' => $n,
+                'emailed'    => (bool)$sendMail,
+                'at'         => date('c'),
+                'msg_hash'   => $msgHash,
+            ]);
+            set_flash('success', $n > 0
+                ? "Announcement sent to $n user(s)."
+                : 'No users matched that scope.');
+        }
     }
     redirect('admin/announce.php');
 }
+
+$announceHistory = announce_history_read();
 
 $page_title = 'Send Announcement';
 require __DIR__ . '/../includes/header.php';
@@ -48,7 +169,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="announce-layout">
     <div class="announce-form-pane">
-        <form method="post" action="" id="announceForm" novalidate>
+        <form method="post" action="" id="announceForm" novalidate data-count-url="<?php echo e(base_url('admin/announce.php')); ?>">
             <?php echo csrf_field(); ?>
             <div class="form-group">
                 <div class="input-group floating">
@@ -96,10 +217,40 @@ require __DIR__ . '/../includes/header.php';
                 </label>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg">
-                <i class="fa-solid fa-paper-plane"></i> Send announcement
-            </button>
+            <div class="announce-send-row">
+                <button type="submit" id="announceSend" class="btn btn-primary btn-lg"
+                        data-confirm="Send this announcement? This cannot be undone.">
+                    <i class="fa-solid fa-paper-plane"></i> Send announcement
+                </button>
+                <span class="audience-badge" id="recipientCountBadge" aria-live="polite"><i class="fa-solid fa-users"></i> Counting recipients…</span>
+            </div>
         </form>
+
+        <details class="recent-sends">
+            <summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Recent sends</summary>
+            <?php if (!$announceHistory): ?>
+                <p class="muted small" style="margin:8px 0 0;">No announcements have been sent yet.</p>
+            <?php else: ?>
+                <ul class="recent-sends-list">
+                    <?php foreach (array_slice($announceHistory, 0, 5) as $h): ?>
+                        <?php
+                            $hScope = (string)($h['scope'] ?? 'all');
+                            $scopeNames = ['all' => 'All users', 'admins' => 'Admins only', 'managers' => 'Managers only', 'users' => 'Players only'];
+                            $hAt = strtotime((string)($h['at'] ?? ''));
+                        ?>
+                        <li>
+                            <strong><?php echo e((string)($h['subject'] ?? '')); ?></strong>
+                            <span class="muted">
+                                <?php echo e($scopeNames[$hScope] ?? $hScope); ?> &middot;
+                                <?php echo (int)($h['recipients'] ?? 0); ?> recipient<?php echo (int)($h['recipients'] ?? 0) === 1 ? '' : 's'; ?>
+                                <?php echo !empty($h['emailed']) ? ' &middot; email queued' : ''; ?>
+                                &middot; <?php echo $hAt ? e(date('M j, Y g:i A', $hAt)) : 'unknown time'; ?>
+                            </span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </details>
     </div>
 
     <div class="announce-preview-pane">
@@ -232,6 +383,47 @@ require __DIR__ . '/../includes/header.php';
 }
 .tick-desc {
     font-size: 0.82rem;
+}
+.announce-send-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.recent-sends {
+    margin-top: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+}
+.recent-sends summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+}
+.recent-sends summary::-webkit-details-marker { display: none; }
+.recent-sends-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.recent-sends-list li {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    word-break: break-word;
 }
 .announce-preview-pane {
     position: sticky;
@@ -482,6 +674,36 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function currentScope() {
+        var selected = document.querySelector('input[name="scope"]:checked');
+        return selected ? selected.value : 'all';
+    }
+
+    /* Recipient preview: same-file JSON endpoint (?count=1&scope=...) feeds the
+       badge next to Send and the confirmation text. The generic message stays in
+       place until a response lands, so a click mid-flight still confirms. */
+    var sendBtn = document.getElementById('announceSend');
+    var countBadge = document.getElementById('recipientCountBadge');
+    var countBaseUrl = document.getElementById('announceForm')
+        ? (document.getElementById('announceForm').getAttribute('data-count-url') || '')
+        : '';
+
+    function updateCount() {
+        if (!sendBtn || !countBadge || !countBaseUrl) { return; }
+        sendBtn.setAttribute('data-confirm', 'Send this announcement? This cannot be undone.');
+        countBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Counting recipients…';
+        fetch(countBaseUrl + '?count=1&scope=' + encodeURIComponent(currentScope()), { credentials: 'same-origin' })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                var n = (data && typeof data.count === 'number') ? data.count : 0;
+                countBadge.innerHTML = '<i class="fa-solid fa-users"></i> ' + n + ' recipient' + (n === 1 ? '' : 's');
+                sendBtn.setAttribute('data-confirm', 'Send this announcement to ' + n + ' user' + (n === 1 ? '' : 's') + '? This cannot be undone.');
+            })
+            .catch(function () {
+                countBadge.innerHTML = '<i class="fa-solid fa-users"></i> Recipient count unavailable';
+            });
+    }
+
     function updateMailState() {
         if (!emailBox || !sendMailCheck || !emailStatus) { return; }
         if (sendMailCheck.checked) {
@@ -498,12 +720,16 @@ document.addEventListener('DOMContentLoaded', function () {
     sendMailCheck.addEventListener('change', updateMailState);
 
     scopeRadios.forEach(function (r) {
-        r.addEventListener('change', updateScope);
+        r.addEventListener('change', function () {
+            updateScope();
+            updateCount();
+        });
     });
 
     updatePreview();
     updateScope();
     updateMailState();
+    updateCount();
 });
 </script>
 

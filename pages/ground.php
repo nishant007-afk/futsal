@@ -577,46 +577,40 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($reviews): ?>
         <div class="review-list">
             <?php foreach ($reviews as $rv):
-                $helped = false;
+                $userVote = null;
                 if (is_logged_in()) {
-                    $hvStmt = $conn->prepare('SELECT 1 FROM review_votes WHERE review_id = ? AND user_id = ?');
+                    $hvStmt = $conn->prepare('SELECT vote_type FROM review_votes WHERE review_id = ? AND user_id = ?');
                     $hvStmt->bind_param('ii', $rv['id'], $_SESSION['user_id']);
                     $hvStmt->execute();
-                    $helped = (bool)$hvStmt->get_result()->fetch_assoc();
+                    $vRow = $hvStmt->get_result()->fetch_assoc();
+                    if ($vRow) {
+                        $userVote = $vRow['vote_type'] ?? 'helpful';
+                    }
                     $hvStmt->close();
                 }
             ?>
                 <div class="review-item">
-                    <div class="review-avatar">
-                        <?php if (!empty($rv['avatar'])): ?>
-                            <img src="<?php echo base_url('uploads/avatars/' . rawurlencode($rv['avatar'])); ?>" alt="<?php echo e($rv['user_name']); ?>" loading="lazy" decoding="async">
-                        <?php else: ?>
-                            <?php echo e(strtoupper(substr($rv['user_name'], 0, 1))); ?>
-                        <?php endif; ?>
-                    </div>
-                    <div class="review-body">
-                        <div class="review-top-bar">
-                            <div class="review-author-wrap">
-                                <span class="review-name"><?php echo e($rv['user_name']); ?></span>
-                                <span class="review-verified"><i class="fa-solid fa-circle-check"></i> Verified Player</span>
+                    <div class="review-top-bar">
+                        <div class="review-author-wrap">
+                            <span class="review-name"><?php echo e($rv['user_name']); ?></span>
+                            <div class="review-stars-wrap">
+                                <?php echo star_html($rv['rating']); ?>
                             </div>
-                            <span class="review-date"><?php echo e(date('M j, Y', strtotime($rv['created_at']))); ?></span>
                         </div>
-                        <div class="review-stars-wrap">
-                            <?php echo star_html($rv['rating']); ?>
-                        </div>
-                        <?php if ($rv['comment'] !== ''): ?>
-                            <p class="review-comment"><?php echo e($rv['comment']); ?></p>
-                        <?php endif; ?>
-                        <div class="review-helpful">
-                            <form method="post" action="<?php echo base_url('ajax/review_helpful.php'); ?>" class="helpful-form" data-review="<?php echo (int)$rv['id']; ?>" novalidate>
-                                <?php echo csrf_field(); ?>
-                                <input type="hidden" name="review_id" value="<?php echo (int)$rv['id']; ?>">
-                                <button type="submit" class="helpful-btn <?php echo $helped ? 'helped' : ''; ?>" <?php echo $helped ? 'disabled' : ''; ?> aria-label="<?php echo $helped ? 'You found this helpful' : 'Mark as helpful'; ?>">
-                                    <i class="fa-regular fa-thumbs-up"></i> <span>Helpful</span> <?php if ((int)$rv['helpful_count'] > 0): ?><strong class="helpful-count"><?php echo (int)$rv['helpful_count']; ?></strong><?php endif; ?>
-                                </button>
-                            </form>
-                        </div>
+                        <span class="review-date"><?php echo e(date('M j, Y', strtotime($rv['created_at']))); ?></span>
+                    </div>
+                    <?php if ($rv['comment'] !== ''): ?>
+                        <p class="review-comment"><?php echo e($rv['comment']); ?></p>
+                    <?php endif; ?>
+                    <div class="review-helpful-actions" data-review="<?php echo (int)$rv['id']; ?>">
+                        <button type="button" class="helpful-btn <?php echo $userVote === 'helpful' ? 'helped' : ''; ?>" data-vote="helpful" <?php echo $userVote !== null ? 'disabled' : ''; ?> aria-label="Mark as helpful">
+                            <i class="fa-regular fa-thumbs-up"></i> <span>Helpful</span>
+                            <strong class="helpful-count" <?php if ((int)($rv['helpful_count'] ?? 0) <= 0): ?>style="display:none;"<?php endif; ?>><?php echo (int)($rv['helpful_count'] ?? 0); ?></strong>
+                        </button>
+                        <button type="button" class="helpful-btn <?php echo $userVote === 'not_helpful' ? 'helped' : ''; ?>" data-vote="not_helpful" <?php echo $userVote !== null ? 'disabled' : ''; ?> aria-label="Mark as not helpful">
+                            <i class="fa-regular fa-thumbs-down"></i> <span>Not helpful</span>
+                            <strong class="helpful-count" <?php if ((int)($rv['not_helpful_count'] ?? 0) <= 0): ?>style="display:none;"<?php endif; ?>><?php echo (int)($rv['not_helpful_count'] ?? 0); ?></strong>
+                        </button>
                     </div>
                 </div>
             <?php endforeach; ?>

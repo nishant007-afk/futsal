@@ -91,6 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $needs_otp_verify = true;
                 }
 
+                $rememberMe = !empty($_POST['remember_me']);
+
                 if ($needs_otp_verify) {
                     $otp = issue_otp($email, 'login');
                     $otp_sent = send_otp_mail($email, $otp, 'login');
@@ -99,12 +101,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     session_regenerate_id(true);
                     // Never store the OTP in session – verification uses the DB row only.
-                    $_SESSION['pending_2fa_login'] = ['user_id' => (int)$user['id'], 'email' => $email, 'role' => $user['role']];
+                    $_SESSION['pending_2fa_login'] = [
+                        'user_id' => (int)$user['id'],
+                        'email' => $email,
+                        'role' => $user['role'],
+                        'remember_me' => $rememberMe,
+                    ];
                     redirect('pages/otp_verify.php');
                 }
 
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $user['id'];
+                if ($rememberMe) {
+                    $_SESSION['remember_me'] = true;
+                    unset($_SESSION['last_activity']);
+                } else {
+                    unset($_SESSION['remember_me']);
+                    $_SESSION['last_activity'] = time();
+                }
                 // Back to the court/date/time the player picked before logging in.
                 consume_return_path();
                 if ($user['role'] === 'admin') {

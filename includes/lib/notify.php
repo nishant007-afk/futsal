@@ -18,6 +18,8 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
     $esc = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $contactUrl = absolute_url('pages/page.php?slug=contact');
     $siteUrl = absolute_url('');
+    $customLogo = (string)env('MAIL_LOGO_URL', '');
+    $logoUrl = $customLogo !== '' ? $customLogo : 'cid:goalspace-logo@goalspace.app';
     $preview = $previewText !== '' ? $previewText : $title;
 
     return '<!DOCTYPE html>
@@ -47,16 +49,18 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
     <table role="presentation" width="520" cellpadding="0" cellspacing="0" class="email-container" style="max-width:520px;width:100%;background-color:#ffffff;border-radius:10px;border:1px solid #e2e8f0;overflow:hidden;">
         <!-- Header -->
         <tr>
-            <td class="email-header" style="padding:24px 32px 18px;border-bottom:1px solid #f1f5f9;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            <td class="email-header" style="padding:22px 32px 18px;border-bottom:1px solid #f1f5f9;">
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">
                     <tr>
-                        <td>
-                            <a href="' . $siteUrl . '" style="text-decoration:none;display:inline-block;">
-                                <span style="color:#0f172a;font-size:18px;font-weight:800;letter-spacing:-0.4px;">GoalSpace</span><span style="display:inline-block;width:6px;height:6px;background-color:#10b981;border-radius:50%;margin-left:3px;vertical-align:baseline;"></span>
+                        <td style="vertical-align:middle;padding-right:10px;line-height:0;">
+                            <a href="' . $siteUrl . '" style="text-decoration:none;display:block;">
+                                <img src="' . $logoUrl . '" width="30" height="30" alt="GoalSpace" style="display:block;width:30px;height:30px;border:0;border-radius:50%;background-color:#16a34a;">
                             </a>
                         </td>
-                        <td align="right">
-                            <span style="color:#94a3b8;font-size:12px;font-weight:500;">Security</span>
+                        <td style="vertical-align:middle;line-height:1;">
+                            <a href="' . $siteUrl . '" style="text-decoration:none;display:inline-block;">
+                                <span style="color:#0f172a;font-size:18px;font-weight:800;letter-spacing:-0.4px;vertical-align:middle;">GoalSpace</span><span style="display:inline-block;width:6px;height:6px;background-color:#10b981;border-radius:50%;margin-left:3px;vertical-align:middle;"></span>
+                            </a>
                         </td>
                     </tr>
                 </table>

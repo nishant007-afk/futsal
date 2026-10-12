@@ -60,10 +60,35 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.querySelectorAll('.role-switch select[data-role-select]').forEach(function (sel) {
+        var original = sel.value;
         sel.addEventListener('change', function () {
-            const form = sel.closest('.role-switch');
-            if (form) form.setAttribute('data-role', sel.value);
-            sel.closest('form').submit();
+            var form = sel.closest('.role-switch');
+            if (!form) return;
+            var newVal = sel.value;
+            if (newVal === original) return;
+            // Confirm before applying: a stray tap on the select must never
+            // silently promote/demote (esp. to Admin) without the admin knowing.
+            var userName = sel.dataset.user || 'this user';
+            var msg = 'Change ' + userName + ' to "' + sel.options[sel.selectedIndex].text + '"?';
+            var apply = function () {
+                form.setAttribute('data-role', newVal);
+                original = newVal;
+                sel.closest('form').submit();
+            };
+            if (typeof openConfirmModal === 'function') {
+                sel.value = original; // revert the visual change until confirmed
+                openConfirmModal(msg, apply, {
+                    okText: 'Change role',
+                    title: 'Confirm role change',
+                    type: newVal === 'admin' ? 'danger' : ''
+                });
+            } else {
+                if (window.confirm(msg)) {
+                    apply();
+                } else {
+                    sel.value = original;
+                }
+            }
         });
     });
 

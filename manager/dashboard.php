@@ -16,7 +16,10 @@ $idList = implode(',', $ids ?: [0]);
 
 $totalGrounds = count($myGrounds);
 $todayBookings = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND status != 'cancelled'")->fetch_assoc()['c'];
-$paidCount = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND payment_status = 'paid' AND status != 'cancelled'")->fetch_assoc()['c'];
+// KEPT (removed per request): $paidCount used to be an all-time paid count that was
+// queried but never rendered. It now scopes to TODAY so the line under
+// "Bookings Today" reports the same set as the card above it.
+$paidCount = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND payment_status = 'paid' AND status != 'cancelled'")->fetch_assoc()['c'];
 $revenue = $conn->query("SELECT COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) s FROM bookings WHERE ground_id IN ($idList) AND status != 'cancelled'")->fetch_assoc()['s'];
 
 // KEPT (removed per request): the chart window was computed inline here, which meant the
@@ -59,19 +62,31 @@ $subStatus = subscription_status((int)$_SESSION['user_id']);
 $setupFee = manager_setup_fee();
 $monthlyFee = manager_monthly_fee();
 
-$todayList = $conn->query(
-    "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
+// Today's full list: fetch all rows, then show the first 6 with an honest
+// "…and N more" link when anything is cut off (the old LIMIT 6 hid the rest).
+$todayAll = $conn->query(
+    "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
             b.payment_status, b.amount_paid, b.payment_method, b.created_at,
             g.name AS ground_name, u.name AS user_name
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
      JOIN users u ON u.id = b.user_id
      WHERE b.ground_id IN ($idList) AND b.booking_date = CURDATE() AND b.status != 'cancelled'
-     ORDER BY b.start_time ASC
-     LIMIT 6"
+     ORDER BY b.start_time ASC"
 )->fetch_all(MYSQLI_ASSOC);
+$todayList = array_slice($todayAll, 0, 6);
+$todayHidden = max(0, count($todayAll) - count($todayList));
 
-// Needs-attention: upcoming unpaid bookings
+// Needs-attention: upcoming unpaid bookings. The strip prints the REAL total
+// (separate COUNT) while the list below stays capped at 5 names, so the copy
+// can never under-report ("max 5" used to be presented as the whole problem).
+$attentionTotal = (int)$conn->query(
+    "SELECT COUNT(*) c
+     FROM bookings b
+     JOIN grounds g ON g.id = b.ground_id
+     WHERE b.ground_id IN ($idList) AND b.status = 'confirmed' AND b.payment_status = 'unpaid'
+           AND b.booking_date >= CURDATE()"
+)->fetch_assoc()['c'];
 $attentionUnpaid = $conn->query(
     "SELECT b.id, b.booking_ref, b.booking_date, b.start_time, g.name AS ground_name, u.name AS user_name
      FROM bookings b
@@ -92,13 +107,8 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="page-title">Manager Dashboard</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm">+ Add Ground</a>
-        <!-- KEPT (removed per request): this button pointed at #financialSummary, the anchor for
-             the "Financial Summary" section that was removed from this page, so it was a dead link.
-             It is kept here commented rather than deleted. If a financial summary is ever rebuilt,
-             restore it and give the section that id back.
-        <a href="<?php echo base_url('manager/dashboard.php#financialSummary'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-invoice-dollar"></i> Financial Summary</a>
-        -->
+        <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in Booking</a>
+        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm">+ Add Ground</a>
         <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo Codes</a>
     </div>
 </div>
@@ -123,54 +133,66 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if ($attentionUnpaid): ?>
     <div class="attention-strip reveal">
-        <?php if ($attentionUnpaid): ?>
-            <a href="<?php echo base_url('manager/bookings.php?payment=unpaid&status=confirmed'); ?>" class="attention-item">
-                <i class="fa-solid fa-wallet"></i>
-                <span><strong><?php echo count($attentionUnpaid); ?> booking<?php echo count($attentionUnpaid) > 1 ? 's need' : ' needs'; ?> payment:</strong> <em>Latest: <?php echo e($attentionUnpaid[0]['user_name']); ?> &middot; <?php echo e($attentionUnpaid[0]['ground_name']); ?></em></span>
-                <i class="fa-solid fa-arrow-right attention-go"></i>
-            </a>
-        <?php endif; ?>
+        <a href="<?php echo base_url('manager/bookings.php?payment=unpaid&status=confirmed'); ?>" class="attention-item">
+            <i class="fa-solid fa-wallet"></i>
+            <span><strong><?php echo $attentionTotal; ?> booking<?php echo $attentionTotal === 1 ? ' needs' : 's need'; ?> payment:</strong> <em>Latest: <?php echo e($attentionUnpaid[0]['user_name']); ?> &middot; <?php echo e($attentionUnpaid[0]['ground_name']); ?></em><?php if ($attentionTotal > count($attentionUnpaid)): ?> <em>(showing <?php echo count($attentionUnpaid); ?> &mdash; view all)</em><?php endif; ?></span>
+            <i class="fa-solid fa-arrow-right attention-go"></i>
+        </a>
     </div>
 <?php endif; ?>
 
 <div class="stat-grid">
-    <div class="stat reveal">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds.php'); ?>">
         <h3>My Grounds</h3>
         <p><?php echo $totalGrounds; ?></p>
-        <span class="muted"><?php echo $totalGrounds === 1 ? '1 court listed' : $totalGrounds . ' courts listed'; ?></span>
-    </div>
-    <div class="stat reveal">
+    </a>
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php?quick=today'); ?>">
         <h3>Bookings Today</h3>
         <p><?php echo $todayBookings; ?></p>
-        <span class="muted"><?php echo $paidCount; ?> paid across all time</span>
-    </div>
-    <div class="stat reveal">
+        <?php if ($paidCount > 0 || $todayBookings > 0): ?>
+            <span class="dash-stat-sub"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo (int)$paidCount; ?> paid</span>
+        <?php endif; ?>
+    </a>
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php'); ?>">
         <h3>Net Revenue</h3>
         <p class="stat-amount"><?php echo format_price($revenue); ?></p>
-        <span class="muted">Total settled earnings</span>
-    </div>
-    <div class="stat reveal">
+        <span class="dash-stat-sub">all-time, across your courts</span>
+    </a>
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription.php'); ?>">
         <h3>Subscription</h3>
-        <p class="stat-amount" style="font-size:20px;"><?php echo e($subStatus['label']); ?></p>
-        <span class="muted">
-            <?php if ($subStatus['sub'] && $subStatus['sub']['period_end']): ?>
-                Renewal: <?php echo e(date('M j, Y', strtotime($subStatus['sub']['period_end']))); ?>
-            <?php else: ?>
-                Rs <?php echo number_format($setupFee, 0); ?> setup &middot; Rs <?php echo number_format($monthlyFee, 0); ?>/mo
-            <?php endif; ?>
-        </span>
-    </div>
+        <p class="stat-amount" style="font-size:20px;"><?php echo e($subStatus['label']); ?><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?> <span style="font-size: 13px; font-weight: 500; color: var(--muted);">(Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?>)</span><?php endif; ?></p>
+    </a>
 </div>
 
-<h3 class="reveal dash-section">Today's Bookings</h3>
-<?php bookings_table_html($todayList, [
-    'show_player' => true,
-    'show_ref' => true,
-    'manager_action' => true,
-    'empty_icon' => 'fa-regular fa-calendar-check',
-    'empty_title' => 'Nothing booked today',
-    'empty_sub' => "Today's bookings on your grounds will appear here.",
-]); ?>
+<style>
+/* Clickable stat cards: keep the .stat layout, only add link affordances. */
+a.dash-stat-link { text-decoration: none; color: inherit; display: block; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+a.dash-stat-link:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: var(--s2); }
+a.dash-stat-link:hover h3 { color: var(--brand-700); }
+.dash-stat-sub { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+</style>
+
+<div class="<?php echo empty($todayList) ? 'dash-bookings-empty' : ''; ?>">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayList) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
+        <h3 class="dash-section" style="margin:0;">Today's Bookings</h3>
+        <?php if (!empty($todayList)): ?>
+            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="btn btn-outline btn-sm">View in Bookings<?php echo $todayHidden > 0 ? ' (' . (int)$todayBookings . ')' : ''; ?></a>
+        <?php endif; ?>
+    </div>
+    <?php bookings_table_html($todayList, [
+        'show_player' => true,
+        'show_ref' => true,
+        'manager_action' => true,
+        'empty_icon' => 'fa-regular fa-calendar-check',
+        'empty_title' => 'Nothing booked today',
+        'empty_sub' => "Today's bookings on your grounds will appear here.",
+    ]); ?>
+    <?php if ($todayHidden > 0): ?>
+        <p style="margin: 10px 0 0; text-align: center; font-size: 13px;">
+            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="strong">&hellip;and <?php echo $todayHidden; ?> more today <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </p>
+    <?php endif; ?>
+</div>
 
 
 

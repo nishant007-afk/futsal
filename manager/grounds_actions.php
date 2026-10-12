@@ -63,7 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
                     }
                     $ins->close();
                 }
-                set_flash('success', 'Ground duplicated. You can now edit the copy.');
+                // The copy inherits is_active, so say out loud whether players can see it yet.
+                $copyVisibility = !empty($g['is_active']) ? 'Active — visible to players' : 'Inactive — hidden from players';
+                set_flash('success', 'Ground duplicated as "' . $newName . '" (' . $copyVisibility . '). You can now edit the copy.');
                 redirect('manager/grounds.php?edit=' . $newId);
             } else {
                 set_flash_error('Could not duplicate ground.', 'Database error.', 'Try again.', 'manager/grounds.php');
@@ -75,6 +77,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
         set_flash_error('You can only duplicate your own grounds.', 'This action was for a court that isn\'t linked to your account.', 'Use your dashboard to manage the courts assigned to you.', 'manager/dashboard.php');
     }
     redirect('manager/grounds.php');
+}
+
+// Quick activate/deactivate from the My Courts cards. Same guards as the save
+// handler (subscription + ownership); the flip itself is one atomic UPDATE.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_active'])) {
+    verify_csrf();
+    if (!$subStatus['active']) {
+        set_flash_error(
+            'You can\'t change court visibility right now.',
+            'Your subscription is ' . strtolower($subStatus['label']) . '.',
+            'Renew your subscription with the platform to keep managing courts.',
+            'manager/dashboard.php'
+        );
+        redirect_self();
+    }
+    $id = (int)$_POST['toggle_active'];
+    if (user_owns_ground($id)) {
+        $stmt = $conn->prepare('UPDATE grounds SET is_active = 1 - is_active WHERE id = ? AND manager_id = ?');
+        $stmt->bind_param('ii', $id, $_SESSION['user_id']);
+        if ($stmt->execute() && $stmt->affected_rows > 0) {
+            $nowStmt = $conn->prepare('SELECT name, is_active FROM grounds WHERE id = ? AND manager_id = ?');
+            $nowStmt->bind_param('ii', $id, $_SESSION['user_id']);
+            $nowStmt->execute();
+            $nowGround = $nowStmt->get_result()->fetch_assoc();
+            $gLabel = $nowGround ? $nowGround['name'] : 'Court';
+            if ($nowGround && (int)$nowGround['is_active'] === 1) {
+                set_flash('success', $gLabel . ' is now Active — visible and bookable for players.');
+            } else {
+                set_flash('success', $gLabel . ' is now Inactive — hidden from players.');
+            }
+        } else {
+            set_flash('error', 'Could not change court visibility.');
+        }
+    } else {
+        set_flash_error(
+            'You can only manage your own grounds.',
+            'This action was for a court that isn\'t linked to your account.',
+            'Use your dashboard to manage the courts assigned to you.',
+            'manager/dashboard.php'
+        );
+    }
+    redirect_self();
+}
+
+// Block / unblock a whole date on a court (blocked_dates table).
+// Serves two callers: the calendar's fetch() (expects JSON) and the plain
+// JS-off forms on the same panel (expect a PRG redirect back to the editor).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_block'])) {
+    verify_csrf();
+    $isAjax = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+    $blockJson = function (array $payload) use ($isAjax) {
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($payload);
+            exit;
+        }
+        return null;
+    };
+    $blockFail = function (string $what, ?string $why = null) use ($blockJson, $isAjax) {
+        if ($isAjax) {
+            $blockJson(['ok' => false, 'error' => $what . ($why ? ' ' . $why : '')]);
+        }
+        set_flash_error($what, $why, 'Pick another date and try again.', 'manager/grounds.php');
+        redirect_self();
+    };
+
+    $groundId = (int)($_POST['ground_id'] ?? 0);
+    $blockDate = trim((string)($_POST['block_date'] ?? ''));
+
+    if ($groundId <= 0 || !user_owns_ground($groundId)) {
+        $blockFail('You can only block dates on your own grounds.', 'This court isn\'t linked to your account.');
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $blockDate)
+        || DateTime::createFromFormat('Y-m-d', $blockDate)->format('Y-m-d') !== $blockDate) {
+        $blockFail('That date looks invalid.', 'Use the calendar or a YYYY-MM-DD date.');
+    }
+    $today = date('Y-m-d');
+    $maxBlock = date('Y-m-d', strtotime('+6 months'));
+    if ($blockDate < $today) {
+        $blockFail('You can\'t block a date in the past.', 'Blocking starts from today.');
+    }
+    if ($blockDate > $maxBlock) {
+        $blockFail('You can only block dates up to 6 months ahead.', '');
+    }
+
+    $chk = $conn->prepare('SELECT id FROM blocked_dates WHERE ground_id = ? AND block_date = ?');
+    $chk->bind_param('is', $groundId, $blockDate);
+    $chk->execute();
+    $existing = $chk->get_result()->fetch_assoc();
+
+    if ($existing) {
+        $del = $conn->prepare('DELETE FROM blocked_dates WHERE ground_id = ? AND block_date = ?');
+        $del->bind_param('is', $groundId, $blockDate);
+        $del->execute();
+        $nowBlocked = false;
+    } else {
+        // INSERT IGNORE: the (ground_id, block_date) unique key is the guard, so
+        // a double-click can never produce a duplicate row.
+        $ins = $conn->prepare('INSERT IGNORE INTO blocked_dates (ground_id, block_date, note) VALUES (?, ?, \'\')');
+        $ins->bind_param('is', $groundId, $blockDate);
+        $ins->execute();
+        $nowBlocked = true;
+    }
+
+    if ($isAjax) {
+        $blockJson(['ok' => true, 'date' => $blockDate, 'blocked' => $nowBlocked]);
+    }
+    set_flash('success', $nowBlocked
+        ? date('D, M j', strtotime($blockDate)) . ' is now blocked — players can\'t book it.'
+        : date('D, M j', strtotime($blockDate)) . ' is unblocked and bookable again.');
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ground_core'])) {

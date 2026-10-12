@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   rating TINYINT NOT NULL,
   comment TEXT,
   helpful_count INT NOT NULL DEFAULT 0,
+  not_helpful_count INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (ground_id) REFERENCES grounds(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -349,6 +350,7 @@ CREATE TABLE IF NOT EXISTS review_votes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   review_id INT NOT NULL,
   user_id INT NOT NULL,
+  vote_type VARCHAR(20) NOT NULL DEFAULT 'helpful',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY review_votes_unique (review_id, user_id),
   FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE,
@@ -388,6 +390,30 @@ CREATE TABLE IF NOT EXISTS email_queue (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   sent_at DATETIME NULL,
   KEY idx_status_created (status, created_at)
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- Subscription payments (admin-confirmed setup fees & renewals)
+-- One row per "Confirm & issue invoice" action in admin/settlements.php.
+-- Columns match includes/lib/settings_fees.php: record_subscription_payment()
+-- INSERT, manager_subscription_payments() and manager_subscription_payment_summary().
+-- Same DDL as tools/migrate.php so a fresh install and an upgraded one agree.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS subscription_payments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  manager_id INT NOT NULL,
+  kind ENUM('setup','renewal') NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  channel ENUM('esewa','khalti','bank') NOT NULL,
+  txn_ref VARCHAR(80) NOT NULL,
+  receipt_no VARCHAR(24) NOT NULL,
+  period_start DATE NULL,
+  period_end DATE NULL,
+  paid_at DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_receipt (receipt_no),
+  KEY idx_manager_paid (manager_id, paid_at),
+  FOREIGN KEY (manager_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 

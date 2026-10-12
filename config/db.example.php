@@ -1,16 +1,32 @@
 <?php
+$idleTimeout = 3600; // 1 hour
+$rememberTimeout = 30 * 24 * 60 * 60; // 30 days
 $remember = !empty($_POST['remember_me']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
-if ($remember) {
-    ini_set('session.gc_maxlifetime', 30 * 24 * 60 * 60);
-}
+
+ini_set('session.gc_maxlifetime', (string)$rememberTimeout);
+
 session_set_cookie_params([
-    'lifetime' => $remember ? 30 * 24 * 60 * 60 : 0,
+    'lifetime' => $remember ? $rememberTimeout : 0,
     'httponly' => true,
     'samesite' => 'Lax',
     'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
     'path' => '/',
 ]);
 session_start();
+
+if (!empty($_SESSION['user_id'])) {
+    if (empty($_SESSION['remember_me'])) {
+        if (isset($_SESSION['last_activity']) && (time() - (int)$_SESSION['last_activity'] > $idleTimeout)) {
+            unset($_SESSION['user_id'], $_SESSION['last_activity']);
+            session_destroy();
+            session_start();
+        } else {
+            $_SESSION['last_activity'] = time();
+        }
+    } else {
+        unset($_SESSION['last_activity']);
+    }
+}
 
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');

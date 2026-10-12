@@ -61,10 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('success', 'Your password has been updated.');
             redirect('index.php');
         } else {
-            $left = otp_attempts_left($me['email'], 'password_change');
-            $errors['otp'] = $left > 0
-                ? 'That code didn\'t work or it has expired. ' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left.'
-                : 'Too many wrong attempts. Request a new code.';
+            $errors['otp'] = otp_error_message($me['email'], 'password_change', $otp);
         }
     }
 }
@@ -126,13 +123,27 @@ require __DIR__ . '/../includes/header.php';
     <p class="form-foot"><a href="<?php echo base_url('pages/security.php'); ?>">Start over</a></p>
 </div>
 
-<?php if ($resendLeft > 0): ?>
 <script>
 (function(){
-    var s = <?php echo (int)$resendLeft; ?>;
+    var form = document.getElementById('resendForm');
     var btn = document.getElementById('resendBtn');
     var cd  = document.getElementById('resendCountdown');
     var lbl = document.getElementById('resendLabel');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.style.opacity = '0.75';
+            btn.style.cursor = 'wait';
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+            if (lbl) lbl.textContent = 'Sending code...';
+        });
+    }
+
+    <?php if ($resendLeft > 0): ?>
+    var s = <?php echo (int)$resendLeft; ?>;
     var t = setInterval(function(){
         s--;
         if (s <= 0) {
@@ -140,11 +151,11 @@ require __DIR__ . '/../includes/header.php';
             btn.disabled = false;
             lbl.textContent = 'Resend code';
         } else {
-            cd.textContent = s;
+            if (cd) cd.textContent = s;
         }
     }, 1000);
+    <?php endif; ?>
 })();
 </script>
-<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

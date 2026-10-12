@@ -204,10 +204,14 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         var id = el && el.getAttribute && el.getAttribute('data-ajax-results');
         return id ? document.getElementById(id) : null;
     }
-    function swap(box, url) {
+    function swap(box, url, shouldPush) {
         if (!box) return;
         var id = box.id;
-        window.history.replaceState(null, '', url);
+        if (shouldPush) {
+            window.history.pushState({ ajaxBoxId: id }, '', url);
+        } else {
+            window.history.replaceState({ ajaxBoxId: id }, '', url);
+        }
         box.setAttribute('aria-busy', 'true');
         fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.text(); })
@@ -228,7 +232,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         var box = boxFor(form);
         if (!box) return;
         var params = new URLSearchParams(new FormData(form));
-        swap(box, form.action + '?' + params.toString());
+        swap(box, form.action + '?' + params.toString(), false);
     }
     var debounceTimer;
     document.addEventListener('input', function (e) {
@@ -249,12 +253,32 @@ $active = basename($_SERVER['SCRIPT_NAME']);
     document.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
-        var link = t.closest('[data-ajax-link]');
-        if (!link) return;
-        var box = document.getElementById(link.getAttribute('data-ajax-link'));
+        var a = t.closest('a');
+        if (!a || !a.href) return;
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var trigger = t.closest('[data-ajax-link]');
+        var targetId = trigger ? (trigger.getAttribute('data-ajax-link') || a.getAttribute('data-ajax-link')) : null;
+        if (!targetId) {
+            var container = t.closest('#notificationsResults, #myBookingsResults, #bookingsResults, #courtsResults, #groundsResults, #usersResults');
+            if (container && a.origin === window.location.origin && a.pathname === window.location.pathname && !a.hasAttribute('download') && a.href.indexOf('export=') === -1) {
+                targetId = container.id;
+            }
+        }
+        if (!targetId) return;
+        var box = document.getElementById(targetId);
         if (!box) return;
         e.preventDefault();
-        swap(box, link.href);
+        swap(box, a.href, true);
+    });
+    window.addEventListener('popstate', function () {
+        var ajaxContainers = ['notificationsResults', 'myBookingsResults', 'bookingsResults', 'courtsResults', 'groundsResults', 'usersResults'];
+        for (var i = 0; i < ajaxContainers.length; i++) {
+            var box = document.getElementById(ajaxContainers[i]);
+            if (box) {
+                swap(box, window.location.href, false);
+                break;
+            }
+        }
     });
 })();
 </script>

@@ -5,6 +5,49 @@ require_admin();
 $setupFee = manager_setup_fee();
 $monthlyFee = manager_monthly_fee();
 
+// Reminder nudge for a manager whose setup fee or renewal is unpaid. Only ever
+// offered for those two statuses (the row action is not rendered otherwise) and
+// re-checked here so a crafted POST cannot nag a manager with a current account.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reminder'])) {
+    verify_csrf();
+    $manager_id = (int)$_POST['send_reminder'];
+    $remindStmt = $conn->prepare('SELECT name FROM users WHERE id = ? AND role = "manager"');
+    $remindStmt->bind_param('i', $manager_id);
+    $remindStmt->execute();
+    $remindRow = $remindStmt->get_result()->fetch_assoc();
+    // Mirror exactly the status the row shows: no subscription row or an unpaid
+    // setup fee reads as "Setup fee due", a past period_end reads as "Overdue".
+    $remindSub = $manager_id > 0 ? manager_subscription($manager_id) : null;
+    $reminderDue = $remindRow && ($remindSub === null
+        || $remindSub['setup_paid_at'] === null
+        || ($remindSub['period_end'] !== null && $remindSub['period_end'] < date('Y-m-d')));
+    if (!$remindRow) {
+        set_flash_error(
+            'Manager not found.',
+            'That account no longer exists.',
+            'Refresh the billing list and try again.',
+            'admin/settlements.php'
+        );
+    } elseif (!$reminderDue) {
+        set_flash_error(
+            'No reminder needed.',
+            $remindRow['name'] . ' has no outstanding subscription payment.',
+            'Only overdue or setup-fee-due accounts can be reminded.',
+            'admin/settlements.php'
+        );
+    } else {
+        notify_user(
+            $manager_id,
+            'Subscription payment reminder',
+            'Your subscription is overdue — your courts are hidden until payment. Renew from your Subscription page.',
+            'fa-bell',
+            'manager/subscription.php'
+        );
+        set_flash('success', 'Payment reminder sent to ' . $remindRow['name'] . '.');
+    }
+    redirect_self();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
     verify_csrf();
     $manager_id = (int)$_POST['manager_id'];
@@ -55,7 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
             }
         }
     }
-    redirect('admin/settlements.php');
+    // PRG back to the exact URL (filter + search + page survive the action).
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['renew'])) {
@@ -107,7 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['renew'])) {
             }
         }
     }
-    redirect('admin/settlements.php');
+    // PRG back to the exact URL (filter + search + page survive the action).
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_fees'])) {
@@ -156,25 +201,56 @@ $isActive = function (array $m) use ($isOverdue, $isSetupPending): bool {
     return !$isOverdue($m) && !$isSetupPending($m);
 };
 
-$filteredRows = $managerRows;
-if ($billingFilter === 'overdue') {
-    $filteredRows = array_values(array_filter($managerRows, $isOverdue));
-} elseif ($billingFilter === 'setup_pending') {
-    $filteredRows = array_values(array_filter($managerRows, $isSetupPending));
-} elseif ($billingFilter === 'active') {
-    $filteredRows = array_values(array_filter($managerRows, $isActive));
+// Case-insensitive search over manager name/email (GET param `search`). The pill
+// counts, the table and the CSV/Excel export all read from the searched set.
+$search = trim((string)($_GET['search'] ?? ''));
+if (mb_strlen($search) > 80) {
+    $search = mb_substr($search, 0, 80);
 }
-$overdueTotal = count(array_filter($managerRows, $isOverdue));
-$pendingTotal = count(array_filter($managerRows, $isSetupPending));
-$activeTotal = count(array_filter($managerRows, $isActive));
+$searchRows = $managerRows;
+if ($search !== '') {
+    $searchRows = array_values(array_filter($managerRows, function (array $m) use ($search): bool {
+        return stripos((string)$m['name'], $search) !== false
+            || stripos((string)$m['email'], $search) !== false;
+    }));
+}
 
-$billingFilterUrl = function (string $key) use ($billingFilter): string {
-    return base_url('admin/settlements.php' . ($key === '' ? '' : '?filter=' . $key));
+$filteredRows = $searchRows;
+if ($billingFilter === 'overdue') {
+    $filteredRows = array_values(array_filter($searchRows, $isOverdue));
+} elseif ($billingFilter === 'setup_pending') {
+    $filteredRows = array_values(array_filter($searchRows, $isSetupPending));
+} elseif ($billingFilter === 'active') {
+    $filteredRows = array_values(array_filter($searchRows, $isActive));
+}
+$overdueTotal = count(array_filter($searchRows, $isOverdue));
+$pendingTotal = count(array_filter($searchRows, $isSetupPending));
+$activeTotal = count(array_filter($searchRows, $isActive));
+
+// qs_url keeps the active search (and every other param) when the pill changes.
+$billingFilterUrl = function (string $key): string {
+    return qs_url('admin/settlements.php', ['filter' => $key]);
 };
 
+// Export links keep the active filter + search (unlike qs_url, which strips the
+// export params itself, so they are merged in by hand here).
+$exportUrl = function (array $over): string {
+    $q = array_merge($_GET, $over);
+    unset($q['history'], $q['page']);
+    foreach ($q as $k => $v) {
+        if ($v === '' || $v === null) {
+            unset($q[$k]);
+        }
+    }
+    return base_url('admin/settlements.php' . ($q ? '?' . http_build_query($q) : ''));
+};
+
+// KEPT (removed per request): the export iterated $managerRows, so the CSV and
+// Excel files always contained every manager no matter which pill (All / Overdue /
+// Setup unpaid / Active) was active - and no matter what the search box matched.
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     $rows = [['Manager', 'Email', 'Grounds', 'Setup Fee (Rs)', 'Setup Paid At', 'Monthly Fee (Rs)', 'Period Start', 'Period End', 'Last Paid At']];
-    foreach ($managerRows as $m) {
+    foreach ($filteredRows as $m) {
         $rows[] = [$m['name'], $m['email'], $m['ground_count'], $m['setup_fee'] ?? '', $m['setup_paid_at'] ?? '', $m['monthly_fee'] ?? '', $m['period_start'] ?? '', $m['period_end'] ?? '', $m['last_paid_at'] ?? ''];
     }
     if (isset($_GET['export_excel'])) {
@@ -183,19 +259,81 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     export_csv($rows, 'manager-billing.csv');
 }
 
-$page_title = 'Manager Billing';
+/* ---------------------------------------------------------------
+   Payment history (?history=1): every confirmed setup fee and
+   renewal across all managers, straight from subscription_payments.
+   --------------------------------------------------------------- */
+$showHistory = isset($_GET['history']) && $_GET['history'] !== '';
+$historyRows = [];
+$historyTotal = 0;
+$historyPage = 1;
+$historyTotalPages = 1;
+$drFrom = '';
+$drTo = '';
+$drRange = '';
+if ($showHistory) {
+    [$drFrom, $drTo, $drRange] = resolve_date_range();
+
+    $hWhere = ['1=1'];
+    $hParams = [];
+    $hTypes = '';
+    if ($drFrom !== '') {
+        $hWhere[] = 'p.paid_at >= ?';
+        $hParams[] = $drFrom;
+        $hTypes .= 's';
+    }
+    if ($drTo !== '') {
+        $hWhere[] = 'p.paid_at <= ?';
+        $hParams[] = $drTo;
+        $hTypes .= 's';
+    }
+    $hWhereSql = implode(' AND ', $hWhere);
+
+    $hCount = $conn->prepare('SELECT COUNT(*) c FROM subscription_payments p WHERE ' . $hWhereSql);
+    if ($hTypes !== '') {
+        $hCount->bind_param($hTypes, ...$hParams);
+    }
+    $hCount->execute();
+    $historyTotal = (int)($hCount->get_result()->fetch_assoc()['c'] ?? 0);
+
+    $perPage = 20;
+    $historyTotalPages = max(1, (int)ceil($historyTotal / $perPage));
+    $historyPage = max(1, min($historyTotalPages, (int)($_GET['page'] ?? 1)));
+    $offset = ($historyPage - 1) * $perPage;
+
+    $hSel = $conn->prepare(
+        'SELECT p.kind, p.amount, p.channel, p.txn_ref, p.receipt_no, p.period_start, p.period_end, p.paid_at,
+                u.name AS manager_name, u.email AS manager_email
+         FROM subscription_payments p
+         JOIN users u ON u.id = p.manager_id
+         WHERE ' . $hWhereSql . '
+         ORDER BY p.paid_at DESC, p.id DESC
+         LIMIT ? OFFSET ?'
+    );
+    $hSel->bind_param($hTypes . 'ii', ...array_merge($hParams, [$perPage, $offset]));
+    $hSel->execute();
+    $historyRows = $hSel->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+$page_title = $showHistory ? 'Payment History' : 'Manager Billing';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">Manager Billing</h1>
+        <h1 class="page-title"><?php echo $showHistory ? 'Payment history' : 'Manager Billing'; ?></h1>
     </div>
     <div class="actions">
-        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit Fees</button>
-        <a href="<?php echo base_url('admin/settlements.php?export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-        <a href="<?php echo base_url('admin/settlements.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        <?php if ($showHistory): ?>
+            <span class="courts-count-pill"><?php echo $historyTotal; ?> invoice<?php echo $historyTotal === 1 ? '' : 's'; ?></span>
+            <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to billing</a>
+        <?php else: ?>
+            <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '1', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Payment history</a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit Fees</button>
+            <a href="<?php echo e($exportUrl(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo e($exportUrl(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -226,6 +364,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<?php if (!$showHistory): ?>
 <div class="stat-grid tight">
     <div class="stat reveal">
         <div class="stat-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
@@ -264,6 +403,33 @@ require __DIR__ . '/../includes/header.php';
     </a>
 </div>
 
+<div class="courts-toolbar reveal">
+    <form method="get" action="<?php echo e(base_url('admin/settlements.php')); ?>" class="courts-search">
+        <div class="toolbar-flex-main">
+            <div class="search-field sf-grow">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="text" id="mSearch" name="search" placeholder="Search manager name or email..." value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search manager name or email">
+            </div>
+            <?php if ($billingFilter !== ''): ?>
+                <input type="hidden" name="filter" value="<?php echo e($billingFilter); ?>">
+            <?php endif; ?>
+            <div class="toolbar-actions">
+                <span class="courts-count-pill" id="shownCount" data-total="<?php echo count($managerRows); ?>">
+                    <?php if (count($filteredRows) < count($managerRows)): ?>
+                        Showing <?php echo count($filteredRows); ?> of <?php echo count($managerRows); ?> manager<?php echo count($managerRows) === 1 ? '' : 's'; ?>
+                    <?php else: ?>
+                        <?php echo count($managerRows); ?> manager<?php echo count($managerRows) === 1 ? '' : 's'; ?>
+                    <?php endif; ?>
+                </span>
+                <?php if ($search !== ''): ?>
+                    <a href="<?php echo e(qs_url('admin/settlements.php', ['search' => ''])); ?>" class="btn btn-outline btn-sm">Clear</a>
+                <?php endif; ?>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+            </div>
+        </div>
+    </form>
+</div>
+
 <div class="table-wrap reveal">
     <table>
         <thead>
@@ -280,14 +446,16 @@ require __DIR__ . '/../includes/header.php';
         <tbody>
             <tr id="settlementsEmptyRow" style="<?php echo empty($filteredRows) ? '' : 'display:none;'; ?>">
                 <td colspan="7" class="muted table-empty" id="settlementsEmptyMsg">
-                    <?php echo $billingFilter === 'overdue'
-                        ? 'No overdue accounts - every subscription is current.'
-                        : ($billingFilter === 'setup_pending'
-                            ? 'No managers are awaiting a setup fee.'
-                            : ($billingFilter === 'active' ? 'No active subscriptions.' : 'No managers yet.')); ?>
+                    <?php echo $search !== ''
+                        ? 'No managers match your search.'
+                        : ($billingFilter === 'overdue'
+                            ? 'No overdue accounts - every subscription is current.'
+                            : ($billingFilter === 'setup_pending'
+                                ? 'No managers are awaiting a setup fee.'
+                                : ($billingFilter === 'active' ? 'No active subscriptions.' : 'No managers yet.'))); ?>
                 </td>
             </tr>
-            <?php foreach ($managerRows as $m): ?>
+            <?php foreach ($searchRows as $m): ?>
                 <?php
                 $status = 'no_sub';
                 if ($m['setup_paid_at'] === null) {
@@ -327,6 +495,10 @@ require __DIR__ . '/../includes/header.php';
                         </td>
                         <td data-label="">
                             <div class="row-actions">
+                                <?php /* Nudge only where money is actually owed. */ ?>
+                                <?php if ($status === 'overdue' || $status === 'setup_pending'): ?>
+                                    <?php echo post_action_form('', 'send_reminder', (string)$m['id'], '<i class="fa-solid fa-bell"></i> Send reminder', 'btn btn-outline btn-xs'); ?>
+                                <?php endif; ?>
                                 <!-- KEPT (removed per request): both actions were bare submit buttons,
                                      so confirming a payment recorded no channel and no transaction
                                      reference and no invoice could ever be produced. The fields are now
@@ -367,7 +539,8 @@ require __DIR__ . '/../includes/header.php';
                                                    maxlength="80" required placeholder="e.g. 240310001234">
 
                                             <p class="pay-capture-hint">Amount: <?php echo format_price((float)$m['setup_fee']); ?></p>
-                                            <button type="submit" name="mark_setup" value="1" class="btn btn-primary btn-xs">
+                                            <button type="submit" name="mark_setup" value="1" class="btn btn-primary btn-xs"
+                                                    data-confirm="Record this payment and issue an invoice to <?php echo e($m['name']); ?>? This notifies the manager.">
                                                 <i class="fa-solid fa-check"></i> Confirm &amp; issue invoice
                                             </button>
                                         </form>
@@ -394,7 +567,8 @@ require __DIR__ . '/../includes/header.php';
                                                    maxlength="80" required placeholder="e.g. 240310001234">
 
                                             <p class="pay-capture-hint">Amount: <?php echo format_price((float)$m['monthly_fee']); ?>/mo</p>
-                                            <button type="submit" name="renew" value="1" class="btn btn-outline btn-xs">
+                                            <button type="submit" name="renew" value="1" class="btn btn-outline btn-xs"
+                                                    data-confirm="Record this payment and issue an invoice to <?php echo e($m['name']); ?>? This notifies the manager.">
                                                 <i class="fa-solid fa-check"></i> Confirm &amp; issue invoice
                                             </button>
                                         </form>
@@ -414,6 +588,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var rows = document.querySelectorAll('.settlement-row');
     var emptyRow = document.getElementById('settlementsEmptyRow');
     var emptyMsg = document.getElementById('settlementsEmptyMsg');
+    var searchActive = <?php echo $search !== '' ? 'true' : 'false'; ?>;
 
     var emptyMessages = {
         '': 'No managers yet.',
@@ -448,11 +623,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (emptyRow && emptyMsg) {
             if (visibleCount === 0) {
-                emptyMsg.textContent = emptyMessages[filter] || 'No accounts found.';
+                emptyMsg.textContent = searchActive
+                    ? 'No managers match your search.'
+                    : (emptyMessages[filter] || 'No accounts found.');
                 emptyRow.style.display = '';
             } else {
                 emptyRow.style.display = 'none';
             }
+        }
+
+        // Keep the "shown" pill honest when a pill is toggled without a reload.
+        var shownPill = document.getElementById('shownCount');
+        if (shownPill) {
+            var total = parseInt(shownPill.getAttribute('data-total'), 10) || 0;
+            shownPill.textContent = (visibleCount < total)
+                ? 'Showing ' + visibleCount + ' of ' + total + ' managers'
+                : total + ' managers';
         }
 
         if (updateHistory) {
@@ -481,5 +667,70 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<?php else: /* ---- Payment history view ---- */ ?>
+
+<?php echo date_range_toolbar(function (array $over): string {
+    return qs_url('admin/settlements.php', $over);
+}, $drFrom, $drTo, $drRange); ?>
+
+<div class="table-wrap reveal">
+    <table>
+        <thead>
+            <tr>
+                <th>Invoice</th>
+                <th>Manager</th>
+                <th>Type</th>
+                <th class="num">Amount</th>
+                <th>Channel</th>
+                <th>Period</th>
+                <th>Paid on</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!$historyRows): ?>
+                <tr>
+                    <td colspan="7" class="muted table-empty">
+                        <?php echo ($drFrom !== '' || $drTo !== '')
+                            ? 'No payments recorded in this date range.'
+                            : 'No payments recorded yet - open a manager\'s "Mark setup paid" or "Record monthly charge" action on the billing tab to issue one.'; ?>
+                    </td>
+                </tr>
+            <?php endif; ?>
+            <?php foreach ($historyRows as $p): ?>
+                <tr>
+                    <td data-label="Invoice" class="strong">
+                        <?php echo e($p['receipt_no']); ?><br>
+                        <span class="muted">Txn <?php echo e($p['txn_ref']); ?></span>
+                    </td>
+                    <td data-label="Manager">
+                        <?php echo e($p['manager_name']); ?><br>
+                        <span class="muted"><?php echo e($p['manager_email']); ?></span>
+                    </td>
+                    <td data-label="Type"><?php echo e(subscription_kind_label($p['kind'])); ?></td>
+                    <td class="num" data-label="Amount"><?php echo format_price((float)$p['amount']); ?></td>
+                    <td data-label="Channel"><?php echo e(subscription_channel_label($p['channel'])); ?></td>
+                    <td data-label="Period">
+                        <?php if ($p['period_start']): ?>
+                            <?php echo e(date('M j', strtotime($p['period_start']))); ?> &rarr; <?php echo e(date('M j, Y', strtotime($p['period_end']))); ?>
+                        <?php else: ?>
+                            -
+                        <?php endif; ?>
+                    </td>
+                    <td data-label="Paid on"><?php echo e(date('M j, Y', strtotime($p['paid_at']))); ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+
+<div style="display:flex; justify-content:center; margin-top:18px;">
+    <?php echo pagination_html(
+        fn(int $p): string => qs_url('admin/settlements.php', ['page' => $p]),
+        $historyPage,
+        $historyTotalPages,
+        'Payment history pages'
+    ); ?>
+</div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

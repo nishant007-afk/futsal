@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
                     'Promote another user to admin first.',
                     'admin/users.php'
                 );
-                redirect('admin/users.php');
+                redirect_self();
             }
         }
         $stmt = $conn->prepare('DELETE FROM users WHERE id = ?');
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
             );
         }
     }
-    redirect('admin/users.php');
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role'])) {
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role'])) {
             $adminCount = $conn->query('SELECT COUNT(*) c FROM users WHERE role = "admin"')->fetch_assoc()['c'] ?? 0;
             if ((int)$adminCount <= 1) {
                 flash_form(['role' => 'Cannot demote the last admin. Promote another user first.'], ['user_id' => $id, 'role' => $role]);
-                redirect('admin/users.php');
+                redirect_self();
             }
         }
         $stmt = $conn->prepare('UPDATE users SET role = ? WHERE id = ?');
@@ -80,23 +80,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role'])) {
             flash_form(['general' => 'Could not update role.'], ['user_id' => $id, 'role' => $role]);
         }
     }
-    redirect('admin/users.php');
+    redirect_self();
 }
 
 $search = trim($_GET['search'] ?? '');
 $roleFilter = trim($_GET['role'] ?? '');
 if (mb_strlen($search) > 80) { $search = mb_substr($search, 0, 80); }
 if (!in_array($roleFilter, ['', 'admin', 'manager', 'user'], true)) { $roleFilter = ''; }
+[$f_from, $f_to, $f_range] = resolve_date_range();
 
 $uWhere = ['1=1'];
 $uParams = [];
 $uTypes = '';
 if ($search !== '') {
-    $uWhere[] = '(u.name LIKE ? OR u.email LIKE ?)';
+    $uWhere[] = '(u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)';
     $like = '%' . $search . '%';
     $uParams[] = $like;
     $uParams[] = $like;
-    $uTypes .= 'ss';
+    $uParams[] = $like;
+    $uTypes .= 'sss';
 }
 if ($roleFilter !== '') {
     $uWhere[] = 'u.role = ?';
@@ -106,19 +108,9 @@ if ($roleFilter !== '') {
 $perPage = 10;
 $page = max(1, (int)($_GET['page'] ?? 1));
 
-// Count total matching users
-$countSql = 'SELECT COUNT(*) c FROM users u WHERE ' . implode(' AND ', $uWhere);
-$countStmt = $conn->prepare($countSql);
-if ($uTypes !== '') { $countStmt->bind_param($uTypes, ...$uParams); }
-$countStmt->execute();
-$totalUsers = (int)($countStmt->get_result()->fetch_assoc()['c'] ?? 0);
-$totalPages = max(1, (int)ceil($totalUsers / $perPage));
-if ($page > $totalPages) { $page = $totalPages; }
-$offset = ($page - 1) * $perPage;
-
 // If exporting, retrieve all matching users without pagination limit
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
-    $uExportSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at,
+    $uExportSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, DATE(u.created_at) AS joined_date,
                 (SELECT COUNT(*) FROM grounds g WHERE g.manager_id = u.id) AS grounds_owned
          FROM users u
          WHERE ' . implode(' AND ', $uWhere) . '
@@ -127,6 +119,9 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     if ($uTypes !== '') { $uExportStmt->bind_param($uTypes, ...$uParams); }
     $uExportStmt->execute();
     $exportUsers = $uExportStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    if ($f_from !== '' || $f_to !== '') {
+        $exportUsers = filter_rows_by_date($exportUsers, 'joined_date', $f_from, $f_to);
+    }
 
     $rows = [['ID', 'Name', 'Email', 'Phone', 'Role', 'Grounds Owned', 'Joined At']];
     foreach ($exportUsers as $u) {
@@ -139,19 +134,36 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     }
 }
 
-// Fetch paginated users for current view
-$uSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at,
+// Fetch every matching user; the joined-date filter, sortable columns and
+// pagination all run in PHP on this one set (created_at is a datetime, so the
+// date filter uses the DATE() alias).
+$uSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, DATE(u.created_at) AS joined_date,
             (SELECT COUNT(*) FROM grounds g WHERE g.manager_id = u.id) AS grounds_owned
      FROM users u
      WHERE ' . implode(' AND ', $uWhere) . '
-     ORDER BY u.id
-     LIMIT ? OFFSET ?';
-$uPaginatedTypes = $uTypes . 'ii';
-$uPaginatedParams = array_merge($uParams, [$perPage, $offset]);
+     ORDER BY u.id';
 $uStmt = $conn->prepare($uSql);
-$uStmt->bind_param($uPaginatedTypes, ...$uPaginatedParams);
+if ($uTypes !== '') { $uStmt->bind_param($uTypes, ...$uParams); }
 $uStmt->execute();
-$users = $uStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$allUsers = $uStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+if ($f_from !== '' || $f_to !== '') {
+    $allUsers = filter_rows_by_date($allUsers, 'joined_date', $f_from, $f_to);
+}
+$totalUsers = count($allUsers);
+
+$userSortKeys = ['name', 'email', 'role', 'joined'];
+apply_sort($allUsers, [
+    'name'   => fn($u) => (string)$u['name'],
+    'email'  => fn($u) => (string)$u['email'],
+    'role'   => fn($u) => (string)$u['role'],
+    'joined' => fn($u) => (string)$u['created_at'],
+], $userSortKeys);
+
+$totalPages = max(1, (int)ceil($totalUsers / $perPage));
+if ($page > $totalPages) { $page = $totalPages; }
+$offset = ($page - 1) * $perPage;
+$users = array_slice($allUsers, $offset, $perPage);
 
 $errors = form_errors();
 $old = form_old();
@@ -163,6 +175,9 @@ function build_users_query(array $overrides): string
         [
             'search' => trim($_GET['search'] ?? ''),
             'role' => trim($_GET['role'] ?? ''),
+            'range' => trim($_GET['range'] ?? ''),
+            'from' => trim($_GET['from'] ?? ''),
+            'to' => trim($_GET['to'] ?? ''),
         ],
         $overrides
     );
@@ -199,7 +214,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="uSearch" name="search" placeholder="Search name or email..." value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search name or email">
+                <input type="text" id="uSearch" name="search" placeholder="Search name, email or phone..." value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search name, email or phone">
             </div>
             <div class="search-field">
                 <i class="fa-solid fa-user-tag" aria-hidden="true"></i>
@@ -211,13 +226,13 @@ require __DIR__ . '/../includes/header.php';
                 </select>
             </div>
             <div class="toolbar-actions">
-                <?php if ($search !== '' || $roleFilter !== ''): ?>
+                <?php if ($search !== '' || $roleFilter !== '' || $f_from !== '' || $f_to !== ''): ?>
                     <a href="<?php echo base_url('admin/users.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
     </form>
-
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/users.php', $o), $f_from, $f_to, $f_range, 'usersResults'); ?>
 </div>
 
 <div id="usersResults" class="reveal">
@@ -225,16 +240,17 @@ require __DIR__ . '/../includes/header.php';
         <table>
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
+                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
+                    <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
+                    <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
                     <th class="num">Grounds Owned</th>
+                    <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (!$users): ?>
-                    <tr><td colspan="5" class="muted table-empty"><?php echo $search !== '' || $roleFilter !== '' ? 'No users match your search.' : 'No users yet.'; ?></td></tr>
+                    <tr><td colspan="6" class="muted table-empty"><?php echo $search !== '' || $roleFilter !== '' || $f_from !== '' || $f_to !== '' ? 'No users match your search.' : 'No users yet.'; ?></td></tr>
                 <?php endif; ?>
                 <?php foreach ($users as $u): ?>
                     <tr>
@@ -242,12 +258,14 @@ require __DIR__ . '/../includes/header.php';
                         <td data-label="Email"><?php echo e($u['email']); ?></td>
                         <td data-label="Role"><span class="badge badge-<?php echo e($u['role']); ?>"><?php echo ucfirst(e($u['role'])); ?></span></td>
                         <td class="num" data-label="Grounds Owned"><?php echo (int)$u['grounds_owned']; ?></td>
+                        <td data-label="Joined"><?php echo date('M j, Y', strtotime($u['created_at'])); ?></td>
                         <td data-label="">
                             <div class="actions">
+                                <a href="<?php echo base_url('admin/edit_user.php?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
                                 <form method="post" action="" class="role-switch<?php echo (int)$u['id'] === $affectedId ? ' has-error' : ''; ?>" data-role="<?php echo e($u['role']); ?>" novalidate>
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="id" value="<?php echo (int)$u['id']; ?>">
-                                    <select name="role" data-role-select aria-label="Change role for <?php echo e($u['name']); ?>">
+                                    <select name="role" data-role-select data-user="<?php echo e($u['name']); ?>" aria-label="Change role for <?php echo e($u['name']); ?>">
                                         <?php $selRole = ((int)$u['id'] === $affectedId && !empty($old['role'])) ? (string)$old['role'] : $u['role']; ?>
                                         <?php foreach (['user' => 'Player', 'manager' => 'Manager', 'admin' => 'Admin'] as $val => $label): ?>
                                             <option value="<?php echo $val; ?>" <?php echo $selRole === $val ? 'selected' : ''; ?>><?php echo $label; ?></option>
@@ -273,20 +291,7 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 
-    <?php if ($totalPages > 1): ?>
-        <nav class="pagination" aria-label="Users pages" data-ajax-link="usersResults">
-            <?php if ($page > 1): ?>
-                <a class="page-link" href="<?php echo base_url('admin/users.php?' . build_users_query(['page' => $page - 1])); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
-            <?php endif; ?>
-            <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo base_url('admin/users.php?' . build_users_query(['page' => $i])); ?>"><?php echo $i; ?></a>
-            <?php endfor; ?>
-            <?php if ($page < $totalPages): ?>
-                <a class="page-link" href="<?php echo base_url('admin/users.php?' . build_users_query(['page' => $page + 1])); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
-            <?php endif; ?>
-        </nav>
-    <?php endif; ?>
+    <?php echo pagination_html(fn($p) => qs_url('admin/users.php', ['page' => $p]), $page, $totalPages, 'Users pages', 'usersResults'); ?>
 </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
-

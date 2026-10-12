@@ -48,12 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'role' => $pending['role'] ?? 'player',
             'sent' => $sent,
             'resend_count' => $newCount,
-            'resent_at' => time()
+            'resent_at' => time(),
+            'remember_me' => !empty($pending['remember_me']),
         ];
 
         if ($sent) {
             if ($newCount === 1) {
-                set_flash('success', 'A fresh code was sent to ' . $email . '. We invalidated any previous code, so please use this newest one.');
+                set_flash('success', 'A fresh code was sent to ' . $email . '.');
             } elseif ($newCount === 2) {
                 set_flash('success', 'Second code dispatched! If you still don\'t see it, search for "' . $senderEmail . '" in your Spam, Junk, or Promotions folder.');
             } else {
@@ -82,9 +83,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 redirect('pages/login.php');
             }
+            $rememberMe = !empty($pending['remember_me']);
             unset($_SESSION['pending_2fa_login'], $_SESSION['pending_login']);
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int)$user['id'];
+            if ($rememberMe) {
+                $_SESSION['remember_me'] = true;
+                unset($_SESSION['last_activity']);
+                $isHttpsOtp = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (function_exists('env') && env('APP_SCHEME') === 'https');
+                setcookie(session_name(), session_id(), [
+                    'expires'  => time() + (30 * 24 * 60 * 60),
+                    'path'     => '/',
+                    'secure'   => $isHttpsOtp,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+            } else {
+                unset($_SESSION['remember_me']);
+                $_SESSION['last_activity'] = time();
+            }
             // Same rule as the password login: return to the court/date/time
             // the player picked before the 2FA detour, not the homepage.
             consume_return_path();
@@ -96,14 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('index.php');
             }
         } else {
-            $left = otp_attempts_left($email, 'login');
-            if ($left <= 0) {
-                $errors['code'] = 'Too many failed attempts. This code is locked  -  click "Resend code" below for a brand new code.';
-            } elseif ($resendCount > 0) {
-                $errors['code'] = 'That code didn\'t match. Since you resent the code, please make sure you\'re entering the newest one sent by ' . $senderEmail . '. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
-            } else {
-                $errors['code'] = 'That code didn\'t work or it has expired. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
-            }
+            $errors['code'] = otp_error_message($email, 'login', $code, $senderEmail, $resendCount);
         }
     }
 }
@@ -113,13 +123,13 @@ require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="auth-wrap">
-<div class="auth-card form-card">
+<div class="auth-card form-card otp-card">
     <div class="auth-topline">
         <div class="title-back-row">
             <a href="<?php echo base_url('pages/login.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-            <h1>Verification code</h1>
+            <h1>Check your email</h1>
         </div>
-        <p>Enter the 6-digit code sent to <strong><?php echo e($email); ?></strong>.</p>
+        <p class="otp-subtext"><span class="otp-sent-to">We sent a 6-digit code to <strong><?php echo e($email); ?></strong>.</span><br>Enter it below to log in.</p>
     </div>
 
     <?php if (!empty($errors['general'])): ?>
@@ -129,7 +139,7 @@ require __DIR__ . '/../includes/header.php';
     <form method="post" action="" novalidate id="otpForm">
         <?php echo csrf_field(); ?>
         <div class="form-group<?php echo has_error($errors, 'code'); ?>">
-            <label for="code">Verification code <span class="req">*</span></label>
+            <label for="code" class="sr-only">6-digit code</label>
             <input type="hidden" name="code" class="otp-source" required aria-required="true">
             <div class="otp-boxes" role="group" aria-label="Login code">
                 <input class="otp-box" type="tel" id="code" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="one-time-code" spellcheck="false" aria-label="First digit">
@@ -141,18 +151,20 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'code'); ?>
         </div>
-        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-right-to-bracket"></i> Verify and log in</button>
+        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-right-to-bracket"></i> Verify</button>
     </form>
 
-    <form method="post" action="" id="resendForm" class="mt-10" novalidate>
+    <form method="post" action="" id="resendForm" class="mt-16" novalidate>
         <?php echo csrf_field(); ?>
         <input type="hidden" name="resend" value="1">
+        <p class="muted text-sm mb-6" style="text-align:center;">Didn't get the code?</p>
         <button type="submit" id="resendBtn" class="btn btn-ghost btn-block" <?php echo $cooldown > 0 ? 'data-cooldown="' . (int)$cooldown . '" disabled style="opacity:0.65;cursor:not-allowed;"' : ''; ?>>
             <i class="fa-solid fa-rotate-right"></i>
             <span id="resendBtnText"><?php echo $cooldown > 0 ? 'Resend available in ' . (int)$cooldown . 's' : ($resendCount > 0 ? 'Resend another code' : 'Resend code'); ?></span>
         </button>
+        <p class="muted text-xs mt-6" style="text-align:center;">Check your spam folder. The code expires in 5 minutes.</p>
     </form>
-    <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different account</a></p>
+    <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different email</a></p>
 </div>
 </div>
 
@@ -160,7 +172,23 @@ require __DIR__ . '/../includes/header.php';
 (function() {
     var btn = document.getElementById('resendBtn');
     var text = document.getElementById('resendBtnText');
+    var form = document.getElementById('resendForm');
     if (!btn || !text) return;
+
+    if (form) {
+        form.addEventListener('submit', function() {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.style.opacity = '0.75';
+            btn.style.cursor = 'wait';
+            var icon = btn.querySelector('i');
+            if (icon) {
+                icon.className = 'fa-solid fa-circle-notch fa-spin';
+            }
+            text.textContent = 'Sending code...';
+        });
+    }
+
     var cd = parseInt(btn.getAttribute('data-cooldown') || '0', 10);
     if (cd > 0) {
         btn.disabled = true;

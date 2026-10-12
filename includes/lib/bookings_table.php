@@ -8,6 +8,7 @@
  * @param array $rows   Booking rows (must include total_price, discount, amount_paid, status, payment_status).
  * @param array $opts   show_player: bool   show_ground_meta: bool   show_ref: bool
  *                      manager_action: bool  detail_link: bool  drawer: bool  empty_icon/title/sub
+ *                      cancel_action: string URL to POST cancel_booking to (admin/manager lists)
  *
  * drawer: opt into the slide-over booking viewer. The link keeps its real href either way,
  *         so it still works with JS off, on middle-click, and for the roles that navigate.
@@ -19,6 +20,8 @@ function bookings_table_html(array $rows, array $opts = []): void
     $managerAction = (bool)($opts['manager_action'] ?? false);
     $detailLink = !array_key_exists('detail_link', $opts) || (bool)$opts['detail_link'];
     $drawer = (bool)($opts['drawer'] ?? false);
+    $cancelAction = (string)($opts['cancel_action'] ?? '');
+    $bulk = (bool)($opts['bulk'] ?? false);
 
     if (!$rows) {
         $icon = $opts['empty_icon'] ?? 'fa-regular fa-calendar-xmark';
@@ -39,6 +42,7 @@ function bookings_table_html(array $rows, array $opts = []): void
         <table class="data-table">
             <thead>
                 <tr>
+                    <?php if ($bulk): ?><th class="bulk-col"><input type="checkbox" class="bulk-all" aria-label="Select all bookings"></th><?php endif; ?>
                     <th>Court</th>
                     <?php if ($showPlayer): ?><th>Player</th><?php endif; ?>
                     <th>Date</th>
@@ -56,6 +60,10 @@ function bookings_table_html(array $rows, array $opts = []): void
                     $cancelled = $b['status'] === 'cancelled';
                     $canMarkPaid = $managerAction && $b['status'] === 'confirmed'
                         && in_array($b['payment_status'], ['unpaid', 'partial'], true);
+                    // Cancel stays hidden for games that already started or are
+                    // already cancelled (server re-checks on POST anyway).
+                    $canCancel = $cancelAction !== '' && !$cancelled
+                        && strtotime($b['booking_date'] . ' ' . $b['start_time']) >= time();
 
                     if ($cancelled) {
                         $statusText = 'Cancelled';
@@ -86,6 +94,9 @@ function bookings_table_html(array $rows, array $opts = []): void
                     }
                     ?>
                     <tr>
+                        <?php if ($bulk): ?>
+                            <td class="bulk-col"><input type="checkbox" class="bulk-check" name="ids[]" value="<?php echo (int)$b['id']; ?>" aria-label="Select booking <?php echo e($b['booking_ref'] ?? (string)$b['id']); ?>"></td>
+                        <?php endif; ?>
                         <td data-label="Court">
                             <div class="mbt-court">
                                 <strong><?php echo e($b['ground_name']); ?></strong>
@@ -139,6 +150,19 @@ function bookings_table_html(array $rows, array $opts = []): void
                                         'Mark paid',
                                         [],
                                         'Mark as paid?'
+                                    ); ?>
+                                <?php endif; ?>
+                                <?php if ($canCancel): ?>
+                                    <?php echo post_action_form(
+                                        base_url($cancelAction),
+                                        'cancel_booking',
+                                        (string)(int)$b['id'],
+                                        '<i class="fa-solid fa-ban"></i> Cancel',
+                                        'mb-cta mb-cta-cancel',
+                                        'Cancel this booking? The player will be notified and any advance refunded.',
+                                        'Cancel booking',
+                                        [],
+                                        'Cancel this booking?'
                                     ); ?>
                                 <?php endif; ?>
                                 <?php if ($detailLink): ?>

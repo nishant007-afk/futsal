@@ -167,6 +167,7 @@ function issue_otp(string $identifier, string $purpose, int $ttlSeconds = 300): 
 function verify_otp(string $identifier, string $purpose, string $code): bool
 {
     global $conn;
+    $cleanCode = preg_replace('/\D/', '', $code);
     $stmt = $conn->prepare('SELECT id, code, expires_at, used, attempts FROM otps WHERE identifier = ? AND purpose = ? AND used = 0 ORDER BY id DESC LIMIT 1');
     $stmt->bind_param('ss', $identifier, $purpose);
     $stmt->execute();
@@ -183,16 +184,68 @@ function verify_otp(string $identifier, string $purpose, string $code): bool
     if ((int)$row['attempts'] >= 5) {
         return false;
     }
-    if (!hash_equals($row['code'], $code)) {
-        $stmt = $conn->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ?');
-        $stmt->bind_param('i', $row['id']);
-        $stmt->execute();
+    if (!hash_equals($row['code'], $cleanCode)) {
+        if (!is_old_otp($identifier, $purpose, $cleanCode)) {
+            $stmt = $conn->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ?');
+            $stmt->bind_param('i', $row['id']);
+            $stmt->execute();
+        }
         return false;
     }
     $stmt = $conn->prepare('UPDATE otps SET used = 1 WHERE id = ?');
     $stmt->bind_param('i', $row['id']);
     $stmt->execute();
     return true;
+}
+
+/**
+ * Checks if the code entered matches an older OTP that was superseded
+ * when a new OTP was issued (e.g. user clicked Resend OTP).
+ */
+function is_old_otp(string $identifier, string $purpose, string $code): bool
+{
+    global $conn;
+    $cleanCode = preg_replace('/\D/', '', $code);
+    if ($cleanCode === '' || strlen($cleanCode) < 4) {
+        return false;
+    }
+    $stmt = $conn->prepare('
+        SELECT o_old.id
+        FROM otps o_old
+        JOIN otps o_new ON o_new.identifier = o_old.identifier 
+                       AND o_new.purpose = o_old.purpose 
+                       AND o_new.id > o_old.id
+        WHERE o_old.identifier = ? 
+          AND o_old.purpose = ? 
+          AND o_old.code = ?
+          AND o_old.created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        ORDER BY o_old.id DESC
+        LIMIT 1
+    ');
+    $stmt->bind_param('sss', $identifier, $purpose, $cleanCode);
+    $stmt->execute();
+    return (bool)$stmt->get_result()->fetch_assoc();
+}
+
+/**
+ * Returns a human-friendly failure message for invalid OTP input.
+ */
+function otp_error_message(string $identifier, string $purpose, string $code, ?string $senderEmail = null, int $resendCount = 0): string
+{
+    if (is_old_otp($identifier, $purpose, $code)) {
+        return 'That code has expired because a newer code was issued. Click on "Resend code" below or check your inbox for the newest code.';
+    }
+    $left = otp_attempts_left($identifier, $purpose);
+    if ($left <= 0) {
+        return 'Too many failed attempts. This code has expired or locked — click on "Resend code" below to get a new one.';
+    }
+    if (otp_remaining_seconds($identifier, $purpose) <= 0) {
+        return 'That code has expired. Click on "Resend code" below to get a new one.';
+    }
+    if ($resendCount > 0 && $senderEmail) {
+        return 'That code didn\'t match. Since you resent the code, please make sure you\'re entering the newest one sent by ' . $senderEmail . '. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
+    }
+    return 'That code didn\'t work or it has expired. Click on "Resend code" below to get a new one. (' . $left . ' attempt' . ($left === 1 ? '' : 's') . ' left)';
 }
 
 function otp_attempts_left(string $identifier, string $purpose): int

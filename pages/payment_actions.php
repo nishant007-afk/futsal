@@ -40,14 +40,26 @@ if (isset($_POST['apply_promo'])) {
     $stmt = $conn->prepare('UPDATE bookings SET discount = ?, promo_code = ?, promo_id = ? WHERE id = ? AND user_id = ?');
     $stmt->bind_param('dsiii', $discount, $code, $promoId, $booking_id, $_SESSION['user_id']);
     $stmt->execute();
+    // Count the redemption toward the code's usage cap (atomic + capped in helper).
+    increment_promo_usage($promoId);
     set_flash('success', 'Promo applied! You save Rs ' . number_format($discount, 0));
     redirect('pages/payment.php?booking_id=' . $booking_id);
 }
 
 if (isset($_POST['remove_promo'])) {
+    // Look up the code being detached so its usage count can be given back.
+    $prevStmt = $conn->prepare('SELECT promo_id FROM bookings WHERE id = ? AND user_id = ? AND promo_id IS NOT NULL');
+    $prevStmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
+    $prevStmt->execute();
+    $prevPromoId = (int)($prevStmt->get_result()->fetch_assoc()['promo_id'] ?? 0);
+    $prevStmt->close();
+
     $stmt = $conn->prepare('UPDATE bookings SET discount = 0, promo_code = NULL, promo_id = NULL WHERE id = ? AND user_id = ?');
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     $stmt->execute();
+    if ($prevPromoId > 0) {
+        decrement_promo_usage($prevPromoId);
+    }
     set_flash('info', 'Promo removed.');
     redirect('pages/payment.php?booking_id=' . $booking_id);
 }
@@ -72,7 +84,7 @@ if ($action === 'pay_court') {
         notify_user(
             (int)$booking['manager_id'],
             'New booking (Pay at court)',
-            $booking['ground_name'] . ' &middot; Rs ' . number_format($netTotal, 0) . ' due &middot; ' . $booking['booking_ref'],
+            $booking['ground_name'] . ' · Rs ' . number_format($netTotal, 0) . ' due · ' . $booking['booking_ref'],
             'fa-store',
             'pages/booking_details.php?id=' . $booking_id
         );
@@ -110,8 +122,8 @@ if ($action === 'pay_qr') {
     $stmt->execute();
     $stmt->close();
 
-    $notifMsg = $booking['ground_name'] . ' &middot; ' . $claimLabel . ' Rs ' . number_format($amount_claimed, 0)
-        . ' awaiting verification &middot; ' . $booking['booking_ref'];
+    $notifMsg = $booking['ground_name'] . ' · ' . $claimLabel . ' Rs ' . number_format($amount_claimed, 0)
+        . ' awaiting verification · ' . $booking['booking_ref'];
     if ($txRef !== '') {
         $notifMsg .= ' (Tx: ' . htmlspecialchars($txRef, ENT_QUOTES) . ')';
     }

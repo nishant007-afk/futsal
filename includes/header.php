@@ -49,7 +49,7 @@ $admNav = [
             ['label' => 'All Courts', 'href' => 'pages/courts.php', 'match' => ['courts.php']],
             ['label' => 'Bookings Management', 'href' => 'admin/bookings.php', 'match' => ['bookings.php']],
             ['label' => 'Court Reviews', 'href' => 'admin/reviews.php', 'match' => ['reviews.php']],
-            ['label' => 'Add New Court', 'href' => 'admin/grounds.php', 'match' => ['grounds.php']],
+            ['label' => 'Add New Court', 'href' => 'admin/grounds.php?new=1', 'match' => ['grounds.php']],
         ],
     ],
     [
@@ -330,11 +330,11 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </button>
                     <div class="bell-panel" id="bellPanel">
                         <div class="bell-head">
-                            <span class="bell-title-wrap">Notifications<?php if ($unreadCount > 0): ?><span class="bell-head-count"><?php echo $unreadCount; ?> new</span><?php endif; ?></span>
-                            <?php if ($bellNotifications): ?>
+                            <span class="bell-title-wrap">Notifications<?php if ($unreadCount > 0): ?><span class="bell-head-count"><?php echo $unreadCount; ?></span><?php endif; ?></span>
+                            <?php if ($bellNotifications && $unreadCount > 0): ?>
                                 <form method="post" action="<?php echo base_url('pages/notifications.php'); ?>" class="d-inline">
                                     <?php echo csrf_field(); ?>
-                                    <button type="submit" name="mark_read" value="1" class="bell-markall bell-markall-sm" id="bellMarkAll">Mark all read</button>
+                                    <button type="submit" name="mark_read" value="1" class="bell-markall-link" id="bellMarkAll">Mark all read</button>
                                 </form>
                             <?php endif; ?>
                         </div>
@@ -346,17 +346,19 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                                     <a href="<?php echo base_url('pages/notification_details.php?id=' . $n['id']); ?>" class="bell-item <?php echo $n['is_read'] ? '' : 'unread'; ?>">
                                         <span class="bell-icon c-<?php echo notification_icon_color($n['icon']); ?>"><i class="fa-solid <?php echo e($n['icon']); ?>"></i></span>
                                         <span class="bell-text">
-                                            <span class="bell-title"><?php echo e($n['title']); ?></span>
-                                            <?php if ($n['body'] !== ''): ?><span class="bell-body"><?php echo e($n['body']); ?></span><?php endif; ?>
-                                            <span class="bell-time"><i class="fa-regular fa-clock"></i> <?php echo e(notification_time($n['created_at'])); ?></span>
+                                            <span class="bell-row-top">
+                                                <span class="bell-title"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></span>
+                                                <?php if (!$n['is_read']): ?><span class="bell-unread-dot" title="Unread"></span><?php endif; ?>
+                                                <span class="bell-time"><?php echo e(notification_time($n['created_at'])); ?></span>
+                                            </span>
+                                            <?php if ($n['body'] !== ''): ?><span class="bell-body"><?php echo e(str_replace('&middot;', '·', $n['body'])); ?></span><?php endif; ?>
                                         </span>
-                                        <?php if (!$n['is_read']): ?><span class="bell-unread-dot" title="Unread"></span><?php endif; ?>
                                     </a>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </div>
                         <div class="bell-foot">
-                            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="bell-viewall"><i class="fa-solid fa-list"></i> View all notifications</a>
+                            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="bell-viewall">View all notifications <i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
                 </div>

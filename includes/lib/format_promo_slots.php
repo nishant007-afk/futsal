@@ -73,6 +73,16 @@ function increment_promo_usage(int $promo_id): bool
     return $ok;
 }
 
+function decrement_promo_usage(int $promo_id): void
+{
+    global $conn;
+    // Floor at 0 so an unbalanced remove can never show a negative count.
+    $stmt = $conn->prepare('UPDATE promo_codes SET used_count = GREATEST(used_count - 1, 0) WHERE id = ?');
+    $stmt->bind_param('i', $promo_id);
+    $stmt->execute();
+    $stmt->close();
+}
+
 function manager_promo_codes(int $manager_id): array
 {
     global $conn;

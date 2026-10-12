@@ -292,7 +292,7 @@ if ((int)$ground['manager_id'] > 0) {
     notify_user(
         (int)$ground['manager_id'],
         $createdCount > 1 ? $createdCount . ' new bookings on your court' : 'New booking on your court',
-        $ground['name'] . ' &middot; ' . date('M j', strtotime($booking_date)) . ' at ' . substr($start_time, 0, 5),
+        $ground['name'] . ' · ' . date('M j', strtotime($booking_date)) . ' at ' . substr($start_time, 0, 5),
         'fa-store',
         'pages/booking_details.php?id=' . $booking_id
     );

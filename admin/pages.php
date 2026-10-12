@@ -4,6 +4,37 @@ require_admin();
 require_once __DIR__ . '/../includes/functions.php';
 
 $legal = legal_pages_defaults();
+
+// Restore a page to the static defaults in legal_pages_defaults(). Only offered
+// for pages that actually differ from the defaults (see $modified below).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
+    verify_csrf();
+    $resetSlug = (string)$_POST['reset_page'];
+    if (!isset($legal[$resetSlug])) {
+        set_flash_error(
+            'Unknown page.',
+            'That slug is not one of the editable pages.',
+            'Pick a page from the list.',
+            'admin/pages.php'
+        );
+    } else {
+        $d = $legal[$resetSlug];
+        $summary = (string)($d['summary'] ?? '');
+        $body = (string)($d['body'] ?? '');
+        if (save_page($resetSlug, $d['title'], $summary, $body)) {
+            set_flash('success', "'" . $d['title'] . "' reset to its default content.");
+        } else {
+            set_flash_error(
+                'Could not reset the page.',
+                'The pages table may be missing.',
+                'Run the database migration, then try again.',
+                'admin/pages.php'
+            );
+        }
+    }
+    redirect_self();
+}
+
 $page_title = 'Legal Pages';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -40,6 +71,21 @@ require __DIR__ . '/../includes/header.php';
                     <td data-label="Status"><?php echo $modified ? ('Modified ' . e(date('M j, Y', strtotime($liveAt)))) : '<span class="muted">Using defaults</span>'; ?></td>
                     <td class="actions" data-label="">
                         <a class="btn btn-sm" href="<?php echo e(base_url('admin/edit_page.php?slug=' . urlencode($slug))); ?>">Edit</a>
+                        <a class="btn btn-sm" href="<?php echo e(base_url('pages/page.php?slug=' . urlencode($slug))); ?>"
+                           target="_blank" rel="noopener" title="View the live page in a new tab">
+                            <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> View live
+                        </a>
+                        <?php if ($modified): ?>
+                            <?php echo post_action_form(
+                                '',
+                                'reset_page',
+                                $slug,
+                                '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset to defaults',
+                                'btn btn-outline btn-sm',
+                                'Reset ' . $default['title'] . ' to its default content?',
+                                'Reset ' . $default['title'] . ' to defaults'
+                            ); ?>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

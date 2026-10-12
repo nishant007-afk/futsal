@@ -35,7 +35,28 @@ $inv = $stmt->get_result()->fetch_assoc();
 
 if (!$inv) {
     http_response_code(404);
-    exit('Invoice not found.');
+    // Friendly page instead of a bare exit(): this link is opened from the
+    // invoice table (often in a new tab), so it should say what happened and
+    // offer a way back rather than showing a blank error string.
+    echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<title>Invoice not found &mdash; GoalSpace</title>'
+        . '<style>'
+        . 'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6f5;color:#111;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;}'
+        . '.card{background:#fff;border:1px solid #e3e8e5;border-radius:14px;max-width:440px;padding:32px 28px;text-align:center;box-shadow:0 8px 24px -8px rgba(10,24,16,.08);}'
+        . '.icon{font-size:38px;color:#c2410c;margin-bottom:10px;}'
+        . 'h1{font-size:1.25rem;margin:0 0 8px;}'
+        . 'p{font-size:.92rem;color:#4b5563;line-height:1.55;margin:0 0 18px;}'
+        . 'a.btn{display:inline-block;background:#166534;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:8px;}'
+        . 'a.btn.alt{background:#fff;color:#166534;border:1px solid #166534;margin-left:8px;}'
+        . '</style></head><body><div class="card">'
+        . '<div class="icon">&#128196;</div>'
+        . '<h1>Invoice not found</h1>'
+        . '<p>We couldn\'t find that invoice number on your account. It may have been removed, mistyped, or it belongs to another court manager. Your invoice history lives in <strong>Subscription &amp; Billing</strong>.</p>'
+        . '<a class="btn" href="' . e(base_url('manager/subscription.php')) . '">Back to Billing</a>'
+        . '<a class="btn alt" href="' . e(base_url('manager/dashboard.php')) . '">Dashboard</a>'
+        . '</div></body></html>';
+    exit;
 }
 
 $rows = [];

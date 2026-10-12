@@ -5,10 +5,34 @@ require_once __DIR__ . '/../includes/functions.php';
 
 $legal = legal_pages_defaults();
 
-// Only these slugs are editable
-$slug = $_GET['slug'] ?? 'about';
+// Only these slugs are editable. An unknown ?slug= used to silently fall back to
+// editing "about", so an admin could save the wrong page without noticing - it now
+// bounces back to the list with an error instead.
+$slug = (string)($_GET['slug'] ?? 'about');
 if (!isset($legal[$slug])) {
-    $slug = 'about';
+    set_flash_error(
+        'Unknown page.',
+        $slug === '' ? 'No page was specified.' : '"' . $slug . '" is not an editable page.',
+        'Pick a page from the list.',
+        'admin/pages.php'
+    );
+    redirect('admin/pages.php');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
+    verify_csrf();
+    $resetSlug = (string)($_POST['slug'] ?? '');
+    if (!isset($legal[$resetSlug])) {
+        set_flash_error('Unknown page.', 'That slug is not one of the editable pages.', 'Pick a page from the list.', 'admin/pages.php');
+        redirect('admin/pages.php');
+    }
+    $d = $legal[$resetSlug];
+    if (save_page($resetSlug, $d['title'], (string)($d['summary'] ?? ''), (string)($d['body'] ?? ''))) {
+        set_flash('success', "'" . $d['title'] . "' reset to its default content.");
+    } else {
+        set_flash_error('Could not reset the page.', 'The pages table may be missing.', 'Run the database migration, then try again.', 'admin/edit_page.php?slug=' . urlencode($resetSlug));
+    }
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -48,6 +72,12 @@ require __DIR__ . '/../includes/header.php';
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/pages.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Edit: <?php echo e($legal[$slug]['title']); ?></h1>
+        <?php if (isset($legal[$slug])): ?>
+            <a class="btn btn-outline btn-sm" href="<?php echo e(base_url('pages/page.php?slug=' . urlencode($slug))); ?>"
+               target="_blank" rel="noopener" title="Open the live page in a new tab">
+                <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> View live page
+            </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -80,8 +110,16 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="form-group">
-            <button type="submit" class="btn btn-primary">Save page</button>
-            <a class="btn" href="<?php echo e(base_url('admin/pages.php')); ?>">Back to pages list</a>
+            <?php /* Reset sits inside the same form: the POST handler branches on
+                     reset_page first, so the typed-in fields are ignored and the
+                     defaults are written instead. */ ?>
+            <button type="submit" class="btn btn-primary" id="savePageBtn"><i class="fa-solid fa-check" aria-hidden="true"></i> Save page</button>
+            <a class="btn" href="<?php echo e(base_url('admin/pages.php')); ?>">Cancel</a>
+            <button type="submit" name="reset_page" value="1" id="resetPageBtn" class="btn btn-outline"
+                    data-confirm="Reset <?php echo e($legal[$slug]['title']); ?> to its default content?"
+                    data-confirm-ok="Reset to defaults">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset to defaults
+            </button>
         </div>
     </form>
     <p class="muted small">Tip: <code>&lt;p&gt;</code>, <code>&lt;h2&gt;</code>, <code>&lt;ul&gt;</code>/<code>&lt;li&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;a&gt;</code> are supported.</p>
@@ -101,6 +139,46 @@ require __DIR__ . '/../includes/header.php';
     }
     render();
     ta.addEventListener('input', render);
+})();
+</script>
+
+<script>
+/* Unsaved-changes guard: compare every field against its value on load and ask
+   before the tab is unloaded while something differs. The flag is cleared as soon
+   as the form is actually submitted (Save) or the reset button is pressed, so a
+   successful save or reset never raises the browser prompt. */
+(function () {
+    var form = document.querySelector('.admin-legal-form');
+    if (!form) { return; }
+
+    var fields = ['pTitle', 'pSummary', 'pBody']
+        .map(function (id) { return document.getElementById(id); })
+        .filter(Boolean);
+    var initial = {};
+    fields.forEach(function (f) { initial[f.id] = f.value; });
+    var dirty = false;
+
+    function checkDirty() {
+        dirty = fields.some(function (f) { return f.value !== initial[f.id]; });
+    }
+    fields.forEach(function (f) { f.addEventListener('input', checkDirty); });
+
+    window.addEventListener('beforeunload', function (e) {
+        if (!dirty) { return; }
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+    });
+
+    // Fires only when native validation passed and the page is really leaving.
+    form.addEventListener('submit', function () { dirty = false; });
+
+    // Reset goes through core.js's confirm modal, which submits with
+    // form.submit() and skips the submit event - clear on the click instead.
+    var resetBtn = document.getElementById('resetPageBtn');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () { dirty = false; });
+    }
 })();
 </script>
 

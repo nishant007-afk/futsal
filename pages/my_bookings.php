@@ -240,14 +240,15 @@ $showFrom = $totalRows > 0 ? ($page - 1) * $perPage + 1 : 0;
 $showTo = min($totalRows, $page * $perPage);
 ?>
 
+<div id="myBookingsResults">
 <?php if (!$bookings): ?>
     <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing booked yet', '', grounds_list_url(), 'Browse courts', 'btn btn-primary btn-sm'); ?>
 <?php else: ?>
-    <div class="view-tabs reveal">
-        <a href="<?php echo mb_view_url('all'); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>">All (<?php echo count($bookings); ?>)</a>
-        <a href="<?php echo mb_view_url('upcoming'); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>">Upcoming (<?php echo count($upcoming); ?>)</a>
-        <a href="<?php echo mb_view_url('unpaid'); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>">Unpaid (<?php echo count($unpaid); ?>)</a>
-        <a href="<?php echo mb_view_url('past'); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>">Past (<?php echo count($past); ?>)</a>
+    <div class="view-tabs reveal" data-ajax-link="myBookingsResults">
+        <a href="<?php echo mb_view_url('all'); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">All (<?php echo count($bookings); ?>)</a>
+        <a href="<?php echo mb_view_url('upcoming'); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
+        <a href="<?php echo mb_view_url('unpaid'); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>
+        <a href="<?php echo mb_view_url('past'); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Past (<?php echo count($past); ?>)</a>
     </div>
 
     <?php if (!$showRows): ?>
@@ -264,7 +265,7 @@ $showTo = min($totalRows, $page * $perPage);
         <p class="mb-page-info">Showing <?php echo $showFrom; ?>&ndash;<?php echo $showTo; ?> of <?php echo $totalRows; ?> bookings</p>
 
         <?php if ($totalPages > 1): ?>
-            <nav class="pagination" aria-label="My bookings pages">
+            <nav class="pagination" aria-label="My bookings pages" data-ajax-link="myBookingsResults">
                 <?php if ($page > 1): ?>
                     <a class="page-link" href="<?php echo mb_page_url($page - 1); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
                 <?php endif; ?>
@@ -278,6 +279,7 @@ $showTo = min($totalRows, $page * $perPage);
         <?php endif; ?>
     <?php endif; ?>
 <?php endif; ?>
+</div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
 

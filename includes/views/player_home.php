@@ -153,7 +153,7 @@ if ($b['status'] === 'cancelled') {
     <?php endif; ?>
 </section>
 
-<section class="section" id="courts">
+<section class="section section-courts" id="courts">
     <div class="section-head section-head-row reveal" style="margin-bottom: 20px;">
         <h2 class="section-title">Courts available near you</h2>
     </div>

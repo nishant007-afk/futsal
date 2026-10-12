@@ -48,39 +48,74 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     /* end promo badges */
 
-    /* Review helpful voting */
-    document.querySelectorAll('.helpful-form').forEach(function (form) {
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const btn = form.querySelector('.helpful-btn');
-            if (btn.disabled) return;
-            btn.disabled = true;
-            const fd = new FormData(form);
-            const url = form.action;
-            fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (data.ok) {
-                        btn.classList.add('helped');
-                        btn.disabled = true;
-                        btn.setAttribute('aria-label', 'You found this helpful');
-                        const countEl = btn.querySelector('.helpful-count');
-                        if (countEl) countEl.textContent = data.count;
+    /* Review helpful / not helpful voting */
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.helpful-btn');
+        if (!btn) return;
+        const group = btn.closest('.review-helpful-actions');
+        if (!group || btn.disabled) return;
+
+        const reviewId = group.dataset.review;
+        const voteType = btn.dataset.vote || 'helpful';
+        const csrfToken = document.body.dataset.csrf || '';
+
+        const buttons = group.querySelectorAll('.helpful-btn');
+        buttons.forEach(function (b) { b.disabled = true; });
+
+        const fd = new FormData();
+        fd.append('review_id', reviewId);
+        fd.append('vote_type', voteType);
+        fd.append('csrf_token', csrfToken);
+
+        const baseUrl = document.body.dataset.base || '';
+        const url = (baseUrl ? baseUrl + '/' : '') + 'ajax/review_helpful.php';
+
+        fetch(url, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.ok) {
+                btn.classList.add('helped');
+                buttons.forEach(function (b) { b.disabled = true; });
+
+                const hCountEl = group.querySelector('[data-vote="helpful"] .helpful-count');
+                if (hCountEl && typeof data.helpful_count === 'number') {
+                    if (data.helpful_count > 0) {
+                        hCountEl.textContent = data.helpful_count;
+                        hCountEl.style.display = '';
                     } else {
-                        btn.disabled = false;
-                        if (window.GoalSpace && window.GoalSpace.toast) {
-                            window.GoalSpace.toast({ type: 'error', message: data.error || 'Could not record your vote.' });
-                        } else if (typeof openErrorModal === 'function') {
-                            openErrorModal(data.error || 'Could not vote', 'Could not vote');
-                        }
+                        hCountEl.textContent = '';
+                        hCountEl.style.display = 'none';
                     }
-                })
-                .catch(function () {
-                    btn.disabled = false;
-                    if (window.GoalSpace && window.GoalSpace.toast) {
-                        window.GoalSpace.toast({ type: 'error', message: 'Network error. Please check your connection.' });
+                }
+
+                const nhCountEl = group.querySelector('[data-vote="not_helpful"] .helpful-count');
+                if (nhCountEl && typeof data.not_helpful_count === 'number') {
+                    if (data.not_helpful_count > 0) {
+                        nhCountEl.textContent = data.not_helpful_count;
+                        nhCountEl.style.display = '';
+                    } else {
+                        nhCountEl.textContent = '';
+                        nhCountEl.style.display = 'none';
                     }
-                });
+                }
+            } else {
+                buttons.forEach(function (b) { b.disabled = false; });
+                if (window.GoalSpace && window.GoalSpace.toast) {
+                    window.GoalSpace.toast({ type: 'error', message: data.error || 'Could not record your vote.' });
+                } else if (typeof openErrorModal === 'function') {
+                    openErrorModal(data.error || 'Could not vote', 'Feedback');
+                }
+            }
+        })
+        .catch(function () {
+            buttons.forEach(function (b) { b.disabled = false; });
+            if (window.GoalSpace && window.GoalSpace.toast) {
+                window.GoalSpace.toast({ type: 'error', message: 'Network error. Please try again.' });
+            }
         });
     });
     /* end review helpful */

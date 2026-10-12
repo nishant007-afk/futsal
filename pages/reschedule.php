@@ -226,7 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notify_user(
                 (int)$mgrRow['manager_id'],
                 'Booking rescheduled by player',
-                $booking['ground_name'] . ' &middot; ' . date('D, M j', strtotime($new_date)) . ' ' . substr($start_time, 0, 5)
+                $booking['ground_name'] . ' · ' . date('D, M j', strtotime($new_date)) . ' ' . substr($start_time, 0, 5)
                     . ' (was ' . date('D, M j', strtotime($old_date)) . ' ' . substr($old_start, 0, 5) . ')',
                 'fa-arrows-rotate',
                 'pages/booking_details.php?id=' . $booking_id

@@ -2,9 +2,15 @@
 require_once __DIR__ . '/../config/db.php';
 require_admin();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
-    verify_csrf();
-    $id = (int)$_POST['cancel_booking'];
+/**
+ * Cancel one booking as the platform: notify the player, refund the advance and
+ * free the waitlist slot. Shared by the single-row Cancel button and the bulk
+ * cancel handler below so both paths behave identically.
+ *
+ * Returns 'cancelled' | 'started' | 'failed'.
+ */
+function ab_cancel_booking(mysqli $conn, int $id): string
+{
     $stmt = $conn->prepare('SELECT user_id, ground_id, booking_date, start_time FROM bookings WHERE id = ? AND status != "cancelled"');
     $stmt->bind_param('i', $id);
     $stmt->execute();
@@ -12,8 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
 
     // Do not cancel games that already started.
     if ($cancelTarget && strtotime($cancelTarget['booking_date'] . ' ' . $cancelTarget['start_time']) < time()) {
-        set_flash('info', 'That game already started, so it cannot be cancelled.');
-        redirect('admin/bookings.php');
+        return 'started';
     }
 
     $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND status != "cancelled"');
@@ -23,7 +28,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
+        return 'cancelled';
+    }
+    return 'failed';
+}
+
+// Bulk cancel of the ticked rows. Checked BEFORE the single-row handler:
+// core.js confirms via form.submit(), which drops the clicked button's
+// name/value, so `ids[]` is the reliable marker of a bulk action.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_cancel']) || isset($_POST['ids']))) {
+    verify_csrf();
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])), fn($v) => $v > 0)));
+    if (!$ids) {
+        set_flash_error(
+            'Select at least one booking first.',
+            'Tick the checkboxes next to the bookings you want to cancel.',
+            'Refresh the bookings list to see the current status.',
+            'admin/bookings.php'
+        );
+    } else {
+        $cancelled = 0;
+        $skipped = 0;
+        foreach ($ids as $bulkId) {
+            if (ab_cancel_booking($conn, $bulkId) === 'cancelled') {
+                $cancelled++;
+            } else {
+                $skipped++;
+            }
+        }
+        $bulkMsg = 'Cancelled ' . $cancelled . ' booking' . ($cancelled === 1 ? '' : 's') . '.';
+        if ($skipped > 0) {
+            $bulkMsg .= ' Skipped ' . $skipped . ' (already cancelled or already started).';
+        }
+        set_flash('success', $bulkMsg);
+    }
+    redirect_self();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
+    verify_csrf();
+    $id = (int)$_POST['cancel_booking'];
+    $singleResult = ab_cancel_booking($conn, $id);
+    if ($singleResult === 'cancelled') {
         set_flash('success', 'Booking cancelled.');
+    } elseif ($singleResult === 'started') {
+        set_flash('info', 'That game already started, so it cannot be cancelled.');
     } else {
         set_flash_error(
             'This booking could not be cancelled.',
@@ -32,103 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             'admin/bookings.php'
         );
     }
-    redirect('admin/bookings.php');
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_booking'])) {
-    verify_csrf();
-    $ground_id = (int)($_POST['ground_id'] ?? 0);
-    $booking_date = trim($_POST['booking_date'] ?? '');
-    $start_time = trim($_POST['start_time'] ?? '');
-    $end_time = trim($_POST['end_time'] ?? '');
-    $is_maintenance = isset($_POST['is_maintenance']) && $_POST['is_maintenance'] === '1';
-    $customer_name = trim($_POST['customer_name'] ?? '');
-    $customer_phone = trim($_POST['customer_phone'] ?? '');
-    $payment_status = trim($_POST['payment_status'] ?? 'paid');
-    if (!in_array($payment_status, ['paid', 'unpaid', 'partial'], true)) {
-        $payment_status = 'paid';
-    }
-
-    if (preg_match('/^\d{2}:\d{2}$/', $start_time)) { $start_time .= ':00'; }
-    if (preg_match('/^\d{2}:\d{2}$/', $end_time)) { $end_time .= ':00'; }
-
-    $chkGround = $conn->prepare('SELECT id, name, price_per_hour, manager_id FROM grounds WHERE id = ?');
-    $chkGround->bind_param('i', $ground_id);
-    $chkGround->execute();
-    $groundRow = $chkGround->get_result()->fetch_assoc();
-
-    $wErrors = [];
-    if (!$groundRow) {
-        $wErrors[] = 'Please select a valid court.';
-    }
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
-        $wErrors[] = 'Please select a valid booking date.';
-    }
-    if (!preg_match('/^\d{2}:\d{2}:\d{2}$/', $start_time) || !preg_match('/^\d{2}:\d{2}:\d{2}$/', $end_time)) {
-        $wErrors[] = 'Please select both start and end time.';
-    } elseif ($end_time <= $start_time) {
-        $wErrors[] = 'End time must be after start time.';
-    }
-
-    if (empty($wErrors)) {
-        $colCheck = $conn->prepare('SELECT id FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled" AND start_time < ? AND end_time > ?');
-        $colCheck->bind_param('isss', $ground_id, $booking_date, $end_time, $start_time);
-        $colCheck->execute();
-        if ($colCheck->get_result()->num_rows > 0) {
-            $wErrors[] = 'That time slot overlaps with an existing booking.';
-        }
-    }
-
-    if ($wErrors) {
-        set_flash_error('Could not create booking.', implode(' ', $wErrors), 'Please try selecting a different time slot.', 'admin/bookings.php');
-        redirect('admin/bookings.php');
-    }
-
-    $total_price = 0.00;
-    if (!$is_maintenance) {
-        $hourly = ground_price_for_date($ground_id, (float)$groundRow['price_per_hour'], $booking_date);
-        $durHrs = max(0.5, (strtotime($end_time) - strtotime($start_time)) / 3600);
-        $total_price = round($hourly * $durHrs, 2);
-    }
-    $amount_paid = ($payment_status === 'paid') ? $total_price : 0.00;
-
-    $target_user_id = (int)$_SESSION['user_id'];
-    if (!$is_maintenance && $customer_name !== '') {
-        $lookupEmail = 'adminbook_' . preg_replace('/[^0-9]/', '', $customer_phone !== '' ? $customer_phone : bin2hex(random_bytes(3))) . '@platform.local';
-        $userFind = $conn->prepare('SELECT id FROM users WHERE email = ?');
-        $userFind->bind_param('s', $lookupEmail);
-        $userFind->execute();
-        $foundUser = $userFind->get_result()->fetch_assoc();
-        if ($foundUser) {
-            $target_user_id = (int)$foundUser['id'];
-        } else {
-            $guestPass = password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
-            $rolePlayer = 'player';
-            $insU = $conn->prepare('INSERT INTO users (name, email, password, phone, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, 1, NOW())');
-            $insU->bind_param('sssss', $customer_name, $lookupEmail, $guestPass, $customer_phone, $rolePlayer);
-            if ($insU->execute()) {
-                $target_user_id = (int)$conn->insert_id;
-            }
-        }
-    }
-
-    $refPrefix = $is_maintenance ? 'MAINT-' : 'ADM-';
-    $booking_ref = $refPrefix . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
-    $payMethod = $is_maintenance ? 'none' : 'at_court';
-
-    $insB = $conn->prepare(
-        'INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time, end_time, total_price, amount_paid, payment_status, payment_method, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "confirmed", NOW())'
-    );
-    $insB->bind_param('siisssddss', $booking_ref, $target_user_id, $ground_id, $booking_date, $start_time, $end_time, $total_price, $amount_paid, $payment_status, $payMethod);
-
-    if ($insB->execute()) {
-        $msg = $is_maintenance ? 'Maintenance slot reserved successfully.' : 'Booking ' . $booking_ref . ' created successfully.';
-        set_flash('success', $msg);
-    } else {
-        set_flash_error('Could not create booking.', 'Database error occurred.', 'Try again.', 'admin/bookings.php');
-    }
-    redirect('admin/bookings.php');
+    redirect('admin/walkin.php');
 }
 
 $bookingsAll = $conn->query(
@@ -150,6 +107,7 @@ $f_status = trim($_GET['status'] ?? '');
 if (!in_array($f_status, ['', 'confirmed', 'pending', 'cancelled'], true)) { $f_status = ''; }
 $f_payment = trim($_GET['payment'] ?? '');
 if (!in_array($f_payment, ['', 'unpaid', 'partial', 'paid'], true)) { $f_payment = ''; }
+[$f_from, $f_to, $f_range] = resolve_date_range();
 
 $rows = $bookingsAll;
 if ($f_search !== '') {
@@ -169,6 +127,11 @@ if ($f_payment !== '') {
     $rows = array_values(array_filter($rows, function ($b) use ($f_payment) {
         return $b['payment_status'] === $f_payment;
     }));
+}
+if ($f_from !== '' || $f_to !== '') {
+    // Date filter runs after the search/status/payment filters so every tab
+    // count below already reflects the active range.
+    $rows = filter_rows_by_date($rows, 'booking_date', $f_from, $f_to);
 }
 
 // Same split logic as the player's My Bookings page.
@@ -200,6 +163,18 @@ if ($view === 'unpaid') {
     $showRows = array_merge($upcoming, $past);
 }
 
+// Sort the active tab's rows before pagination (and before the export below).
+// The shared bookings_table_html owns the <th>s, so the sort control is a link
+// group rendered above the table. Default order is untouched when no ?sort is set.
+$sortKeys = ['date', 'player', 'court', 'total'];
+[$f_sort, $f_sort_dir] = current_sort($sortKeys);
+apply_sort($showRows, [
+    'date'   => fn($b) => $b['booking_date'] . ' ' . $b['start_time'],
+    'player' => fn($b) => (string)($b['user_name'] ?? ''),
+    'court'  => fn($b) => (string)($b['ground_name'] ?? ''),
+    'total'  => fn($b) => (float)$b['total_price'],
+], $sortKeys);
+
 $perPage = 10;
 $totalRows = count($showRows);
 $totalPages = max(1, (int)ceil($totalRows / $perPage));
@@ -208,9 +183,15 @@ if ($page > $totalPages) { $page = $totalPages; }
 $offset = ($page - 1) * $perPage;
 $bookings = array_slice($showRows, $offset, $perPage);
 
+// Exports carry the active search/status/payment/date/sort/tab so a filtered
+// list exports exactly what is on screen (page aside - exports are complete).
+$exportQsBase = $_GET;
+unset($exportQsBase['export'], $exportQsBase['export_excel'], $exportQsBase['page']);
+$exportQs = $exportQsBase ? http_build_query($exportQsBase) . '&' : '';
+
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     $csv = [['Reference', 'Ground', 'Manager', 'Customer', 'Customer Email', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Booked At']];
-    foreach ($bookingsAll as $b) {
+    foreach ($showRows as $b) {
         $csv[] = [
             $b['booking_ref'] ?? '',
             $b['ground_name'],
@@ -237,7 +218,7 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
 function ab_url(array $over = []): string
 {
     $q = $_GET;
-    if (isset($over['view']) || isset($over['status']) || isset($over['payment']) || isset($over['q'])) {
+    if (isset($over['view']) || isset($over['status']) || isset($over['payment']) || isset($over['q']) || isset($over['search'])) {
         unset($q['page']);
     }
     $q = array_merge($q, $over);
@@ -251,8 +232,6 @@ function ab_url(array $over = []): string
     return base_url('admin/bookings.php') . ($q ? '?' . http_build_query($q) : '');
 }
 
-$adminGrounds = $conn->query('SELECT id, name FROM grounds ORDER BY name')->fetch_all(MYSQLI_ASSOC);
-
 $page_title = 'Manage Bookings';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -262,81 +241,12 @@ require __DIR__ . '/../includes/header.php';
     <div class="dash-head-main">
         <h1 class="page-title">All Bookings</h1>
         <div class="actions">
-            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('adminBookingModal').showModal()"><i class="fa-solid fa-plus"></i> New Booking</button>
-            <a href="<?php echo base_url('admin/bookings.php?export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/bookings.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+            <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New Booking</a>
+            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
-
-<!-- Admin Create Booking / Maintenance Modal -->
-<dialog id="adminBookingModal" class="app-dialog" style="max-width: 520px; width: 90vw; padding: 24px; border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: var(--s3); background: var(--bg);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:700;"><i class="fa-solid fa-calendar-plus" style="color:var(--brand); margin-right:8px;"></i>Admin Create Booking</h3>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('adminBookingModal').close()" style="border:none; font-size:1.2rem; cursor:pointer;" aria-label="Close">&times;</button>
-    </div>
-    <form method="post" action="<?php echo base_url('admin/bookings.php'); ?>">
-        <?php echo csrf_field(); ?>
-        <input type="hidden" name="create_booking" value="1">
-
-        <div style="display:flex; flex-direction:column; gap:14px;">
-            <div>
-                <label for="admGround" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Select Court *</label>
-                <select id="admGround" name="ground_id" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                    <?php foreach ($adminGrounds as $ag): ?>
-                        <option value="<?php echo (int)$ag['id']; ?>"><?php echo e($ag['name']); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div>
-                <label for="admDate" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Booking Date *</label>
-                <input type="date" id="admDate" name="booking_date" value="<?php echo date('Y-m-d'); ?>" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <div>
-                    <label for="admStart" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Start Time *</label>
-                    <input type="time" id="admStart" name="start_time" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div>
-                    <label for="admEnd" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">End Time *</label>
-                    <input type="time" id="admEnd" name="end_time" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-            </div>
-
-            <div style="background:var(--bg-soft); padding:10px 14px; border-radius:var(--r); border:1px solid var(--line);">
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.9rem; font-weight:600;">
-                    <input type="checkbox" name="is_maintenance" value="1" id="admMaint" onchange="document.getElementById('admCustomerFields').style.display = this.checked ? 'none' : 'block';">
-                    Reserve slot for maintenance / platform block
-                </label>
-            </div>
-
-            <div id="admCustomerFields">
-                <div style="margin-bottom:12px;">
-                    <label for="admName" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Player / Team Name</label>
-                    <input type="text" id="admName" name="customer_name" placeholder="e.g. John Doe / Team" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div style="margin-bottom:12px;">
-                    <label for="admPhone" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Phone Number</label>
-                    <input type="tel" id="admPhone" name="customer_phone" placeholder="98XXXXXXXX" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div>
-                    <label for="admPayStatus" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Payment Status</label>
-                    <select id="admPayStatus" name="payment_status" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                        <option value="paid">Paid</option>
-                        <option value="unpaid">Unpaid</option>
-                    </select>
-                </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('adminBookingModal').close()">Cancel</button>
-                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Create Booking</button>
-            </div>
-        </div>
-    </form>
-</dialog>
 
 <div class="courts-toolbar reveal">
     <form method="get" action="<?php echo base_url('admin/bookings.php'); ?>" class="courts-search" data-ajax-results="bookingsResults">
@@ -364,51 +274,103 @@ require __DIR__ . '/../includes/header.php';
                 </select>
             </div>
             <div class="toolbar-actions">
-                <?php if ($f_search !== '' || $f_status !== '' || $f_payment !== ''): ?>
+                <?php if ($f_search !== '' || $f_status !== '' || $f_payment !== '' || $f_from !== '' || $f_to !== ''): ?>
                     <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
     </form>
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings.php', $o), $f_from, $f_to, $f_range, 'bookingsResults'); ?>
 </div>
 
-<div id="bookingsResults">
-    <?php if (!$bookingsAll): ?>
-        <?php empty_state('fa-regular fa-calendar-xmark', 'No bookings yet', 'Once players start reserving, everything lands here.'); ?>
-    <?php else: ?>
-        <div class="view-tabs">
-            <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo count($rows); ?>)</a>
-            <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
-            <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>
-            <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo count($past); ?>)</a>
-        </div>
+<?php /* Bulk cancel. Structure: the bulk form wraps ONLY the results area - the
+         GET filter toolbar above stays outside it, and the sticky bulk-bar sits
+         after the results div but inside the form.
 
-        <?php if (!$showRows): ?>
-            <?php if ($view === 'unpaid'): ?>
-                <?php empty_state('fa-solid fa-circle-check', "You're all paid up", '', ab_url(['view' => '']), 'View all bookings'); ?>
-            <?php elseif ($view === 'upcoming'): ?>
-                <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing upcoming', ''); ?>
-            <?php else: ?>
-                <?php empty_state('fa-regular fa-calendar-xmark', 'No past bookings yet', ''); ?>
-            <?php endif; ?>
+         HTML-parser note (this is why an empty guard <table> appears inside the
+         results): while a <form> is open the parser IGNORES any nested <form>
+         start tag, and the first nested </form> clears the parser's form pointer
+         (a <td>/<th> scope boundary stops it from closing the outer form). The
+         shared bookings_table_html emits one <form> per cancelable row, so
+         without a guard the FIRST row's cancel inputs would leak into this bulk
+         form and its Cancel click would submit the bulk form. The empty
+         <form></form> inside a <td> absorbs that pointer clear, so every row
+         form below parses as a real DOM-nested form with its own inputs.
+         Consequence of the same rule: this bulk form's own </form> no longer
+         pops it, so the shared footer markup ends up DOM-nested inside it. The
+         footer contains no form controls, so nothing changes functionally -
+         keep it that way. */ ?>
+<form class="bulk-form" method="post" action="<?php echo base_url('admin/bookings.php'); ?>">
+    <?php echo csrf_field(); ?>
+    <div id="bookingsResults">
+        <?php if (!$bookingsAll): ?>
+            <?php empty_state('fa-regular fa-calendar-xmark', 'No bookings yet', 'Once players start reserving, everything lands here.'); ?>
         <?php else: ?>
-            <?php bookings_table_html($bookings, ['show_player' => true, 'show_ref' => true, 'drawer' => true]); ?>
-        <?php endif; ?>
+            <div class="view-tabs">
+                <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo count($rows); ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo count($past); ?>)</a>
+            </div>
 
-        <?php if ($totalPages > 1): ?>
-            <nav class="pagination" aria-label="Bookings pages" data-ajax-link="bookingsResults">
-                <?php if ($page > 1): ?>
-                    <a class="page-link" href="<?php echo ab_url(['page' => $page - 1]); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
+            <?php if (!$showRows): ?>
+                <?php if ($view === 'unpaid'): ?>
+                    <?php empty_state('fa-solid fa-circle-check', "You're all paid up", '', ab_url(['view' => '']), 'View all bookings'); ?>
+                <?php elseif ($view === 'upcoming'): ?>
+                    <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing upcoming', ''); ?>
+                <?php else: ?>
+                    <?php empty_state('fa-regular fa-calendar-xmark', 'No past bookings yet', ''); ?>
                 <?php endif; ?>
-                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                    <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo ab_url(['page' => $i]); ?>"><?php echo $i; ?></a>
-                <?php endfor; ?>
-                <?php if ($page < $totalPages): ?>
-                    <a class="page-link" href="<?php echo ab_url(['page' => $page + 1]); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
-                <?php endif; ?>
-            </nav>
+            <?php else: ?>
+                <?php
+                // Sort control: sort_th() cannot go in the shared table's <th>s,
+                // so the sorts live in this accessible link group above it.
+                $sortLabels = ['date' => 'Date', 'player' => 'Player', 'court' => 'Court', 'total' => 'Total'];
+                ?>
+                <div role="group" aria-label="Sort bookings" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 14px;">
+                    <span class="muted" style="font-size:13px; font-weight:600;">Sort:</span>
+                    <?php foreach ($sortLabels as $sortKey => $sortLabel): ?>
+                        <?php
+                        $sortActive = $f_sort === $sortKey;
+                        $sortNextDir = ($sortActive && $f_sort_dir === 'asc') ? 'desc' : 'asc';
+                        ?>
+                        <a class="view-tab<?php echo $sortActive ? ' active' : ''; ?>" href="<?php echo e(qs_url('admin/bookings.php', ['sort' => $sortKey, 'dir' => $sortNextDir])); ?>"<?php echo $sortActive ? ' aria-current="true"' : ''; ?>>
+                            <?php echo e($sortLabel); ?>
+                            <i class="fa-solid <?php echo $sortActive ? ($f_sort_dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'; ?>" aria-hidden="true"></i>
+                            <span class="sr-only"><?php echo $sortActive ? 'Sorted by ' . e($sortLabel) . ' ' . e($f_sort_dir) . ', activate to reverse' : 'Sort by ' . e($sortLabel); ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if ($f_sort !== ''): ?>
+                        <?php $sortToggleDir = $f_sort_dir === 'asc' ? 'desc' : 'asc'; ?>
+                        <a class="view-tab" href="<?php echo e(qs_url('admin/bookings.php', ['sort' => $f_sort, 'dir' => $sortToggleDir])); ?>" aria-label="Sort <?php echo e($sortLabels[$f_sort] ?? 'bookings'); ?> <?php echo $sortToggleDir === 'asc' ? 'ascending' : 'descending'; ?> first" title="Reverse sort direction">
+                            <i class="fa-solid fa-sort" aria-hidden="true"></i> Direction
+                        </a>
+                    <?php endif; ?>
+                </div>
+
+                <table style="display:none;" aria-hidden="true"><tbody><tr><td><form></form></td></tr></tbody></table>
+                <?php bookings_table_html($bookings, ['cancel_action' => 'admin/bookings.php', 'bulk' => true, 'show_player' => true, 'show_ref' => true, 'drawer' => true]); ?>
+            <?php endif; ?>
+
+            <?php if ($totalPages > 1): ?>
+                <nav class="pagination" aria-label="Bookings pages" data-ajax-link="bookingsResults">
+                    <?php if ($page > 1): ?>
+                        <a class="page-link" href="<?php echo ab_url(['page' => $page - 1]); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
+                    <?php endif; ?>
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                        <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo ab_url(['page' => $i]); ?>"><?php echo $i; ?></a>
+                    <?php endfor; ?>
+                    <?php if ($page < $totalPages): ?>
+                        <a class="page-link" href="<?php echo ab_url(['page' => $page + 1]); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
+                    <?php endif; ?>
+                </nav>
+            <?php endif; ?>
         <?php endif; ?>
-    <?php endif; ?>
-</div>
+    </div>
+    <div class="bulk-bar" hidden>
+        <span class="bulk-count">0 selected</span>
+        <button type="submit" name="bulk_cancel" value="1" class="btn btn-danger" data-confirm="Cancel the selected bookings? Players will be notified and any advance refunded." data-confirm-title="Cancel selected bookings" aria-label="Cancel selected bookings"><i class="fa-solid fa-ban"></i> Cancel selected</button>
+    </div>
+</form>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

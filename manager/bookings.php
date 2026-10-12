@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
 
     if ($cancelTarget && strtotime($cancelTarget['booking_date'] . ' ' . $cancelTarget['start_time']) < time()) {
         set_flash('info', 'That game already started, so it cannot be cancelled.');
-        redirect('manager/bookings.php');
+        redirect_self();
     }
 
     $stmt = $conn->prepare(
@@ -38,7 +38,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             'manager/bookings.php'
         );
     }
-    redirect('manager/bookings.php');
+    redirect_self();
+}
+
+// Bulk cancel: same rules as the single-row cancel above, applied to every
+// selected booking that belongs to one of this manager's grounds.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
+    verify_csrf();
+    $cancelIds = array_values(array_unique(array_map('intval', (array)($_POST['ids'] ?? []))));
+    if (!$cancelIds) {
+        set_flash('info', 'Select at least one booking first.');
+        redirect_self();
+    }
+    $cancelled = 0;
+    $skipped = 0;
+    foreach ($cancelIds as $cancelId) {
+        $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time FROM bookings b
+             JOIN grounds g ON g.id = b.ground_id
+             WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"');
+        $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
+        $stmt->execute();
+        $bulkTarget = $stmt->get_result()->fetch_assoc();
+        if (!$bulkTarget || strtotime($bulkTarget['booking_date'] . ' ' . $bulkTarget['start_time']) < time()) {
+            $skipped++;
+            continue;
+        }
+        $stmt = $conn->prepare(
+            'UPDATE bookings b
+             JOIN grounds g ON g.id = b.ground_id
+             SET b.status = "cancelled"
+             WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"'
+        );
+        $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
+        if ($stmt->execute() && $stmt->affected_rows > 0) {
+            notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $cancelId);
+            notify_waitlist_freed((int)$bulkTarget['ground_id'], $bulkTarget['booking_date'], $bulkTarget['start_time']);
+            $cancelled++;
+        } else {
+            $skipped++;
+        }
+    }
+    if ($cancelled > 0 && $skipped > 0) {
+        set_flash('info', $cancelled . ' booking(s) cancelled. ' . $skipped . ' were skipped (already started, cancelled, or not yours).');
+    } elseif ($cancelled > 0) {
+        set_flash('success', $cancelled . ' booking(s) cancelled.');
+    } else {
+        set_flash_error(
+            'None of those bookings could be cancelled.',
+            'They may have already started, or belong to another court.',
+            'Refresh your bookings list and try again.',
+            'manager/bookings.php'
+        );
+    }
+    redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
@@ -91,121 +143,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
             set_flash_error('That booking could not be marked as paid.', 'It was probably updated by another manager.', 'Try again from your bookings list.', 'manager/bookings.php');
         }
     }
-    redirect('manager/bookings.php');
+    redirect_self();
 }
 
 $subStatus = subscription_status((int)$_SESSION['user_id']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
-    verify_csrf();
-    if (!$subStatus['active']) {
-        set_flash_error(
-            'Cannot create walk-in bookings.',
-            'Your monthly subscription is ' . strtolower($subStatus['label']) . '.',
-            'Renew your subscription first to create reservations and manage your courts.',
-            'manager/subscription.php'
-        );
-        redirect('manager/bookings.php');
-    }
-
-    $ground_id = (int)($_POST['ground_id'] ?? 0);
-    $booking_date = trim($_POST['booking_date'] ?? '');
-    $start_time = trim($_POST['start_time'] ?? '');
-    $end_time = trim($_POST['end_time'] ?? '');
-    $is_maintenance = isset($_POST['is_maintenance']) && $_POST['is_maintenance'] === '1';
-    $customer_name = trim($_POST['customer_name'] ?? '');
-    $customer_phone = trim($_POST['customer_phone'] ?? '');
-    $payment_status = trim($_POST['payment_status'] ?? 'paid');
-    if (!in_array($payment_status, ['paid', 'unpaid', 'partial'], true)) {
-        $payment_status = 'paid';
-    }
-
-    // Format times HH:MM -> HH:MM:00
-    if (preg_match('/^\d{2}:\d{2}$/', $start_time)) { $start_time .= ':00'; }
-    if (preg_match('/^\d{2}:\d{2}$/', $end_time)) { $end_time .= ':00'; }
-
-    // Ownership check
-    $chkGround = $conn->prepare('SELECT id, name, price_per_hour FROM grounds WHERE id = ? AND manager_id = ?');
-    $chkGround->bind_param('ii', $ground_id, $_SESSION['user_id']);
-    $chkGround->execute();
-    $groundRow = $chkGround->get_result()->fetch_assoc();
-
-    $wErrors = [];
-    if (!$groundRow) {
-        $wErrors[] = 'Please select a valid court.';
-    }
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
-        $wErrors[] = 'Please select a valid booking date.';
-    }
-    if (!preg_match('/^\d{2}:\d{2}:\d{2}$/', $start_time) || !preg_match('/^\d{2}:\d{2}:\d{2}$/', $end_time)) {
-        $wErrors[] = 'Please select both start and end time.';
-    } elseif ($end_time <= $start_time) {
-        $wErrors[] = 'End time must be after start time.';
-    }
-
-    // Check slot collision
-    if (empty($wErrors)) {
-        $colCheck = $conn->prepare('SELECT id FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled" AND start_time < ? AND end_time > ?');
-        $colCheck->bind_param('isss', $ground_id, $booking_date, $end_time, $start_time);
-        $colCheck->execute();
-        if ($colCheck->get_result()->num_rows > 0) {
-            $wErrors[] = 'That time slot overlaps with an existing booking.';
-        }
-    }
-
-    if ($wErrors) {
-        set_flash_error('Could not create booking.', implode(' ', $wErrors), 'Please try selecting a different time slot.', 'manager/bookings.php');
-        redirect('manager/bookings.php');
-    }
-
-    // Calculate price
-    $total_price = 0.00;
-    if (!$is_maintenance) {
-        $hourly = ground_price_for_date($ground_id, (float)$groundRow['price_per_hour'], $booking_date);
-        $durHrs = max(0.5, (strtotime($end_time) - strtotime($start_time)) / 3600);
-        $total_price = round($hourly * $durHrs, 2);
-    }
-    $amount_paid = ($payment_status === 'paid') ? $total_price : 0.00;
-
-    // Player account lookup / create guest player
-    $target_user_id = (int)$_SESSION['user_id'];
-    if (!$is_maintenance && $customer_name !== '') {
-        $lookupEmail = 'walkin_' . preg_replace('/[^0-9]/', '', $customer_phone !== '' ? $customer_phone : bin2hex(random_bytes(3))) . '@atcourt.local';
-        $userFind = $conn->prepare('SELECT id FROM users WHERE email = ?');
-        $userFind->bind_param('s', $lookupEmail);
-        $userFind->execute();
-        $foundUser = $userFind->get_result()->fetch_assoc();
-        if ($foundUser) {
-            $target_user_id = (int)$foundUser['id'];
-        } else {
-            $guestPass = password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
-            $rolePlayer = 'player';
-            $insU = $conn->prepare('INSERT INTO users (name, email, password, phone, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, 1, NOW())');
-            $insU->bind_param('sssss', $customer_name, $lookupEmail, $guestPass, $customer_phone, $rolePlayer);
-            if ($insU->execute()) {
-                $target_user_id = (int)$conn->insert_id;
-            }
-        }
-    }
-
-    $refPrefix = $is_maintenance ? 'MAINT-' : 'WALK-';
-    $booking_ref = $refPrefix . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
-    $payMethod = $is_maintenance ? 'none' : 'at_court';
-
-    $insB = $conn->prepare(
-        'INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time, end_time, total_price, amount_paid, payment_status, payment_method, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "confirmed", NOW())'
-    );
-    $insB->bind_param('siisssddss', $booking_ref, $target_user_id, $ground_id, $booking_date, $start_time, $end_time, $total_price, $amount_paid, $payment_status, $payMethod);
-
-    if ($insB->execute()) {
-        $newBId = (int)$conn->insert_id;
-        $successMsg = $is_maintenance ? 'Court slot reserved for maintenance.' : 'Walk-in booking ' . $booking_ref . ' created successfully.';
-        set_flash('success', $successMsg);
-    } else {
-        set_flash_error('Failed to create booking.', 'A database error occurred while creating the reservation.', 'Try again.', 'manager/bookings.php');
-    }
-    redirect('manager/bookings.php');
+    redirect('manager/walkin.php');
 }
 
 $myGrounds = $conn->query(
@@ -328,62 +272,48 @@ if ($quick === 'past') {
 $perPage = 10;
 $page = max(1, (int)($_GET['page'] ?? 1));
 
-$baseSql = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
+// One query for the FULL filtered set (no LIMIT): ?sort= is applied in PHP over
+// every filtered row (not just the current page), and the CSV export / stat cards
+// reuse the exact set the table paginates over.
+$baseSql = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
             b.payment_status, b.amount_paid, b.payment_method, b.created_at,
-            g.name AS ground_name, u.name AS user_name
+            g.name AS ground_name, u.name AS user_name, u.email AS user_email
          FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          JOIN users u ON u.id = b.user_id
          WHERE ' . implode(' AND ', $where) . '
          ORDER BY b.booking_date DESC, b.start_time ASC';
-$totalSql = 'SELECT COUNT(*) c FROM bookings b JOIN grounds g ON g.id = b.ground_id JOIN users u ON u.id = b.user_id WHERE ' . implode(' AND ', $where);
-$stmt = $conn->prepare($totalSql);
+$stmt = $conn->prepare($baseSql);
 if ($types !== '') { $stmt->bind_param($types, ...$params); }
-$stmt->execute();
-$total = (int)$stmt->get_result()->fetch_assoc()['c'];
-$totalPages = max(1, (int)ceil($total / $perPage));
-if ($page > $totalPages) { $page = $totalPages; }
-$offset = ($page - 1) * $perPage;
-$stmt = $conn->prepare($baseSql . ' LIMIT ? OFFSET ?');
-if ($types !== '') {
-    $bookBindParams = array_merge($params, [$perPage, $offset]);
-    $stmt->bind_param($types . 'ii', ...$bookBindParams);
-} else {
-    $stmt->bind_param('ii', $perPage, $offset);
-}
 $stmt->execute();
 $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
+// Sort keys for the accessible "Sort:" link row above the table. The shared
+// bookings_table_html() owns the markup (so there are no clickable <th>s), and
+// no ?sort= keeps the SQL default order (booking_date DESC, start_time ASC).
+$sortAllowed = ['date', 'player', 'court', 'total'];
+$sortValueFns = [
+    'date' => fn($r) => $r['booking_date'] . ' ' . $r['start_time'],
+    'player' => fn($r) => $r['user_name'],
+    'court' => fn($r) => $r['ground_name'],
+    'total' => fn($r) => (float)$r['total_price'] - (float)($r['discount'] ?? 0),
+];
+apply_sort($rows, $sortValueFns, $sortAllowed);
+[$sortKey, $sortDir] = current_sort($sortAllowed);
+
+$total = count($rows);
+$totalPages = max(1, (int)ceil($total / $perPage));
+if ($page > $totalPages) { $page = $totalPages; }
+$offset = ($page - 1) * $perPage;
+$pageRows = array_slice($rows, $offset, $perPage);
+
+$hasFilters = $f_search !== '' || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
+
 if (isset($_GET['export'])) {
-    // Build the same query as the list but for CSV
-    $exportWhere = ['g.manager_id = ?'];
-    $exportParams = [(int)$_SESSION['user_id']];
-    $exportTypes = 'i';
-
-    $statusFilter = $_GET['status'] ?? '';
-    if (in_array($statusFilter, ['confirmed', 'cancelled', 'pending'], true)) {
-        $exportWhere[] = 'b.status = ?';
-        $exportParams[] = $statusFilter;
-        $exportTypes .= 's';
-    }
-
-    $exportSql = 'SELECT b.id, b.booking_ref, u.name AS user_name, u.email AS user_email,
-                    g.name AS ground_name, b.booking_date, b.start_time, b.end_time,
-                    b.total_price, b.discount, b.status, b.payment_status, b.payment_method,
-                    b.amount_paid, b.created_at
-                  FROM bookings b
-                  JOIN grounds g ON g.id = b.ground_id
-                  JOIN users u ON u.id = b.user_id
-                  WHERE ' . implode(' AND ', $exportWhere) . '
-                  ORDER BY b.booking_date DESC, b.start_time ASC';
-    $exportStmt = $conn->prepare($exportSql);
-    $exportStmt->bind_param($exportTypes, ...$exportParams);
-    $exportStmt->execute();
-    $exportRows = $exportStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $exportStmt->close();
-
+    // CSV export = the exact filtered (and sorted) set the table paginates over:
+    // search, date range, ground, payment, status AND the quick tab all carry over.
     $csvData = [['ID', 'Ref', 'Player', 'Email', 'Court', 'Date', 'Start', 'End', 'Total', 'Discount', 'Status', 'Payment', 'Method', 'Amount Paid', 'Created']];
-    foreach ($exportRows as $r) {
+    foreach ($rows as $r) {
         $csvData[] = [
             $r['id'], $r['booking_ref'], $r['user_name'], $r['user_email'],
             $r['ground_name'], $r['booking_date'], $r['start_time'], $r['end_time'],
@@ -394,7 +324,31 @@ if (isset($_GET['export'])) {
     export_csv($csvData, 'bookings.csv');
 }
 
-$hasFilters = $f_search !== '' || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0;
+// Stat cards follow the list: with any filter active (including the quick tab)
+// they recompute from the filtered rows above; otherwise they stay all-time.
+// The scope is labelled on every card so the numbers can't be misread.
+$statScope = 'all-time';
+$statTotals = [
+    'gross' => (float)$mgrFin['gross_rev'],
+    'collected' => (float)$mgrFin['total_collected'],
+    'outstanding' => (float)$mgrFin['outstanding_due'],
+];
+if ($hasFilters) {
+    $sumGross = 0.0;
+    $sumCollected = 0.0;
+    $sumOutstanding = 0.0;
+    foreach ($rows as $r) {
+        if ($r['status'] !== 'confirmed') { continue; }
+        $netDueRow = (float)$r['total_price'] - (float)($r['discount'] ?? 0);
+        $sumGross += $netDueRow;
+        $sumCollected += (float)$r['amount_paid'];
+        if (in_array($r['payment_status'], ['unpaid', 'partial'], true)) {
+            $sumOutstanding += max(0, $netDueRow - (float)$r['amount_paid']);
+        }
+    }
+    $statTotals = ['gross' => $sumGross, 'collected' => $sumCollected, 'outstanding' => $sumOutstanding];
+    $statScope = 'filtered results';
+}
 
 $baseFilters = [];
 if ($f_search !== '') { $baseFilters['search'] = $f_search; }
@@ -433,17 +387,27 @@ $page_title = 'Manage Bookings';
 require __DIR__ . '/../includes/header.php';
 ?>
 
+<?php
+// Export href built from the CURRENT filters. Page-local JS keeps it in sync
+// after AJAX filtering (the link sits outside #bookingsResults, so the shared
+// swap script never rewrites it): see the script block at the bottom.
+$exportParams = $_GET;
+unset($exportParams['page'], $exportParams['export'], $exportParams['export_excel']);
+$exportParams['export'] = 1;
+$exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportParams);
+?>
+
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Bookings on My Grounds</h1>
         <div class="actions">
             <?php if ($subStatus['active']): ?>
-                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('walkinModal').showModal()"><i class="fa-solid fa-plus"></i> Walk-in Booking</button>
+                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in Booking</a>
             <?php else: ?>
                 <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to Book</a>
             <?php endif; ?>
-            <a href="<?php echo e(base_url('manager/bookings.php?export=1' . ($_SERVER['QUERY_STRING'] !== '' ? '&' . $_SERVER['QUERY_STRING'] : ''))); ?>" class="btn btn-outline btn-sm">Export CSV</a>
+            <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings.php')); ?>" class="btn btn-outline btn-sm">Export CSV</a>
         </div>
     </div>
 </div>
@@ -461,100 +425,26 @@ require __DIR__ . '/../includes/header.php';
 <div class="stat-grid reveal" style="margin-bottom: 18px;">
     <div class="stat">
         <h3>Total Revenue</h3>
-        <p class="stat-amount"><?php echo format_price((float)$mgrFin['gross_rev']); ?></p>
-        <span class="muted">All-time confirmed bookings</span>
+        <p class="stat-amount"><?php echo format_price((float)$statTotals['gross']); ?></p>
+        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
     </div>
     <div class="stat">
         <h3>Collected at Court / Paid</h3>
-        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price((float)$mgrFin['total_collected']); ?></p>
-        <span class="muted">Funds received &amp; confirmed</span>
+        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price((float)$statTotals['collected']); ?></p>
+        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
     </div>
     <div class="stat">
         <h3>Outstanding Due</h3>
-        <p class="stat-amount" style="color: <?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price((float)$mgrFin['outstanding_due']); ?></p>
-        <span class="muted"><?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'To be collected upon arrival' : 'All accounts settled'; ?></span>
+        <p class="stat-amount" style="color: <?php echo (float)$statTotals['outstanding'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price((float)$statTotals['outstanding']); ?></p>
+        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
     </div>
     <div class="stat">
         <h3>Subscription</h3>
-        <p class="stat-amount" style="font-size: 20px;"><?php echo e($subStatus['label']); ?></p>
-        <span class="muted">
-            <?php if ($subStatus['sub'] && $subStatus['sub']['period_end']): ?>
-                Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?>
-            <?php else: ?>
-                Inactive
-            <?php endif; ?>
-        </span>
+        <p class="stat-amount" style="font-size: 20px;"><?php echo e($subStatus['label']); ?><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?> <span style="font-size: 13px; font-weight: 500; color: var(--muted);">(Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?>)</span><?php endif; ?></p>
     </div>
 </div>
 
-<!-- Walk-in / Slot Block Modal -->
-<dialog id="walkinModal" class="app-dialog" style="max-width: 520px; width: 90vw; padding: 24px; border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: var(--s3); background: var(--bg);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:700;"><i class="fa-solid fa-calendar-plus" style="color:var(--brand); margin-right:8px;"></i>New Walk-in / Hold Slot</h3>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('walkinModal').close()" style="border:none; font-size:1.2rem; cursor:pointer;" aria-label="Close">&times;</button>
-    </div>
-    <form method="post" action="<?php echo base_url('manager/bookings.php'); ?>">
-        <?php echo csrf_field(); ?>
-        <input type="hidden" name="create_walkin" value="1">
 
-        <div style="display:flex; flex-direction:column; gap:14px;">
-            <div>
-                <label for="wGround" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Select Court *</label>
-                <select id="wGround" name="ground_id" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                    <?php foreach ($myGrounds as $mg): ?>
-                        <option value="<?php echo (int)$mg['id']; ?>"><?php echo e($mg['name']); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div>
-                <label for="wDate" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Booking Date *</label>
-                <input type="date" id="wDate" name="booking_date" value="<?php echo date('Y-m-d'); ?>" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <div>
-                    <label for="wStart" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Start Time *</label>
-                    <input type="time" id="wStart" name="start_time" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div>
-                    <label for="wEnd" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">End Time *</label>
-                    <input type="time" id="wEnd" name="end_time" required class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-            </div>
-
-            <div style="background:var(--bg-soft); padding:10px 14px; border-radius:var(--r); border:1px solid var(--line);">
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.9rem; font-weight:600;">
-                    <input type="checkbox" name="is_maintenance" value="1" id="wMaint" onchange="document.getElementById('wCustomerFields').style.display = this.checked ? 'none' : 'block';">
-                    Reserve slot for maintenance / court practice
-                </label>
-            </div>
-
-            <div id="wCustomerFields">
-                <div style="margin-bottom:12px;">
-                    <label for="wName" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Player / Team Name</label>
-                    <input type="text" id="wName" name="customer_name" placeholder="e.g. John Doe / Thunder FC" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div style="margin-bottom:12px;">
-                    <label for="wPhone" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Phone Number</label>
-                    <input type="tel" id="wPhone" name="customer_phone" placeholder="98XXXXXXXX" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                </div>
-                <div>
-                    <label for="wPayStatus" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Payment Status</label>
-                    <select id="wPayStatus" name="payment_status" class="input" style="width:100%; height:40px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft);">
-                        <option value="paid">Paid at court</option>
-                        <option value="unpaid">Unpaid (Pay after game)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('walkinModal').close()">Cancel</button>
-                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Create Booking</button>
-            </div>
-        </div>
-    </form>
-</dialog>
 
 <div class="courts-toolbar reveal">
     <form method="get" action="<?php echo base_url('manager/bookings.php'); ?>" class="courts-search" data-ajax-results="bookingsResults">
@@ -608,6 +498,16 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div id="bookingsResults">
+<?php if ($quick === 'today'): ?>
+    <!-- quick=today is a hidden filter (no visible control sets it), so surface it
+         as a clearable chip instead of silently narrowing the list. -->
+    <div class="view-tabs" style="margin: 12px 0 0;" role="group" aria-label="Active quick filter">
+        <span class="view-tab active"><i class="fa-regular fa-calendar-day" aria-hidden="true"></i> Today: <?php echo e(date('D, M j', strtotime($today))); ?>
+            <a href="<?php echo e(mgr_b_url('')); ?>" class="quick-chip-clear" data-ajax-link="bookingsResults" aria-label="Clear the Today filter" title="Clear"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+    </div>
+<?php endif; ?>
+
 <div class="view-tabs" style="margin:12px 0 6px;">
     <a href="<?php echo mgr_b_url(''); ?>" class="view-tab <?php echo $quick === '' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo $tabCounts['all']; ?>)</a>
     <a href="<?php echo mgr_b_url('upcoming'); ?>" class="view-tab <?php echo $quick === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo $tabCounts['upcoming']; ?>)</a>
@@ -615,27 +515,100 @@ require __DIR__ . '/../includes/header.php';
     <a href="<?php echo mgr_b_url('past'); ?>" class="view-tab <?php echo $quick === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $tabCounts['past']; ?>)</a>
 </div>
 
-<?php if (empty($rows)): ?>
-    <div class="empty"><span class="big"><i class="fa-regular fa-calendar-xmark"></i></span><h3><?php echo $hasFilters ? 'No bookings match your filters' : 'No bookings on your grounds yet'; ?></h3><p><?php echo $hasFilters ? 'Try adjusting or clearing the filters above.' : 'When players reserve a slot, it will appear here.'; ?></p></div>
+<?php if (empty($pageRows)): ?>
+    <div class="empty <?php echo $quick === 'today' ? 'empty-compact' : ''; ?>"><span class="big"><i class="fa-regular fa-calendar-xmark"></i></span><h3><?php echo $hasFilters ? 'No bookings match your filters' : 'No bookings on your grounds yet'; ?></h3><p><?php echo $hasFilters ? 'Try adjusting or clearing the filters above.' : 'When players reserve a slot, it will appear here.'; ?></p></div>
 <?php else: ?>
 
-        <?php bookings_table_html($rows, ['show_player' => true, 'manager_action' => true, 'drawer' => true]); ?>
+    <?php
+    // Sort control row: the shared bookings_table_html() owns the table markup,
+    // so sorting is offered as an accessible link row above it. Each link toggles
+    // the direction for its column; the default (no ?sort=) keeps the natural
+    // booking_date DESC, start_time ASC order.
+    $sortLabels = ['date' => 'Date', 'player' => 'Player', 'court' => 'Court', 'total' => 'Total'];
+    ?>
+    <div class="bk-sort-row" role="group" aria-label="Sort bookings">
+        <span class="bk-sort-label"><i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i> Sort:</span>
+        <?php foreach ($sortLabels as $sKey => $sLabel): ?>
+            <?php
+            $isCurrent = ($sortKey === $sKey);
+            $nextDir = ($isCurrent && $sortDir === 'asc') ? 'desc' : 'asc';
+            $sortUrl = qs_url('manager/bookings.php', ['sort' => $sKey, 'dir' => $nextDir]);
+            ?>
+            <a href="<?php echo e($sortUrl); ?>"
+               class="view-tab bk-sort-tab<?php echo $isCurrent ? ' active' : ''; ?>"
+               data-ajax-link="bookingsResults"
+               <?php echo $isCurrent ? 'aria-current="true"' : ''; ?>>
+                <?php echo e($sLabel); ?>
+                <?php if ($isCurrent): ?><i class="fa-solid <?php echo $sortDir === 'asc' ? 'fa-sort-up' : 'fa-sort-down'; ?>" aria-hidden="true"></i><span class="sr-only">, sorted <?php echo $sortDir === 'asc' ? 'ascending' : 'descending'; ?>, click to reverse</span>
+                <?php else: ?><i class="fa-solid fa-sort" aria-hidden="true"></i><span class="sr-only">, sort ascending</span><?php endif; ?>
+            </a>
+        <?php endforeach; ?>
+        <?php if ($sortKey !== ''): ?>
+            <a href="<?php echo e(qs_url('manager/bookings.php', ['sort' => '', 'dir' => ''])); ?>" class="bk-sort-clear" data-ajax-link="bookingsResults">Reset order</a>
+        <?php endif; ?>
+    </div>
 
-    <?php if ($totalPages > 1): ?>
-        <nav class="pagination" aria-label="Bookings pages" data-ajax-link="bookingsResults">
-            <?php if ($page > 1): ?>
-                <a class="page-link" href="<?php echo mgr_b_url(null, $page - 1); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
-            <?php endif; ?>
-            <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo mgr_b_url(null, $i); ?>"><?php echo $i; ?></a>
-            <?php endfor; ?>
-            <?php if ($page < $totalPages): ?>
-                <a class="page-link" href="<?php echo mgr_b_url(null, $page + 1); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
-            <?php endif; ?>
-        </nav>
-    <?php endif; ?>
+    <form class="bulk-form" method="post" action="<?php echo base_url('manager/bookings.php'); ?>">
+        <?php echo csrf_field(); ?>
+        <?php bookings_table_html($pageRows, ['show_player' => true, 'manager_action' => true, 'drawer' => true, 'cancel_action' => 'manager/bookings.php', 'bulk' => true]); ?>
+
+        <div class="bulk-bar" hidden>
+            <span class="bulk-count">0 selected</span>
+            <button type="submit" name="cancel_selected" value="1" class="btn btn-danger btn-sm"
+                    data-confirm="Cancel all selected bookings? Players will be notified and any advance refunded."
+                    data-confirm-title="Cancel selected bookings?">
+                <i class="fa-solid fa-ban"></i> Cancel selected
+            </button>
+        </div>
+    </form>
+
+    <?php echo pagination_html(
+        fn($p) => qs_url('manager/bookings.php', ['page' => $p]),
+        $page,
+        $totalPages,
+        'Bookings pages',
+        'bookingsResults'
+    ); ?>
 <?php endif; ?>
 </div>
+
+<style>
+.bk-sort-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.bk-sort-label { font-size: 12.5px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.bk-sort-tab { padding: 5px 12px; font-size: 13px; border: 1px solid var(--line); }
+.bk-sort-clear { font-size: 12.5px; color: var(--brand-700); font-weight: 600; margin-left: 4px; }
+.quick-chip-clear { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.25); color: inherit; margin-left: 2px; }
+.quick-chip-clear:hover { background: rgba(255,255,255,0.5); }
+</style>
+
+<script>
+/* Export CSV href sync.
+   The Export link lives in the page head, OUTSIDE #bookingsResults, so the
+   shared AJAX filter swaps never touch it and it kept the query the page
+   first loaded with. Recompute it from location.search on load, on popstate
+   (back/forward through filter states) and whenever the results container
+   is mutated (every AJAX filter/page/sort swap). */
+(function () {
+    var link = document.getElementById('exportCsvLink');
+    if (!link) return;
+    var base = link.getAttribute('data-base-path') || '/manager/bookings.php';
+
+    function syncExportHref() {
+        var params = new URLSearchParams(window.location.search);
+        params.set('export', '1');
+        params.delete('page'); // export always covers the whole filtered set
+        link.setAttribute('href', base + '?' + params.toString());
+    }
+
+    syncExportHref();
+    window.addEventListener('popstate', syncExportHref);
+
+    var results = document.getElementById('bookingsResults');
+    if (results && window.MutationObserver) {
+        new MutationObserver(syncExportHref).observe(results, { childList: true, subtree: true });
+    }
+})();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
 

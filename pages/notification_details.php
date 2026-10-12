@@ -96,7 +96,7 @@ require __DIR__ . '/../includes/header.php';
                 <i class="fa-solid <?php echo e($n['icon']); ?>"></i>
             </div>
             <div class="nd-header-meta">
-                <h1 class="nd-heading"><?php echo e($n['title']); ?></h1>
+                <h1 class="nd-heading"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></h1>
                 <div class="nd-timestamp">
                     <span><i class="fa-regular fa-clock"></i> <?php echo e(date('l, F j, Y \a\t g:i A', strtotime($n['created_at']))); ?></span>
                     <span class="nd-dot">&middot;</span>
@@ -107,7 +107,7 @@ require __DIR__ . '/../includes/header.php';
 
         <?php if ($n['body'] !== ''): ?>
             <div class="nd-message-box">
-                <p><?php echo nl2br(e($n['body'])); ?></p>
+                <p><?php echo nl2br(e(str_replace('&middot;', '·', $n['body']))); ?></p>
             </div>
         <?php endif; ?>
 

@@ -295,38 +295,35 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ---- Mobile: hide the bottom nav while the keyboard is up ----
-       The viewport uses interactive-widget=resizes-content, so when a field is
-       focused the layout viewport shrinks and this fixed-bottom bar rides up on
-       top of the keyboard. Slide it away for keyboard-triggering fields only
-       (text-like inputs, textarea, contenteditable); checkboxes, radios, buttons
-       and selects don't raise the keyboard so they keep the bar visible. Desktop
-       never shows this bar, so the matchMedia guard is just belt-and-braces. */
+       The viewport uses interactive-widget=resizes-content, so when the keyboard
+       opens the layout viewport shrinks and this position:fixed bottom bar rides up
+       to sit on top of the keyboard. Rather than guess from input focus (which is
+       unreliable: on Android you can dismiss the keyboard while the input keeps
+       focus, so a focus-based approach leaves the bar stuck hidden), track the real
+       keyboard via the visualViewport API. When the keyboard is up the visual
+       viewport is shorter than the layout viewport; when it closes they equalize
+       again and the bar returns. Desktop never shows this bar, and the height
+       delta there is ~0, so it's a no-op off mobile. */
     (function () {
         const nav = document.getElementById('bottomNav');
-        if (!nav) return;
-        const keyboardTypes = ['text', 'search', 'email', 'password', 'number', 'tel', 'url', 'date', 'time'];
-        function raisesKeyboard(el) {
-            if (!el) return false;
-            const tag = el.tagName;
-            if (tag === 'TEXTAREA') return true;
-            if (el.isContentEditable) return true;
-            if (tag !== 'INPUT') return false;
-            const t = (el.getAttribute('type') || 'text').toLowerCase();
-            return keyboardTypes.indexOf(t) !== -1;
-        }
+        if (!nav || !window.visualViewport) return;
+        const KEYBOARD_MIN_DELTA = 120; // px of viewport shrink that means "keyboard is up"
         function isMobile() { return window.matchMedia('(max-width: 820px)').matches; }
-        function show() { nav.classList.remove('kb-open'); }
-        function hide() { if (isMobile()) nav.classList.add('kb-open'); }
-        document.addEventListener('focusin', function (e) {
-            if (raisesKeyboard(e.target)) hide(); else show();
-        });
-        document.addEventListener('focusout', function () {
-            // Only restore once focus has genuinely left every keyboard field
-            // (tapping from one input to another should keep it hidden).
-            setTimeout(function () {
-                if (!raisesKeyboard(document.activeElement)) show();
-            }, 0);
-        });
+        function sync() {
+            // Compare visual viewport height to the layout viewport. A large
+            // shortfall means the keyboard is covering the bottom of the layout.
+            const delta = window.innerHeight - window.visualViewport.height;
+            if (isMobile() && delta > KEYBOARD_MIN_DELTA) {
+                nav.classList.add('kb-open');
+            } else {
+                nav.classList.remove('kb-open');
+            }
+        }
+        window.visualViewport.addEventListener('resize', sync);
+        // Cover orientation changes / resize events that shift the layout
+        // viewport without a visualViewport resize.
+        window.addEventListener('resize', sync);
+        sync();
     })();
 
     /* ---- Court card gallery: cover carousel with arrows & swipe ---- */

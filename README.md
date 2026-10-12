@@ -1,69 +1,135 @@
-# Futsal Booking System (GoalSpace)
+# GoalSpace: Futsal Booking System
 
-A futsal court booking site with three kinds of users. Admins run everything, managers own the courts, and players book slots. It is built with plain PHP, MySQL, vanilla JavaScript, HTML and CSS. No frameworks, no build steps. It runs locally on XAMPP.
+GoalSpace is a booking site for futsal courts. Players find a court, pick a time, and pay. Managers look after their own courts and their income. Admins run the whole platform. It is plain PHP with MySQL and vanilla JavaScript. No framework, no build step, no npm. It runs on XAMPP, on any regular PHP host, and even on an Android phone.
 
 ## The three roles
 
 | Role | What they can do |
 |------|------------------|
-| **Admin** | Everything. Manage users (change roles, delete, export), manage all grounds and settlements, view and confirm or cancel any booking, watch revenue stats, handle contact messages. |
-| **Manager** | Runs their own courts. They can only touch the grounds they own, so they add/edit/delete courts plus photos and a map location, confirm or cancel bookings, create promotions and track their income. |
-| **Player** | Browse and search courts, pick a date and time, book a slot (including a weekly repeat), join a waitlist for sold out slots, pay, reschedule, review a visit and manage notifications. |
+| **Admin** | Runs everything: users and roles, every court on the platform, every booking, settlements and payment history, walk-in bookings, announcements, legal pages, reviews, contact messages, and the revenue dashboard. |
+| **Manager** | Owns their courts: add, edit, and delete courts with photos and a map pin, set prices and opening hours, block whole dates, confirm or cancel bookings, take walk-ins with slot holds, create promo codes, pay their subscription, and track income with PDF invoices. |
+| **Player** | Books slots: browse and search courts, book a single slot or a weekly repeat, join a waitlist when a slot is full, pay online with eSewa or at the court with a QR code, reschedule or cancel, download receipts, review a visit, invite friends to a match, and manage notifications. |
 
 ## What it can do
 
-- **Role-based access.** Separate admin and manager panels. Every page checks the role on the server before it runs, and players get their own "My Bookings" home.
-- **Grounds and ownership.** Each court belongs to a manager, and the server makes sure a manager can only touch their own courts.
-- **Location picker.** A Leaflet map with a red pin. Search is proxied through the server so place names and coordinates keep working.
-- **Photo gallery.** Several photos per court with arrows, thumbnails and a fullscreen lightbox.
-- **Booking engine.** Hourly slots, protection against double booking, weekly repeat bookings and a waitlist for sold out times.
-- **Payments and receipts.** A payment flow, printable and downloadable receipts, and the option to reschedule.
-- **Promotions.** Managers can make promo codes and discounts for their own grounds.
-- **Star reviews.** Players rate a visit and leave a comment.
-- **Accounts and security.** Bcrypt passwords, email verification, an OTP check on sensitive actions, login throttling with a cooldown, Google sign in, CSRF tokens and security headers. No login state is kept in the browser; every check happens on the server.
-- **Settings hub.** Role-aware Settings pages for profile details, notification preferences (per-type: bookings, promotions, slot expiry), appearance and security.
-- **A fresh look.** The UI got a clean green restyle, with Manrope for text and Barlow Condensed for headings, plain copy with no em dashes, no glassy overlays, and images converted to WebP to keep pages fast.
-- **Mobile friendly.** Font Awesome icons, a bottom bar on phones that tucks away while you scroll, scroll reveal animations, and tables that scroll when there is no room.
+**Booking engine**
+- Hourly slots with a 5 minute hold, so two people cannot grab the same slot at once.
+- Double bookings are blocked on the server, not just hidden in the browser.
+- Weekly repeat bookings in one go.
+- Waitlist for full slots. When someone cancels, the freed slot notifies everyone on the waitlist.
+- Calendar export as an .ics file.
 
-## Set it up (XAMPP)
+**Money**
+- eSewa checkout, switchable between test and live in `.env`.
+- Pay at the court, or scan a QR code and pay later.
+- Printable receipts plus PDF receipts for players.
+- Admin settlements and payment history, with overdue flags and reminders.
+- Manager invoices as PDFs.
 
-1. Copy the `futsal` folder into `C:\xampp\htdocs\`.
-2. Start Apache and MySQL from the XAMPP Control Panel. If you'd rather not run them by hand, install each as a Windows service once and set it to start automatically.
-3. Open `http://localhost/phpmyadmin` and import `database.sql`. That creates the `futsal_booking` database, its tables and the starter data.
-4. Copy `config/db.example.php` to `config/db.php` and `config/mail.example.php` to `config/mail.php`, then add your database and SMTP details. These files are gitignored, so keep your real secrets out of git. This machine's MySQL runs on port 3306, so leave `DB_PORT=3306`.
-5. For Google sign in, put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`. The Google exchange happens on the server in `auth/google_callback.php`.
-6. Visit `http://localhost/futsal`. The map search needs outbound HTTPS to work, so give the server internet access.
+**Manager tools**
+- Court editor with photos, map location, prices, and open and close times.
+- Blocked dates mini calendar to close a court for whole days.
+- Promo codes with usage caps, validity windows, and per code redemption history.
+- Walk-in bookings and manual slot holds for cash customers.
+- Subscription page: pay, leave a transaction reference, download invoices, renew. An overdue subscription hides the manager's courts from players.
+
+**Admin tools**
+- User management with role changes, activation, deletion, and CSV or Excel export.
+- Platform wide bookings list with filters, bulk cancel, and export that respects the filters.
+- Announcements to everyone or to one role, with recipient counts, a preview, and delivery history.
+- Legal and CMS page editor with default content and a one click reset.
+- Reviews moderation, contact messages, and a walk-in booking form.
+- Dashboard with revenue stats and drill down links into the lists that produced them.
+
+**Player extras**
+- Favorites, match invitations with RSVP, and helpful votes on reviews.
+- Settings split into account, notifications, and preferences.
+- Security page for password and email changes, protected by OTP codes.
+- Google sign in on top of the normal email and password login.
+
+**Under the hood**
+- Every page checks the role on the server before it does anything.
+- CSRF tokens, security headers, bcrypt password hashing, and login throttling with lockouts.
+- Emails go through a queue so pages never wait on SMTP. `tools/queue_worker.php` drains it.
+- CSV and Excel export with no extra libraries, and hand written PDF generation.
+- Leaflet map with a server side place search proxy, so API keys never reach the browser.
+- Photos are converted to WebP on upload.
+- Mobile first: a bottom navigation bar on phones, with landscape aware spacing.
+
+## Run it locally
+
+Any PHP and MySQL setup works. The common paths:
+
+**XAMPP (Windows)**
+1. Copy the `futsal` folder into `htdocs`.
+2. Start Apache and MySQL.
+3. Open phpMyAdmin, create a database, and import `database.sql`.
+4. Copy `.env.example` to `.env` and fill in your database credentials. SMTP, Google, and eSewa are optional.
+5. Copy `config/db.example.php` to `config/db.php`.
+6. Visit `http://localhost/futsal`.
+
+**Any PHP host**
+Same steps, just point your virtual host's document root at the project folder.
+
+**On an Android phone (Termux)**
+```bash
+pkg install php mariadb
+mysql -e "CREATE DATABASE futsal_booking"
+mysql futsal_booking < database.sql
+# fill in .env, then:
+bash start-server.sh
+```
+The script starts MariaDB and a PHP server on port 8080. Open `http://localhost:8080` in your phone browser.
+
+## Seeded logins
+
+Importing `database.sql` gives you three test accounts, all with the password `password123`:
+
+| Role | Email |
+|------|-------|
+| Admin | admin@futsal.com |
+| Manager | manager@futsal.com |
+| Player | john@example.com |
+
+Change these passwords after your first login. Everything works without SMTP, Google, and eSewa credentials. Those only power the optional integrations.
 
 ## Project structure
 
 ```
 futsal/
-├── database.sql              # Schema + starter data (3 roles)
-├── index.php                 # Homepage, knows who is logged in
-├── config/                   # db/mail/Env helpers and .example files (gitignored)
-├── includes/
-│   ├── header.php            # Nav for each role, mobile drawer, fonts, CSS
-│   ├── footer.php            # Scripts and the bottom bar hook
-│   ├── functions.php         # Auth, ownership checks, payments, slots, reviews
-│   └── views/                # Shared partials (landing, player home, picker)
-├── assets/
-│   ├── css/style.css         # The whole look, icons, responsive, lightbox
-│   ├── css/leaflet/          # Map styling
-│   ├── js/core.js            # Scroll behavior, reveal, plus module loader
-│   ├── js/modules/           # auth.js, booking.js, manager.js
-│   ├── js/leaflet/           # Leaflet core library
-│   └── js/map-picker.js      # Map location picker with search
-├── ajax/place_search.php     # Proxy for Photon + Nominatim search
-├── auth/google_callback.php  # Server side Google OAuth
-├── pages/                    # Player facing pages (login, booking, receipts, profile)
-├── admin/                    # Admin only: users, grounds, bookings, fee, content
-└── manager/                  # Manager only: courts, bookings, promos
+├── index.php            Home page
+├── database.sql         Schema and seed data (start here)
+├── .env.example         Config template: database, SMTP, Google, eSewa
+├── config/              env loader, db.php, mail settings
+├── includes/            header, footer, functions, view templates
+│   ├── lib/             auth, notify, exports, holds, security, list tools
+│   └── views/           shared view partials
+├── assets/              css, javascript modules, leaflet
+├── ajax/                search suggest, place search proxy, favorites, RSVP, review votes
+├── auth/                Google OAuth callback
+├── pages/               player pages: book, courts, ground, receipts, settings, OTP flows
+├── admin/               13 pages: dashboard, users, grounds, bookings, settlements, walkin, announce, pages editor
+├── manager/             10 pages: dashboard, grounds, bookings, promos, walkin, subscription
+├── tools/               system check, queue worker, cron helpers, migrations
+├── deploy/              InfinityFree guide, FTP uploader, host specific SQL
+├── uploads/             images land here (gitignored, keep the folder)
+└── start-server.sh      MariaDB and PHP server for phone development
 ```
 
-## Signals, tips and tools
+## Tools worth knowing
 
-- Demo logins are left out of this README on purpose. Sign up from the sign-up page, or look in `database.sql` for the seeded accounts.
-- Photos live under `uploads/grounds/` and `uploads/avatars/`. Both are gitignored, so keep the `.gitkeep` files.
-- Promotions, notifications, OTP emails and Google sign in only matter when SMTP/Google are configured. Without them the site still works fine.
-- `tools/system_check.php` runs a full audit from the command line: it hits the pages over HTTP, logs in as a manager and a player, and checks CSS, PHP, the database and the cache-busting versions. Nothing should fail.
-- Image uploads are automatically converted to optimized `.webp` format on upload.
+- `tools/system_check.php` checks the PHP version, extensions, config, and tables. Pages link to it when something is missing.
+- `tools/queue_worker.php` sends queued emails. Run it from cron every few minutes, with `--limit=100` to cap a run.
+- `tools/auto_cancel_unpaid.php` frees slots when payment never arrived.
+- `tools/send_reminders.php` sends booking reminders.
+- `tools/migrate.php` and `tools/migrate_v2.php` upgrade older live databases.
+
+## Deploying
+
+`deploy/README-DEPLOY.md` walks through hosting on InfinityFree, a free host, including the `database_infinityfree.sql` variant and an FTP upload helper. Any host with PHP and MySQL works, as long as `uploads/` stays writable.
+
+## Docs
+
+- `PRODUCT.md`: the full feature and architecture document.
+- `DESIGN.md`: fonts, colors, spacing, and UI decisions.
+- `AUDIT_REPORT.md`: a full stack audit with every fix applied to it.

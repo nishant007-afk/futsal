@@ -253,9 +253,9 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- Seed data
 -- ------------------------------------------------------------
 INSERT INTO users (name, email, phone, password, role) VALUES
-  ('Admin User', 'admin@futsal.com', '9841000000', '$2y$10$OMmkJ9UnTpor8Psg8IeCdelLBzafZCAFJ9unOREXJNUJcfWlMYgFm', 'admin'),
-  ('John Doe', 'john@example.com', '9842000000', '$2y$10$OMmkJ9UnTpor8Psg8IeCdelLBzafZCAFJ9unOREXJNUJcfWlMYgFm', 'user'),
-  ('Ramesh Tamang', 'manager@futsal.com', '9843000000', '$2y$10$OMmkJ9UnTpor8Psg8IeCdelLBzafZCAFJ9unOREXJNUJcfWlMYgFm', 'manager');
+  ('Admin User', 'admin@futsal.com', '9841000000', '$2y$12$I3sMBhia.ezevwJGM3kM5eRIp9HZIs6QwpF7guzrWzEO7JkNefs8u', 'admin'),
+  ('John Doe', 'john@example.com', '9842000000', '$2y$12$I3sMBhia.ezevwJGM3kM5eRIp9HZIs6QwpF7guzrWzEO7JkNefs8u', 'user'),
+  ('Ramesh Tamang', 'manager@futsal.com', '9843000000', '$2y$12$I3sMBhia.ezevwJGM3kM5eRIp9HZIs6QwpF7guzrWzEO7JkNefs8u', 'manager');
 
 -- Note: Seeded demo accounts (change passwords after import).
 -- See README.md for default credentials. Never deploy this file to production web root.

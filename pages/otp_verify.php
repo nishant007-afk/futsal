@@ -154,17 +154,21 @@ require __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-right-to-bracket"></i> Verify</button>
     </form>
 
-    <form method="post" action="" id="resendForm" class="mt-16" novalidate>
-        <?php echo csrf_field(); ?>
-        <input type="hidden" name="resend" value="1">
-        <p class="muted text-sm mb-6" style="text-align:center;">Didn't get the code?</p>
-        <button type="submit" id="resendBtn" class="btn btn-ghost btn-block" <?php echo $cooldown > 0 ? 'data-cooldown="' . (int)$cooldown . '" disabled style="opacity:0.65;cursor:not-allowed;"' : ''; ?>>
-            <i class="fa-solid fa-rotate-right"></i>
-            <span id="resendBtnText"><?php echo $cooldown > 0 ? 'Resend available in ' . (int)$cooldown . 's' : ($resendCount > 0 ? 'Resend another code' : 'Resend code'); ?></span>
-        </button>
-        <p class="muted text-xs mt-6" style="text-align:center;">Check your spam folder. The code expires in 5 minutes.</p>
-    </form>
-    <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different email</a></p>
+    <div class="otp-resend">
+        <form method="post" action="" id="resendForm" novalidate>
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="resend" value="1">
+            <p class="otp-resend-row">
+                <span class="muted text-sm">Didn't get the code?</span>
+                <button type="submit" id="resendBtn" class="btn btn-ghost otp-resend-btn" <?php echo $cooldown > 0 ? 'data-cooldown="' . (int)$cooldown . '" disabled' : ''; ?>>
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span id="resendBtnText"><?php echo $cooldown > 0 ? 'Resend in ' . (int)$cooldown . 's' : 'Resend code'; ?></span>
+                </button>
+            </p>
+            <p class="otp-hint text-xs">Check your spam folder. The code expires in 5 minutes.</p>
+        </form>
+        <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different email</a></p>
+    </div>
 </div>
 </div>
 
@@ -204,7 +208,7 @@ require __DIR__ . '/../includes/header.php';
                 text.textContent = 'Resend code';
                 btn.removeAttribute('data-cooldown');
             } else {
-                text.textContent = 'Resend available in ' + cd + 's';
+                text.textContent = 'Resend in ' + cd + 's';
             }
         }, 1000);
     }

@@ -5,6 +5,8 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+
 # 1. MariaDB
 if ! mysqladmin status >/dev/null 2>&1; then
   mkdir -p /run/mysqld
@@ -28,7 +30,7 @@ fi
 if curl -s -o /dev/null -m 2 http://127.0.0.1:8080/index.php; then
   echo "[✓] Web server already running on :8080"
 else
-  cd /root/futsal
+  cd "$SCRIPT_DIR"
   php -S 0.0.0.0:8080 >/tmp/php_server.log 2>&1 &
   sleep 2
   if curl -s -o /dev/null -m 2 http://127.0.0.1:8080/index.php; then

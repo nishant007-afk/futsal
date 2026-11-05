@@ -554,7 +554,7 @@ button.user-chip:hover { background: rgba(255,255,255,.12); }
 
 .profile-menu-head .chip-name em { color: var(--ink-3); text-transform: none; letter-spacing: 0; }
 
-.profile-caret { font-size: 14px; color: var(--on-dark-2); margin-left: 2px; transition: transform .18s; }
+.profile-caret { font-size: 14px; color: var(--on-dark-2); margin-left: 2px; transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
 
 .profile-wrap.open .profile-caret { transform: rotate(180deg); }
 
@@ -10896,7 +10896,7 @@ html[data-theme="dark"] .courts-summary strong { color: #ffffff; }
     height: 14px;
     color: var(--ink-3, #94a3b8);
     flex-shrink: 0;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
     pointer-events: none;
 }
 
@@ -11040,7 +11040,7 @@ html[data-theme="dark"] .courts-summary strong { color: #ffffff; }
     color: var(--brand, #16a34a);
     opacity: 0;
     transform: scale(0.65);
-    transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
 }
 
@@ -15439,10 +15439,32 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
     }
 }
 
-/* 2. Similar courts heading matches "Reviews & Ratings" (left aligned). */
-.similar-courts .section-head,
+/* 2. Similar courts heading matches "Reviews & Ratings" (left aligned) and fits on one line. */
+.similar-courts .section-head {
+    text-align: left !important;
+}
 .similar-courts .section-title {
     text-align: left !important;
+    white-space: nowrap !important;
+    text-wrap: nowrap !important;
+    font-size: clamp(17px, 2.2vw, 24px) !important;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* Legal prose topics & headings: prevent premature line-wrapping/balancing on headings */
+.legal-prose h2,
+.legal-prose h3,
+.prose.legal-prose h2,
+.prose.legal-prose h3 {
+    text-wrap: normal !important;
+    word-break: normal !important;
+}
+.legal-prose p {
+    text-wrap: pretty;
 }
 
 /* 3. "Add custom date": a dashed add-control instead of a filled chip, so it

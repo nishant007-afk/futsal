@@ -2513,6 +2513,28 @@ document.addEventListener('DOMContentLoaded', function () {
                             icon.classList.toggle('fa-solid', saved === 1);
                             icon.classList.toggle('fa-regular', saved !== 1);
                         }
+                        const cardEl = btn.closest('.card, .ground-hero, .detail-box, .ground-title-row') || document;
+                        const courtTitleEl = cardEl.querySelector('.card-title, .ground-title, h1');
+                        const rawName = btn.getAttribute('data-ground-name') || (json && json.name) || (courtTitleEl ? courtTitleEl.textContent : '') || 'Court';
+                        const courtName = rawName.trim();
+
+                        if (saved === 1) {
+                            if (window.GoalSpace && window.GoalSpace.showToast) {
+                                window.GoalSpace.showToast({
+                                    type: 'success',
+                                    message: courtName + ' added to favorites',
+                                    duration: 3200
+                                });
+                            }
+                        } else {
+                            if (window.GoalSpace && window.GoalSpace.showToast) {
+                                window.GoalSpace.showToast({
+                                    type: 'info',
+                                    message: courtName + ' removed from favorites',
+                                    duration: 3000
+                                });
+                            }
+                        }
                     } else {
                         btn.setAttribute('data-saved', String(prevSaved));
                         btn.classList.toggle('saved', prevSaved === 1);

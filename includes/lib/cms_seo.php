@@ -71,112 +71,111 @@ function legal_pages_defaults(): array
             'title'   => 'Privacy Policy',
             'summary' => 'How we collect, protect, and handle your data with complete transparency.',
             'body'    => '
-            <p class="updated-note">Last updated: September 2026</p>
+            <p class="updated-note">Last updated: November 2026</p>
 
-            <p>At GoalSpace, your trust is fundamental to our service. This Privacy Policy explains what personal information we collect, why we collect it, how it is secured, and your control over your data.</p>
+            <p>At GoalSpace, we believe keeping your personal details safe is just as important as keeping your court reserved. This Privacy Policy outlines what information we collect, how we use it to give you a seamless booking experience, and how you stay in complete control of your data.</p>
 
             <h2>1. What We Collect</h2>
             <ul>
-                <li><strong>Account Information:</strong> When you register, we collect your full name, email address, contact phone number, and account password (stored securely as a one-way cryptographic hash).</li>
-                <li><strong>Court Reservation Data:</strong> We store details of your futsal bookings, including chosen court, date, time slot, payment status (e.g. Paid, Advance, or Venue Pay), and cancellation history.</li>
-                <li><strong>Technical and Device Logs:</strong> Basic server logs such as browser type, operating system, and IP address are maintained temporarily for security monitoring, DDoS prevention, and crash diagnostics.</li>
+                <li><strong>Account Details:</strong> When you sign up, we ask for your name, email address, and phone number. Your account password is protected with strong encryption from day one so that no one, including our staff, can ever read your actual password.</li>
+                <li><strong>Booking Information:</strong> When you reserve a court, we save the match details, such as the chosen ground, date, time slot, payment status (Advance, Paid, or Venue Pay), and your booking reference code.</li>
+                <li><strong>Device and Usage Information:</strong> We collect basic technical information like your browser type and device display size to make sure pages load fast and fit your screen properly, as well as to keep your account safe from spam and misuse.</li>
             </ul>
 
             <h2>2. How We Use Your Information</h2>
             <ul>
-                <li>To create and authenticate your account across web and mobile devices.</li>
-                <li>To instantly confirm, schedule, and maintain court reservations.</li>
-                <li>To send crucial transactional notifications, such as login OTP codes, booking receipts, and schedule changes.</li>
-                <li>To provide venue managers with necessary player contact details so they can welcome your team at the court.</li>
-                <li>To maintain system integrity, detect fraudulent actions, and prevent unauthorized account access.</li>
+                <li>To create your account and keep you securely logged in across your phone, tablet, and computer.</li>
+                <li>To lock in your court bookings instantly and ensure no other team can book the same slot.</li>
+                <li>To send you important match alerts, such as booking confirmation receipts, login verification codes, and schedule updates.</li>
+                <li>To share your player name and contact number with the venue manager so they know who to welcome on the pitch.</li>
+                <li>To improve court discovery and ensure a fair, reliable platform for everyone.</li>
             </ul>
 
-            <h2>3. Information Sharing and Disclosure</h2>
-            <p>GoalSpace does not sell, rent, or trade your personal information to third-party advertisers or data brokers. We disclose your data only in the following limited circumstances:</p>
+            <h2>3. When Information Is Shared</h2>
+            <p>We never sell, rent, or trade your personal information to advertisers or marketing companies. We only share details in these specific situations:</p>
             <ul>
-                <li><strong>Court Managers:</strong> When you make a booking, the manager of that specific futsal venue receives your name and contact phone number to coordinate entry, pitch access, and ball allocation.</li>
-                <li><strong>Infrastructure Service Providers:</strong> Trusted technical partners who assist with email delivery (such as Brevo/SMTP) and secure database hosting, governed by strict confidentiality terms.</li>
-                <li><strong>Legal Requirements:</strong> If compelled by applicable law, court order, or governmental regulation in Nepal.</li>
+                <li><strong>With Court Managers:</strong> When you book a court, that specific venue manager receives your name and contact phone number so they can prepare the turf, set aside equipment, and coordinate match kickoff.</li>
+                <li><strong>With Essential Service Providers:</strong> We work with trusted partners to deliver automated booking emails, verification codes, and secure hosting. These partners can only use your data to provide these direct services to us.</li>
+                <li><strong>For Legal Reasons:</strong> Only if required by applicable law, court order, or official regulation in Nepal.</li>
             </ul>
 
-            <h2>4. Data Security Standards</h2>
-            <p>We implement comprehensive security measures to safeguard your personal data:</p>
+            <h2>4. Keeping Your Data Safe</h2>
+            <p>We take safeguarding your information seriously:</p>
             <ul>
-                <li>Passwords are hashed with industry-standard bcrypt algorithms with salted rounds. Plaintext passwords are never accessible to any staff member.</li>
-                <li>All network communications are transmitted over secure HTTPS with TLS encryption.</li>
-                <li>Role-based access restrictions guarantee that players, venue managers, and platform administrators can only access authorized system records.</li>
+                <li>Your passwords are encrypted automatically and cannot be decrypted by anyone.</li>
+                <li>All communication between your browser and our servers is protected with modern web encryption.</li>
+                <li>Player records and venue administration are separated with role-based permissions, meaning managers can only view bookings made at their own court.</li>
             </ul>
 
-            <h2>5. Your Privacy Rights</h2>
-            <p>You have full autonomy over your personal information on GoalSpace:</p>
+            <h2>5. Your Choices and Privacy Rights</h2>
             <aside class="legal-callout legal-callout--brand">
-                <p><strong>Your data is yours.</strong> Request a copy of your booking history, or delete your account entirely, at any time, from your profile settings or by emailing <a href="mailto:hello@goalspace.com">hello@goalspace.com</a>. Deletion is permanent.</p>
+                <p><strong>You are always in control of your data.</strong> You can update your profile information, request a copy of your booking history, or permanently delete your account at any time from your settings or by writing to <a href="mailto:hello@goalspace.com">hello@goalspace.com</a>.</p>
             </aside>
             <ul>
-                <li><strong>Access and Correction:</strong> You can view and edit your profile name, contact phone, and avatar at any time in your account settings.</li>
-                <li><strong>Data Portability and Deletion:</strong> You can request a copy of your booking history or permanently delete your account through your profile settings or by emailing <a href="mailto:hello@goalspace.com">hello@goalspace.com</a>.</li>
+                <li><strong>Update Your Details:</strong> You can edit your name, contact phone number, and profile picture at any time in your Account Settings.</li>
+                <li><strong>Download or Delete:</strong> You can download your match history or permanently delete your account and personal details directly from your security settings.</li>
             </ul>
 
-            <h2>6. Cookies and Session Storage</h2>
-            <p>We use essential session cookies and local storage to keep you authenticated, remember your theme preference (dark or light mode), and retain active navigation state. We do not use third-party tracking cookies.</p>
+            <h2>6. Cookies and Preferences</h2>
+            <p>GoalSpace uses simple session cookies and local browser storage strictly for necessary features, such as keeping you logged in and remembering your dark mode preference. We do not use third-party tracking or advertising cookies.</p>
 
-            <h2>7. Contact Our Privacy Team</h2>
-            <p>If you have questions or concerns regarding our privacy practices, please contact us at <a href="mailto:privacy@goalspace.com">privacy@goalspace.com</a>.</p>
+            <h2>7. Questions and Contact</h2>
+            <p>If you have any questions or feedback about our privacy practices, please contact us anytime at <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or visit our <a href="' . base_url('pages/page.php?slug=contact') . '">Contact page</a>.</p>
         ',
         ],
         'terms'  => [
             'title'   => 'Terms of Service',
             'summary' => 'Clear terms governing the use of GoalSpace for players, managers, and visitors.',
             'body'    => '
-            <p class="updated-note">Last updated: September 2026</p>
+            <p class="updated-note">Last updated: November 2026</p>
 
-            <p>Welcome to GoalSpace. By accessing our platform, creating an account, or making a court booking, you agree to these Terms of Service. Please review them carefully.</p>
+            <p>Welcome to GoalSpace. By using our website, signing up for an account, or reserving a futsal court, you agree to these Terms of Service. We have written them in plain, easy-to-understand language so everyone knows their rights and responsibilities.</p>
 
-            <h2>1. User Accounts and Eligibility</h2>
+            <h2>1. Accounts and Fair Play</h2>
             <ul>
-                <li>You must be at least 16 years of age or have parent/guardian consent to create an account.</li>
-                <li>You agree to provide accurate, up-to-date registration information and keep your credentials confidential.</li>
-                <li>You are responsible for all activities and bookings made under your account credentials.</li>
-                <li>GoalSpace reserves the right to suspend or terminate accounts that provide falsified details or misuse the reservation system.</li>
+                <li>You must be at least 16 years old (or have consent from a parent or guardian) to create an account on GoalSpace.</li>
+                <li>Please use your real name, active email, and working phone number so venue managers and our support team can reach you about your matches.</li>
+                <li>You are responsible for keeping your login credentials secure and for all bookings completed under your account.</li>
+                <li>We reserve the right to pause or close accounts that submit fake bookings, engage in abusive behavior, or disrupt other players.</li>
             </ul>
 
-            <h2>2. Court Reservations and Instant Confirmation</h2>
+            <h2>2. Court Bookings and Kickoff Times</h2>
             <ul>
-                <li><strong>Instant Booking:</strong> When you select a time slot and complete checkout, your reservation is confirmed immediately. The court calendar updates in real time to prevent duplicate bookings.</li>
-                <li><strong>Punctuality:</strong> Players are expected to arrive at the venue at least 10 minutes prior to their reserved kickoff time. Game time ends precisely when the booked slot concludes.</li>
-                <li><strong>Venue Rules:</strong> Players agree to abide by the specific ground rules of the futsal facility, including proper turf footwear, equipment care, and courteous sportsmanship.</li>
+                <li><strong>Instant Confirmation:</strong> The moment you complete checkout, your time slot is locked in real time. No verbal confirmations or back-and-forth phone calls needed.</li>
+                <li><strong>Arriving on Time:</strong> Please arrive at the venue at least 10 minutes before kickoff so you have time to lace up and warm up. Game time starts and ends promptly at your scheduled hour.</li>
+                <li><strong>Footwear and Pitch Rules:</strong> Every futsal venue has specific turf guidelines (such as flat-soled futsal shoes or turf trainers, and no metal cleats). Players agree to respect venue rules, facilities, and staff.</li>
             </ul>
 
-            <h2>3. Pricing, Payments, and Advance Deposits</h2>
+            <h2>3. Pricing and Payments</h2>
             <ul>
-                <li><strong>Clear Rates:</strong> Court prices are established directly by venue managers and clearly displayed per 60-minute or 90-minute time slot.</li>
-                <li><strong>Payment Methods:</strong> Depending on the court\'s configuration, players may pay the full amount online, pay a 20% advance online with the balance due upon arrival, or pay the entire fee at the venue.</li>
-                <li><strong>Direct QR Transfers:</strong> Digital QR payments (e.g. Khalti, eSewa, IME Pay) are transferred directly to the venue manager\'s verified merchant account.</li>
+                <li><strong>Transparent Rates:</strong> Court hourly rates are set directly by venue managers and clearly shown before you confirm your game. There are no surprise checkout fees.</li>
+                <li><strong>Payment Options:</strong> Depending on what the venue manager offers, you can pay a 20% advance online with the rest due at the ground, pay the full fee upfront via the court\'s merchant QR code, or pay the full amount when you arrive.</li>
+                <li><strong>Direct QR Transfers:</strong> Digital payments via Khalti, eSewa, or mobile banking QR go directly to the verified merchant account of the venue.</li>
             </ul>
 
-            <h2>4. Cancellation and Refund Policy</h2>
+            <h2>4. Cancellations and Refunds</h2>
             <aside class="legal-callout legal-callout--warn">
-                <p><strong>The 24-hour threshold.</strong> Cancel at least 24 hours before kickoff for a full refund or platform credit. Inside 24 hours the advance deposit is kept.</p>
+                <p><strong>The 24-hour notice window:</strong> Cancel at least 24 hours before kickoff for a 100% full refund or booking credit. Cancellations made within 24 hours of kickoff forfeit the advance deposit to protect the venue from empty turf.</p>
             </aside>
             <ul>
-                <li><strong>Standard Notice (24+ hours before kickoff):</strong> Cancellations submitted at least 24 hours prior to game start qualify for a 100% refund or platform credit.</li>
-                <li><strong>Late Cancellation (within 24 hours):</strong> For cancellations made less than 24 hours before kickoff, the advance deposit is retained as credit for future bookings or paid to the court to cover idle turf loss.</li>
-                <li><strong>No-Shows:</strong> Failing to attend a reserved slot without cancellation forfeits the advance deposit. Continued no-shows may lead to booking restrictions on your account.</li>
+                <li><strong>24+ Hours Before Match:</strong> Cancellations made at least 24 hours prior to kickoff receive a complete 100% refund or platform credit.</li>
+                <li><strong>Within 24 Hours of Match:</strong> For cancellations inside 24 hours, the advance deposit is retained by the venue to cover lost booking opportunities.</li>
+                <li><strong>No-Shows:</strong> Failing to show up for a confirmed match forfeits your deposit. Repeated unexcused no-shows may lead to booking restrictions.</li>
             </ul>
 
-            <h2 id="for-managers">5. Manager and Court Owner Responsibilities</h2>
-            <p>Futsal court operators who register as Managers on GoalSpace agree to uphold the following standards:</p>
+            <h2 id="for-managers">5. Court Manager Standards</h2>
+            <p>Court operators who list their futsal facilities on GoalSpace agree to maintain the following standards:</p>
             <ul>
-                <li><strong>Listing Accuracy:</strong> Court dimensions, amenities, grass type, rates, and working hours must remain truthful and up to date.</li>
-                <li><strong>Guaranteed Availability:</strong> A slot confirmed on GoalSpace must be honored. Double-selling slots across phone or third-party platforms is strictly prohibited.</li>
-                <li><strong>Player Privacy:</strong> Customer contact details may be used solely for reservation coordination and never for unsolicited commercial messaging.</li>
+                <li><strong>Accurate Details:</strong> Ground descriptions, grass type, amenities, photos, and hourly rates must remain accurate and up to date.</li>
+                <li><strong>Guaranteed Turf Access:</strong> Every confirmed reservation made on GoalSpace must be honored. Double-booking a slot through external phone calls or walk-ins is strictly prohibited.</li>
+                <li><strong>Respecting Player Privacy:</strong> Customer contact details may only be used to coordinate bookings and never for unsolicited commercial promotions.</li>
             </ul>
 
-            <h2>6. Platform Availability and Liability</h2>
-            <p>GoalSpace provides the digital booking infrastructure connecting players and courts. Physical venue conditions, weather disruptions, pitch maintenance, and player conduct remain the direct responsibility of the respective venue managers and participants. To the maximum extent permitted by law, GoalSpace is not liable for injuries or property loss occurring at partner futsal facilities.</p>
+            <h2>6. Venue Safety and Platform Role</h2>
+            <p>GoalSpace provides the online platform connecting players with futsal courts. Physical ground conditions, changing rooms, parking security, weather disruptions, and player conduct are managed directly by each venue. Players participate at their own discretion and are encouraged to play safely with respect for teammates and opponents.</p>
 
-            <h2>7. Amendments to Terms</h2>
-            <p>We may update these terms periodically to reflect new platform capabilities or legal guidelines. Continued use of GoalSpace following published updates constitutes acceptance of the modified terms.</p>
+            <h2>7. Updates to These Terms</h2>
+            <p>We may refresh these terms from time to time as we introduce new features or improve the platform. When updates occur, we will post the revised date at the top of this page. Continuing to use GoalSpace means you accept the updated terms.</p>
         ',
         ],
         'contact' => [

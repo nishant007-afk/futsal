@@ -31,15 +31,16 @@ if (!isset($_POST['id']) || $id <= 0) {
 // Ground must exist and be active; only players can save courts.
 if (!is_player()) {
     http_response_code(403);
-    echo json_encode(['error' => 'players only']);
+    echo json_encode(['error' => 'Player account required to save favorites']);
     exit;
 }
-$gStmt = $conn->prepare('SELECT id FROM grounds WHERE id = ? AND is_active = 1');
+$gStmt = $conn->prepare('SELECT id, name FROM grounds WHERE id = ? AND is_active = 1');
 $gStmt->bind_param('i', $id);
 $gStmt->execute();
-if (!$gStmt->get_result()->fetch_assoc()) {
+$gRow = $gStmt->get_result()->fetch_assoc();
+if (!$gRow) {
     http_response_code(404);
-    echo json_encode(['error' => 'ground not found']);
+    echo json_encode(['error' => 'Court not found']);
     exit;
 }
 $gStmt->close();
@@ -48,8 +49,13 @@ $saved = favorite_exists($id);
 $ok = toggle_favorite($id);
 if (!$ok) {
     http_response_code(500);
-    echo json_encode(['error' => 'could not update']);
+    echo json_encode(['error' => 'Could not update favorites']);
     exit;
 }
 
-echo json_encode(['ok' => true, 'id' => $id, 'saved' => $saved ? 0 : 1]);
+echo json_encode([
+    'ok' => true,
+    'id' => $id,
+    'name' => (string)($gRow['name'] ?? 'Court'),
+    'saved' => $saved ? 0 : 1
+]);

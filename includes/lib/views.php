@@ -110,6 +110,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
                 <button type="button"
                         class="fav-toggle card-fav"
                         data-ground-id="<?php echo (int)$ground['id']; ?>"
+                        data-ground-name="<?php echo e($ground['name']); ?>"
                         data-url="<?php echo base_url('ajax/favorite.php'); ?>"
                         aria-label="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
                         title="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"

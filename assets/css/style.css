@@ -15463,7 +15463,8 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
     text-wrap: normal !important;
     word-break: normal !important;
 }
-.legal-prose p {
+.legal-prose p,
+.legal-prose li {
     text-wrap: pretty;
 }
 

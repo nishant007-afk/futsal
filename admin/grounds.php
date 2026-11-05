@@ -413,13 +413,13 @@ require __DIR__ . '/../includes/header.php';
                 echo 'Courts';
             }
         ?></h1>
-        <div class="actions">
+        <div class="actions actions-compact">
             <?php if ($showWizard): ?>
                 <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to list</a>
             <?php else: ?>
                 <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
-                <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-                <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+                <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+                <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             <?php endif; ?>
         </div>
     </div>

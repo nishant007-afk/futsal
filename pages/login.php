@@ -164,6 +164,12 @@ require __DIR__ . '/../includes/header.php';
 $active_auth_tab = 'login';
 $loginErrors = $errors;
 $loginEmail = $email;
+$regErrors = [];
+$regName = '';
+$regPhone = '';
+$regEmail = '';
+$regRole = 'user';
+$regAccept = false;
 require __DIR__ . '/../includes/views/auth_split.php';
 
 require __DIR__ . '/../includes/footer.php';

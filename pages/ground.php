@@ -242,9 +242,9 @@ require __DIR__ . '/../includes/header.php';
                         <span class="chip-mon"><?php echo e(date('M', strtotime($selected_date))); ?></span>
                     </a>
                 <?php endif; ?>
-                <button type="button" class="date-chip date-chip-cal" id="calToggle" aria-expanded="false" aria-controls="bpDateField" title="Pick another date">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    <span>Pick Date</span>
+                <button type="button" class="date-chip date-chip-cal" id="calToggle" aria-expanded="false" aria-controls="bpDateField" title="Add a custom date">
+                    <i class="fa-solid fa-calendar-plus"></i>
+                    <span>Add custom date</span>
                 </button>
             </div>
         </div>
@@ -475,15 +475,19 @@ require __DIR__ . '/../includes/header.php';
                 <?php echo star_html($rating['avg']); ?>
                 <span class="rating-meta"><?php echo $rating['count']; ?> review<?php echo $rating['count'] === 1 ? '' : 's'; ?></span>
             <?php else: ?>
-                <span class="rating-meta">No reviews yet – be the first to play here.</span>
+                <span class="rating-meta">No reviews yet</span>
             <?php endif; ?>
         </div>
         <?php
-        $courtLocation = !empty($ground['address']) ? $ground['address'] : $ground['location'];
+        // Display the locality + city ("New Road, Kathmandu"). "Nepal" is
+        // implied, and the postal code adds nothing to a court address line.
+        // The map link still uses the full address when we have no coordinates.
+        $courtLocation = !empty($ground['location']) ? $ground['location'] : $ground['address'];
+        $mapAddress = !empty($ground['address']) ? $ground['address'] : $courtLocation;
         $hasCoords = $ground['latitude'] !== null && $ground['longitude'] !== null;
         $mapQuery = $hasCoords
             ? (float)$ground['latitude'] . ',' . (float)$ground['longitude']
-            : $courtLocation;
+            : $mapAddress;
         ?>
         <div class="info-row info-row-location">
             <div class="info-loc-text">
@@ -534,7 +538,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <?php if (is_logged_in() && is_player()): ?>
+        <?php if (is_logged_in() && is_player() && $rating['count'] > 0): ?>
             <button type="button" class="btn btn-outline btn-sm rh-write-btn" id="toggleReviewFormBtn" onclick="toggleReviewForm()">
                 <i class="fa-solid fa-pen-to-square"></i> <?php echo $my_review ? 'Edit Review' : 'Write a Review'; ?>
             </button>
@@ -619,14 +623,14 @@ require __DIR__ . '/../includes/header.php';
         <div class="reviews-empty-state">
             <i class="fa-regular fa-star"></i>
             <p class="res-title">No reviews yet</p>
-            <p class="res-sub">Be the first to review <?php echo e($ground['name']); ?> &middot; book your match, then share how the pitch, lights and atmosphere felt.</p>
             <?php if (is_logged_in() && is_player()): ?>
                 <button type="button" class="btn btn-outline btn-sm" onclick="toggleReviewForm()">
-                    <i class="fa-solid fa-pen-to-square"></i> Be the first to review
+                    Write a review
                 </button>
             <?php elseif (!is_logged_in()): ?>
                 <a href="<?php echo base_url('pages/login.php'); ?>" class="btn btn-outline btn-sm">
-                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign in to review
+                    <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
+                    <span>Sign in to review</span>
                 </a>
             <?php endif; ?>
         </div>
@@ -659,21 +663,5 @@ function toggleReviewForm() {
         </div>
     </section>
 <?php endif; ?>
-
-<div class="bp-sticky-bar" id="bpStickyBar">
-    <div class="bsb-info">
-        <span class="bsb-price">
-            <?php if ($showDiscount): ?><s class="bsb-price-orig">Rs <?php echo number_format((float)$ground['price_per_hour'], 0); ?></s><?php endif; ?>
-            Rs <?php echo number_format($price, 0); ?><small>/hr</small><?php if ($showOff > 0): ?><span class="price-off">-<?php echo $showOff; ?>%</span><?php endif; ?>
-        </span>
-        <span class="bsb-slot" id="bsbSlot">Select a time</span>
-    </div>
-    <?php if (!is_logged_in()): ?>
-        <a href="<?php echo base_url('pages/login.php'); ?>" class="btn btn-primary bsb-cta">Log in to book</a>
-    <?php else: ?>
-        <button type="button" class="btn btn-primary bsb-cta" id="bsbBook">Select Time</button>
-    <?php endif; ?>
-</div>
-<div class="bp-bar-spacer"></div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

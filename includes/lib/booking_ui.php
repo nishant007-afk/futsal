@@ -22,6 +22,48 @@ function booking_price_html(array $b): void
 }
 
 /**
+ * Canonical status for a booking, shared by every list (player home, My
+ * Bookings, manager/admin tables, mini cards) so the same booking never reads
+ * differently in two places. Payment state is folded in, so a confirmed court
+ * with money still owed reads "Payment pending"/"Partially paid", not "Confirmed".
+ *
+ * Returns ['text' => string, 'icon' => string, 'tone' => ok|warn|danger, 'key' => canonical].
+ * key: cancelled | pending | paid | confirmed | partial | unpaid
+ */
+function booking_status_info(array $b): array
+{
+    $status = (string)($b['status'] ?? '');
+    $pay    = (string)($b['payment_status'] ?? '');
+    $netDue = max(0, (float)($b['total_price'] ?? 0) - (float)($b['discount'] ?? 0));
+    $paid   = (float)($b['amount_paid'] ?? 0);
+
+    if ($status === 'cancelled') {
+        return ['text' => 'Cancelled',       'icon' => 'fa-circle-xmark',        'tone' => 'danger', 'key' => 'cancelled'];
+    }
+    if ($status === 'pending') {
+        return ['text' => 'Pending',         'icon' => 'fa-clock',               'tone' => 'warn',   'key' => 'pending'];
+    }
+    if ($pay === 'paid') {
+        return ['text' => 'Paid',            'icon' => 'fa-circle-check',        'tone' => 'ok',     'key' => 'paid'];
+    }
+    if ($netDue <= 0.0001 && $paid <= 0.0001) {
+        return ['text' => 'Confirmed',       'icon' => 'fa-circle-check',        'tone' => 'ok',     'key' => 'confirmed'];
+    }
+    if ($pay === 'partial') {
+        return ['text' => 'Partial',         'icon' => 'fa-circle-half-stroke',  'tone' => 'warn',   'key' => 'partial'];
+    }
+    return     ['text' => 'Unpaid',          'icon' => 'fa-clock',               'tone' => 'warn',   'key' => 'unpaid'];
+}
+
+/** Map a canonical status key to the table `.status-*` class. */
+function booking_status_class(string $key): string
+{
+    if ($key === 'cancelled') { return 'status-cancelled'; }
+    if ($key === 'paid' || $key === 'confirmed') { return 'status-confirmed'; }
+    return 'status-pending';
+}
+
+/**
  * Minimal booking card for admin/manager lists, matching the player's card.
  * $show: '' (none), 'user' (player name), 'manager' (manager name).
  */
@@ -30,30 +72,10 @@ function booking_card_mini(array $b, string $show = '', string $search = '', ?st
     $dateLabel = date('M j, Y', strtotime($b['booking_date']));
     $dayLabel = date('D', strtotime($b['booking_date']));
     $searchAttr = $search !== '' ? ' data-search="' . e(strtolower($search)) . '"' : '';
-    // Whitelist status rendering (defense if $b is tampered).
-    $allowedClasses = ['sm-cancelled' => true, 'sm-unpaid' => true, 'sm-paid' => true, 'sm-partial' => true];
-    $allowedIcons = ['fa-circle-xmark' => true, 'fa-clock' => true, 'fa-circle-check' => true, 'fa-circle-half-stroke' => true];
-    if ($b['status'] === 'cancelled') {
-        $statusText = 'Cancelled';
-        $statusIcon = 'fa-circle-xmark';
-        $statusClass = 'sm-cancelled';
-    } elseif ($b['payment_status'] === 'paid') {
-        $statusText = 'Confirmed · Paid';
-        $statusIcon = 'fa-circle-check';
-        $statusClass = 'sm-paid';
-    } elseif ($b['payment_status'] === 'partial') {
-        $statusText = 'Awaiting payment';
-        $statusIcon = 'fa-circle-half-stroke';
-        $statusClass = 'sm-partial';
-    } else {
-        $statusText = 'Payment pending';
-        $statusIcon = 'fa-clock';
-        $statusClass = 'sm-unpaid';
-    }
-    // Enforce whitelist before output.
-    if (!isset($allowedClasses[$statusClass])) { $statusClass = 'sm-unpaid'; }
-    if (!isset($allowedIcons[$statusIcon])) { $statusIcon = 'fa-clock'; }
-    $statusText = in_array($statusText, ['Cancelled', 'Confirmed · Paid', 'Awaiting payment', 'Payment pending', 'Pending'], true) ? $statusText : 'Pending';
+    $st = booking_status_info($b);
+    $statusText = $st['text'];
+    $statusIcon = $st['icon'];
+    $statusClass = ['ok' => 'sm-paid', 'warn' => ($st['key'] === 'partial' ? 'sm-partial' : 'sm-unpaid'), 'danger' => 'sm-cancelled'][$st['tone']] ?? 'sm-unpaid';
     ?>
     <div class="mbooking mbooking--card"<?php echo $searchAttr; ?>>
         <div class="mbooking-date mb-date" aria-label="<?php echo e($dateLabel); ?>">

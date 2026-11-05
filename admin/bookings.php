@@ -240,10 +240,10 @@ require __DIR__ . '/../includes/header.php';
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">All Bookings</h1>
-        <div class="actions">
+        <div class="actions actions-compact">
             <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New Booking</a>
-            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>

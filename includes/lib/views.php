@@ -145,11 +145,6 @@ function ground_card_html(array $ground, array|string|null $availability = null,
             if ((int)$features['sides'] !== 5) {
                 $subs[] = '<span class="cs-format">' . (int)$features['sides'] . 'A-Side</span>';
             }
-            if ($availability !== null) {
-                $subs[] = $full
-                    ? '<span class="cs-slots cs-full"><i class="fa-solid fa-circle-xmark"></i> Fully booked</span>'
-                    : '<span class="cs-slots cs-free"><i class="fa-solid fa-circle-check"></i> ' . (int)$availability['free'] . ' slot' . ((int)$availability['free'] === 1 ? '' : 's') . ' left</span>';
-            }
             echo '<p class="card-sub">' . implode('<span class="cs-dot" aria-hidden="true">•</span>', $subs) . '</p>';
             ?>
             <div class="card-meta">

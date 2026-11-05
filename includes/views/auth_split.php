@@ -1,19 +1,38 @@
 <?php
 // Unified Split Screen Auth View (Desktop alternating split-card, mobile overlapping sheet)
 $active_mode = $active_auth_tab ?? 'login';
-$suspended = $suspended ?? false;
-$suspendedEmail = $suspendedEmail ?? '';
-$showTimeout = $showTimeout ?? false;
-$loginErrors = $loginErrors ?? ($errors ?? []);
-$loginEmail = $loginEmail ?? ($email ?? '');
-$lock = $lock ?? null;
 
-$regErrors = $regErrors ?? ($errors ?? []);
-$regName = $name ?? '';
-$regPhone = $phone ?? '';
-$regEmail = $email ?? '';
-$regRole = $role ?? 'user';
-$regAccept = $accept ?? false;
+if ($active_mode === 'login') {
+    $loginErrors = $loginErrors ?? ($errors ?? []);
+    $loginEmail = $loginEmail ?? ($email ?? '');
+    $suspended = $suspended ?? false;
+    $suspendedEmail = $suspendedEmail ?? '';
+    $showTimeout = $showTimeout ?? false;
+    $lock = $lock ?? null;
+
+    // Strict isolation: registration side must remain pristine
+    $regErrors = [];
+    $regName = '';
+    $regPhone = '';
+    $regEmail = '';
+    $regRole = 'user';
+    $regAccept = false;
+} else {
+    $regErrors = $regErrors ?? ($errors ?? []);
+    $regName = $regName ?? ($name ?? '');
+    $regPhone = $regPhone ?? ($phone ?? '');
+    $regEmail = $regEmail ?? ($email ?? '');
+    $regRole = $regRole ?? ($role ?? 'user');
+    $regAccept = $regAccept ?? ($accept ?? false);
+
+    // Strict isolation: login side must remain pristine
+    $loginErrors = [];
+    $loginEmail = '';
+    $lock = null;
+    $suspended = false;
+    $suspendedEmail = '';
+    $showTimeout = false;
+}
 ?>
 
 <div class="auth-page-shell">
@@ -277,6 +296,25 @@ document.addEventListener('DOMContentLoaded', function() {
     var card = document.getElementById('authSplitCard');
     if (!card) return;
 
+    function clearPanelFeedback(panel) {
+        if (!panel) return;
+        panel.querySelectorAll('.form-group.has-error').forEach(function(g) {
+            g.classList.remove('has-error');
+        });
+        panel.querySelectorAll('.field-error').forEach(function(e) {
+            if (e.parentNode) e.parentNode.removeChild(e);
+        });
+        panel.querySelectorAll('.field-status').forEach(function(s) {
+            s.className = 'field-status';
+            s.innerHTML = '';
+        });
+        panel.querySelectorAll('.notice.notice-error, .lock-card').forEach(function(n) {
+            n.style.display = 'none';
+        });
+        var pwReqs = panel.querySelector('#pwRequirements');
+        if (pwReqs) pwReqs.classList.remove('open');
+    }
+
     function setAuthMode(mode, pushUrl) {
         var loginPanel = document.getElementById('panelLogin');
         var regPanel = document.getElementById('panelRegister');
@@ -285,7 +323,10 @@ document.addEventListener('DOMContentLoaded', function() {
             card.classList.remove('is-login');
             card.classList.add('is-register');
             if (loginPanel) loginPanel.classList.remove('active-panel');
-            if (regPanel) regPanel.classList.add('active-panel');
+            if (regPanel) {
+                clearPanelFeedback(regPanel);
+                regPanel.classList.add('active-panel');
+            }
             document.title = 'Sign Up | GoalSpace';
             if (pushUrl) {
                 history.pushState({ mode: 'register' }, '', 'register.php');
@@ -294,7 +335,10 @@ document.addEventListener('DOMContentLoaded', function() {
             card.classList.remove('is-register');
             card.classList.add('is-login');
             if (regPanel) regPanel.classList.remove('active-panel');
-            if (loginPanel) loginPanel.classList.add('active-panel');
+            if (loginPanel) {
+                clearPanelFeedback(loginPanel);
+                loginPanel.classList.add('active-panel');
+            }
             document.title = 'Login | GoalSpace';
             if (pushUrl) {
                 history.pushState({ mode: 'login' }, '', 'login.php');

@@ -793,8 +793,8 @@ require __DIR__ . '/../includes/header.php';
             'Walk-in bookings and maintenance holds you create appear here for today and the days ahead.'
         ); ?>
     <?php else: ?>
-        <div class="table-wrap">
-            <table class="table">
+        <div class="table-wrap bookings-table-wrap walkin-table-wrap reveal">
+            <table class="table data-table">
                 <thead>
                     <tr>
                         <th>Ref</th>
@@ -809,10 +809,15 @@ require __DIR__ . '/../includes/header.php';
                 <tbody>
                     <?php foreach ($recentWalkins as $rw): ?>
                         <tr>
-                            <td><span class="badge badge-neutral" style="font-family:monospace;"><?php echo e($rw['booking_ref']); ?></span></td>
-                            <td><strong><?php echo e($rw['ground_name']); ?></strong></td>
-                            <td><?php echo date('M j', strtotime($rw['booking_date'])); ?> &middot; <?php echo substr($rw['start_time'], 0, 5); ?> - <?php echo substr($rw['end_time'], 0, 5); ?></td>
-                            <td>
+                            <td data-label="Ref"><span class="badge badge-neutral" style="font-family:monospace;"><?php echo e($rw['booking_ref']); ?></span></td>
+                            <td data-label="Court">
+                                <div class="mbt-court">
+                                    <strong><?php echo e($rw['ground_name']); ?></strong>
+                                    <span class="muted"><i class="fa-solid fa-receipt"></i> <?php echo e($rw['booking_ref']); ?></span>
+                                </div>
+                            </td>
+                            <td data-label="Date &amp; Time"><?php echo date('M j', strtotime($rw['booking_date'])); ?> &middot; <?php echo substr($rw['start_time'], 0, 5); ?> - <?php echo substr($rw['end_time'], 0, 5); ?></td>
+                            <td data-label="Player">
                                 <?php if (str_starts_with($rw['booking_ref'], 'MAINT-')): ?>
                                     <span class="badge badge-warning"><i class="fa-solid fa-wrench"></i> Maintenance Hold</span>
                                 <?php else: ?>
@@ -820,18 +825,20 @@ require __DIR__ . '/../includes/header.php';
                                     <?php if (!empty($rw['user_phone'])): ?><span class="muted" style="display:block; font-size:0.75rem;"><?php echo e($rw['user_phone']); ?></span><?php endif; ?>
                                 <?php endif; ?>
                             </td>
-                            <td>Rs <?php echo number_format((float)$rw['total_price'], 0); ?></td>
-                            <td>
+                            <td class="num strong" data-label="Total">Rs <?php echo number_format((float)$rw['total_price'], 0); ?></td>
+                            <td data-label="Status">
                                 <?php if ($rw['payment_status'] === 'paid'): ?>
-                                    <span class="badge badge-success">Paid</span>
+                                    <span class="status-badge status-confirmed"><i class="fa-solid fa-circle-check"></i> Paid</span>
                                 <?php elseif ($rw['payment_status'] === 'partial'): ?>
-                                    <span class="badge badge-warning">Partial (Rs <?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
+                                    <span class="status-badge status-pending"><i class="fa-solid fa-circle-half-stroke"></i> Partial (Rs <?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
                                 <?php else: ?>
-                                    <span class="badge badge-danger">Unpaid</span>
+                                    <span class="status-badge status-cancelled"><i class="fa-solid fa-circle-xmark"></i> Unpaid</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
-                                <a href="<?php echo base_url('manager/bookings.php?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm">Details</a>
+                            <td class="mbt-actions" data-label="">
+                                <div class="mbt-actions-row">
+                                    <a href="<?php echo base_url('manager/bookings.php?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right"></i></a>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

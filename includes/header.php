@@ -114,6 +114,11 @@ if ($active === 'booking_details.php') {
     // The booking details canvas is slate-50 so its pure-white cards read as elevated.
     $body_classes[] = 'booking-details-page';
 }
+if (in_array($active, ['booking_details.php', 'payment.php', 'reschedule.php'], true)) {
+    // Transactional flows keep the back arrow: leaving mid-flow needs an
+    // explicit way back to the booking it belongs to.
+    $body_classes[] = 'flow-page';
+}
 $body_class = implode(' ', $body_classes);
 
 // Back button (mobile-first): injected top-left on form/detail pages. Desktop
@@ -140,7 +145,7 @@ $pageBackUrl = base_url('index.php');
     } catch (e) {}
     if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
     // The host's anti-bot challenge reloads the page with ?i=1; clean it from the
-    // address bar so the URL always stays / and the installed app opens clean.
+    // address bar so the URL always stays clean.
     try {
         var __gsUrl = new URL(location.href);
         var __needClean = false;
@@ -197,7 +202,6 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <link rel="icon" type="image/png" sizes="32x32" href="<?php echo base_url('assets/img/favicon-32x32.png'); ?>">
     <link rel="icon" type="image/png" sizes="16x16" href="<?php echo base_url('assets/img/favicon-16x16.png'); ?>">
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo base_url('assets/img/apple-touch-icon.png'); ?>">
-    <link rel="manifest" href="<?php echo base_url('site.webmanifest'); ?>">
     <meta name="theme-color" content="#0a120e">
     <meta name="color-scheme" content="light dark">
     <?php
@@ -217,6 +221,10 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     </script>
     <?php endif; ?>
     <script>
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        return false;
+      });
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
           for (var r of regs) { r.unregister(); }

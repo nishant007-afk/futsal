@@ -33,6 +33,16 @@ if (preg_match('/<p class="updated-note">\s*(.*?)\s*<\/p>/is', $bodyHtml, $m)) {
     $updatedLabel = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES, 'UTF-8'));
     $bodyHtml = str_replace($m[0], '', $bodyHtml);
 }
+if ($updatedLabel !== '') {
+    // "Last updated: September 2026" -> "Sep 2026": the chip has to share the
+    // heading line with the title on a phone. The clock icon keeps the meaning.
+    $updatedLabel = preg_replace('/^Last updated:\s*/i', '', $updatedLabel);
+    $updatedLabel = str_replace(
+        ['January', 'February', 'March', 'April', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        ['Jan', 'Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        $updatedLabel
+    );
+}
 
 /* Legal pages: give every <h2> a stable anchor id.
    KEPT (removed per request): this used to also collect the headings into a $toc array

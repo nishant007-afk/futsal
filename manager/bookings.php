@@ -401,13 +401,13 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
     <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Bookings on My Grounds</h1>
-        <div class="actions">
+        <div class="actions actions-compact">
             <?php if ($subStatus['active']): ?>
                 <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in Booking</a>
             <?php else: ?>
                 <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to Book</a>
             <?php endif; ?>
-            <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings.php')); ?>" class="btn btn-outline btn-sm">Export CSV</a>
+            <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings.php')); ?>" class="btn btn-outline btn-sm btn-export">Export CSV</a>
         </div>
     </div>
 </div>

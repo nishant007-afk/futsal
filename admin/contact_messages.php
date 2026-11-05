@@ -162,12 +162,12 @@ $page_title = 'Contact Messages';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="page-head dash-page-head">
+<div class="page-head dash-page-head has-export">
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Contact Messages</h1>
         <div class="actions">
-            <a href="<?php echo e(base_url('admin/contact_messages.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
+            <a href="<?php echo e(base_url('admin/contact_messages.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
         </div>
     </div>
 </div>

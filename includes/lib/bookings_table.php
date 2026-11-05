@@ -18,6 +18,7 @@ function bookings_table_html(array $rows, array $opts = []): void
     $showPlayer = (bool)($opts['show_player'] ?? false);
     $showRef = (bool)($opts['show_ref'] ?? false);
     $managerAction = (bool)($opts['manager_action'] ?? false);
+    $playerAction = (bool)($opts['player_action'] ?? (!is_manager() && !is_admin()));
     $detailLink = !array_key_exists('detail_link', $opts) || (bool)$opts['detail_link'];
     $drawer = (bool)($opts['drawer'] ?? false);
     $cancelAction = (string)($opts['cancel_action'] ?? '');
@@ -38,7 +39,7 @@ function bookings_table_html(array $rows, array $opts = []): void
         return;
     }
     ?>
-    <div class="table-wrap reveal">
+    <div class="table-wrap bookings-table-wrap reveal">
         <table class="data-table">
             <thead>
                 <tr>
@@ -64,33 +65,24 @@ function bookings_table_html(array $rows, array $opts = []): void
                     // already cancelled (server re-checks on POST anyway).
                     $canCancel = $cancelAction !== '' && !$cancelled
                         && strtotime($b['booking_date'] . ' ' . $b['start_time']) >= time();
+                    $canPay = $playerAction && !$cancelled && $b['status'] === 'confirmed'
+                        && in_array($b['payment_status'], ['unpaid', 'partial'], true);
 
-                    if ($cancelled) {
-                        $statusText = 'Cancelled';
-                        $statusIcon = 'fa-circle-xmark';
-                        $statusClass = 'status-cancelled';
-                    } elseif ($b['status'] === 'pending') {
-                        $statusText = 'Pending';
-                        $statusIcon = 'fa-clock';
-                        $statusClass = 'status-pending';
-                    } else {
-                        $statusText = 'Confirmed';
-                        $statusIcon = 'fa-circle-check';
-                        $statusClass = 'status-confirmed';
-                    }
+                    // Shared, payment-aware status so My Bookings matches the
+                    // homepage and manager/admin lists for the same booking.
+                    $st = booking_status_info($b);
+                    $statusText = $st['text'];
+                    $statusIcon = $st['icon'];
+                    $statusClass = booking_status_class($st['key']);
 
-                    if ($b['payment_status'] === 'paid') {
-                        $payClass = 'badge-paid';
-                        $payText = 'Paid';
-                    } elseif ($b['payment_status'] === 'partial') {
-                        $payClass = 'badge-partial';
-                        $payText = $payDue > 0 ? 'Partially paid · Due Rs ' . number_format($payDue, 0) : 'Partially paid';
-                    } elseif (!$cancelled && $payDue > 0) {
-                        $payClass = 'badge-unpaid';
-                        $payText = 'Due Rs ' . number_format($payDue, 0);
-                    } else {
+                    // Payment shown once, as the amount still owed under Total
+                    // (the pill already names the payment state).
+                    if ($cancelled || $payDue <= 0) {
                         $payClass = '';
                         $payText = '';
+                    } else {
+                        $payClass = $b['payment_status'] === 'partial' ? 'partial' : 'unpaid';
+                        $payText = 'Due Rs ' . number_format($payDue, 0);
                     }
                     ?>
                     <tr>
@@ -139,6 +131,9 @@ function bookings_table_html(array $rows, array $opts = []): void
                         </td>
                         <td class="mbt-actions" data-label="">
                             <div class="mbt-actions-row">
+                                <?php if ($canPay): ?>
+                                    <a href="<?php echo base_url('pages/payment.php?booking_id=' . (int)$b['id']); ?>" class="mb-cta mb-cta-pay"><i class="fa-solid fa-wallet"></i> Pay now</a>
+                                <?php endif; ?>
                                 <?php if ($canMarkPaid): ?>
                                     <?php echo post_action_form(
                                         base_url('manager/bookings.php'),

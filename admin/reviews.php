@@ -145,7 +145,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">Court Reviews &amp; Moderation</h1>
-        <a href="<?php echo e(base_url('admin/reviews.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm" style="margin-inline-start:auto;" title="Export the filtered list as CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
+        <a href="<?php echo e(base_url('admin/reviews.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export" style="margin-inline-start:auto;" title="Export the filtered list as CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
 </div>
 

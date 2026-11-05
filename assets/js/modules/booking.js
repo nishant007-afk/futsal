@@ -56,7 +56,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const gridDate = slotGrid && slotGrid.dataset.date ? slotGrid.dataset.date : '';
         const hrs = (minutesOf(endHM) - minutesOf(startHM)) / 60;
         bpSummary.hidden = false;
-        if (sumWhen) sumWhen.textContent = 'Selected: ' + fmtDayLabel(gridDate) + ' • ' + fmtHM12(startHM) + ' - ' + fmtHM12(endHM);
+        if (sumWhen) {
+            // Two lines: date, then the full time range. On a phone the old
+            // single line wrapped between the start and end time.
+            sumWhen.innerHTML =
+                '<span class="sum-date">' + fmtDayLabel(gridDate) + '</span>' +
+                '<span class="sum-time">' + fmtHM12(startHM) + ' – ' + fmtHM12(endHM) + '</span>';
+        }
         if (sumNote) {
             const hrsN = Math.round(hrs * 100) / 100;
             sumNote.textContent = '(' + (hrsN % 1 === 0 ? hrsN : hrsN.toFixed(1)) + ' hr' + (hrsN > 1 ? 's' : '') + ')';

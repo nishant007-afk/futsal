@@ -169,6 +169,12 @@ $regPhone = $phone;
 $regEmail = $email;
 $regRole = $role;
 $regAccept = $accept;
+$loginErrors = [];
+$loginEmail = '';
+$lock = null;
+$suspended = false;
+$suspendedEmail = '';
+$showTimeout = false;
 require __DIR__ . '/../includes/views/auth_split.php';
 
 require __DIR__ . '/../includes/footer.php';

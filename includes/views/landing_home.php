@@ -156,7 +156,7 @@ foreach ($gridGrounds as $g) {
                     <label for="hqsLocation" class="hqs-label"><i class="fa-solid fa-location-dot"></i> Area / City</label>
                     <div class="hqs-control">
                         <select id="hqsLocation" name="location" class="hqs-select">
-                            <option value="">All Locations</option>
+                            <option value="">All areas</option>
                             <?php foreach ($areaCounts as $areaName => $areaN): ?>
                                 <option value="<?php echo e($areaName); ?>"><?php echo e($areaName); ?> (<?php echo (int)$areaN; ?>)</option>
                             <?php endforeach; ?>
@@ -212,12 +212,10 @@ foreach ($gridGrounds as $g) {
                     <span>Lalitpur</span>
                     <span class="loc-pill-count"><?php echo $cityCounts['Lalitpur']; ?></span>
                 </button>
-                <?php if ($cityCounts['Bhaktapur'] > 0): ?>
-                    <button type="button" class="loc-pill" data-city="Bhaktapur" role="tab" aria-selected="false">
-                        <span>Bhaktapur</span>
-                        <span class="loc-pill-count"><?php echo $cityCounts['Bhaktapur']; ?></span>
-                    </button>
-                <?php endif; ?>
+                <button type="button" class="loc-pill" data-city="Bhaktapur" role="tab" aria-selected="false">
+                    <span>Bhaktapur</span>
+                    <span class="loc-pill-count"><?php echo $cityCounts['Bhaktapur']; ?></span>
+                </button>
             </div>
         </div>
 
@@ -398,33 +396,5 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Sticky Mobile CTA visibility controller
-    var stickyCta = document.getElementById('landingStickyCta');
-    var heroSearch = document.getElementById('heroSearchForm');
-    if (stickyCta && heroSearch) {
-        function checkStickyCta() {
-            if (window.innerWidth > 820) {
-                stickyCta.classList.remove('visible');
-                return;
-            }
-            var rect = heroSearch.getBoundingClientRect();
-            if (rect.bottom < 80) {
-                stickyCta.classList.add('visible');
-            } else {
-                stickyCta.classList.remove('visible');
-            }
-        }
-        window.addEventListener('scroll', checkStickyCta, { passive: true });
-        window.addEventListener('resize', checkStickyCta, { passive: true });
-        checkStickyCta();
-    }
 });
 </script>
-
-<div class="landing-sticky-cta" id="landingStickyCta" aria-hidden="true">
-    <a href="#courts" class="btn btn-primary lsc-btn" id="lscBtn" aria-label="Book a Court">
-        <i class="fa-solid fa-futbol"></i>
-        <span>Book a Court</span>
-        <i class="fa-solid fa-arrow-down"></i>
-    </a>
-</div>

@@ -145,7 +145,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'What browsers and devices are supported?',
-                'a' => 'GoalSpace works on all modern desktop and mobile browsers, including Chrome, Safari, Firefox, and Edge with JavaScript enabled.'
+                'a' => 'GoalSpace works directly in your web browser on all modern desktop and mobile devices—no app download or APK installation required. Supported browsers include Chrome, Safari, Firefox, and Edge with JavaScript enabled.'
             ],
         ]
     ],

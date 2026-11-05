@@ -20,9 +20,9 @@ if (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', $date, $dm)) {
     $date = checkdate($mon, $day, $yr) ? sprintf('%04d-%02d-%02d', $yr, $mon, $day) : '';
 }
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !$date || strtotime($date) === false) {
-    $date = '';
+    $date = date('Y-m-d');
 } elseif (date('Y-m-d', strtotime($date)) !== $date) {
-    $date = '';
+    $date = date('Y-m-d');
 }
 $_GET['date'] = $date;
 $sort = $_GET['sort'] ?? 'price_asc';
@@ -106,7 +106,8 @@ if ($sort === 'price_desc') {
     $orderBy = 'g.name ASC';
 }
 
-$perPage = 12;
+$isMobile = preg_match('/(android|iphone|ipad|ipod|blackberry|iemobile|opera mobile|mobile|kindle)/i', $_SERVER['HTTP_USER_AGENT'] ?? '');
+$perPage = $isMobile ? 6 : 12;
 $page = max(1, (int)($_GET['page'] ?? 1));
 $offset = ($page - 1) * $perPage;
 
@@ -220,9 +221,11 @@ require __DIR__ . '/../includes/header.php';
     <div class="page-head-meta">
         <span class="courts-count-pill">
             <?php if ($total > count($grounds)): ?>
-                Showing <?php echo count($grounds); ?> of <?php echo $total; ?> venue<?php echo $total === 1 ? '' : 's'; ?>
+                <span class="count-long">Showing <?php echo count($grounds); ?> of <?php echo $total; ?> venue<?php echo $total === 1 ? '' : 's'; ?></span>
+                <span class="count-short"><?php echo count($grounds); ?>/<?php echo $total; ?></span>
             <?php else: ?>
-                <?php echo $total; ?> venue<?php echo $total === 1 ? '' : 's'; ?> available
+                <span class="count-long"><?php echo $total; ?> venue<?php echo $total === 1 ? '' : 's'; ?> available</span>
+                <span class="count-short"><?php echo $total; ?> venue<?php echo $total === 1 ? '' : 's'; ?></span>
             <?php endif; ?>
         </span>
     </div>
@@ -278,9 +281,6 @@ if ($q !== '') {
 if ($city !== '') {
     $filterChips[] = ['location', city_label($city)];
 }
-if ($date !== '') {
-    $filterChips[] = ['date', date('j M Y', strtotime($date))];
-}
 if ($slot !== '') {
     $filterChips[] = ['slot', $slotLabels[$slot]];
 }
@@ -305,17 +305,7 @@ if ($sort !== 'price_asc') {
         </div>
     <?php endif; ?>
 
-<?php if ($slot !== ''): ?>
-    <div class="courts-summary" role="status">
-        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-        <span>Showing courts for <strong><?php echo e(date('D j M', strtotime($date))); ?></strong>, <strong><?php echo e($slotLabels[$slot]); ?></strong></span>
-    </div>
-<?php elseif ($date !== ''): ?>
-    <div class="notice notice-info mb-14">
-        <i class="fa-solid fa-calendar-day"></i>
-        <span>Showing free-slot counts for <strong><?php echo e(date('D, j M Y', strtotime($date))); ?></strong>. Courts with zero free slots still appear  -  open a court to pick another day.</span>
-    </div>
-<?php endif; ?>
+
 
     <?php if (!$grounds): ?>
         <?php empty_state('fa-solid fa-futbol', 'No courts found matching your filters', 'Try clearing your location or changing the date or time slot.', grounds_list_url(), 'Clear all filters', 'btn btn-primary btn-sm'); ?>

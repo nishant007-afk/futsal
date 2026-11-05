@@ -203,13 +203,13 @@ $page_description = 'View your upcoming and past futsal court bookings on GoalSp
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="page-head bookings-head reveal">
+<div class="page-head bookings-head has-export reveal">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">My Bookings</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('pages/my_bookings.php?export=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        <a href="<?php echo base_url('pages/my_bookings.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
     </div>
 </div>
 

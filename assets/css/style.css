@@ -536,7 +536,7 @@ a.user-chip:hover { background: var(--bg-soft); }
 
 .bell-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 350px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 16px 48px rgba(0,0,0,.12), var(--s3); z-index: 200; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease; overflow: visible; padding: 10px 12px 8px; }
 
-.bell-panel::before { content: ''; position: absolute; top: -8px; right: 20px; width: 14px; height: 14px; background: #fff; border: 1px solid var(--line); transform: rotate(45deg); border-radius: 2px; border-top: none; border-left: none; }
+.bell-panel::before { content: '' !important; position: absolute !important; top: -6px !important; right: 11px !important; width: 11px !important; height: 11px !important; background: var(--bg, #fff) !important; border-top: 1px solid var(--line) !important; border-left: 1px solid var(--line) !important; border-bottom: none !important; border-right: none !important; transform: rotate(45deg) !important; border-radius: 2px 0 0 0 !important; z-index: 2 !important; }
 
 .bell-wrap.open .bell-panel { opacity: 1; visibility: visible; transform: translateY(0); }
 
@@ -560,7 +560,7 @@ button.user-chip:hover { background: rgba(255,255,255,.12); }
 
 .profile-menu { position: absolute; top: calc(100% + 16px); right: 0; width: 250px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 20px 60px rgba(0,0,0,.12), var(--s3); z-index: 200; padding: 6px; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .18s, transform .18s, visibility .18s; }
 
-.profile-menu::before { content: ''; position: absolute; top: -8px; right: 18px; width: 14px; height: 14px; background: #fff; border: 1px solid var(--line); transform: rotate(45deg); border-radius: 2px; border-top: none; border-left: none; }
+.profile-menu::before { content: '' !important; position: absolute !important; top: -6px !important; right: 14px !important; width: 11px !important; height: 11px !important; background: var(--bg, #fff) !important; border-top: 1px solid var(--line) !important; border-left: 1px solid var(--line) !important; border-bottom: none !important; border-right: none !important; transform: rotate(45deg) !important; border-radius: 2px 0 0 0 !important; z-index: 2 !important; }
 
 .profile-wrap.open .profile-menu { opacity: 1; visibility: visible; transform: translateY(0); }
 
@@ -1168,7 +1168,7 @@ body[data-role="admin"] { --role: #0d9488; --role-dark: #0f766e; --role-soft: #e
 
 a.card-mini:hover { border-color: var(--role, var(--brand)); }
 
-/* ============ TOASTS ============ */ .popup-backdrop { position: fixed; inset: 0; z-index: 1250; background: rgba(6, 12, 9, .62); animation: fadeIn .2s ease; }
+/* ============ TOASTS ============ */ .popup-backdrop { position: fixed; inset: 0; z-index: 1250; background: rgba(6, 12, 9, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fadeIn .2s ease; }
 
 @keyframes popIn {
 
@@ -1548,13 +1548,154 @@ to { opacity: 0; transform: scale(.97) translateY(6px); }
 
 }
 
-/* status notice banner - calm neutral container with a slim accent */ .notice { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 0; font-size: 14px; line-height: 1.5; border: 1px solid var(--line); background: #fff; }
+/* status notice banner - calm neutral container with a slim accent */
+.notice {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: var(--r-md);
+    font-size: 14px;
+    line-height: 1.4;
+    border: 1px solid var(--line);
+    background: #fff;
+    margin: 14px 0 18px;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+}
 
-.notice i { flex-shrink: 0; margin-top: 2px; font-size: 14px; color: var(--ink-3); }
+.notice i {
+    flex-shrink: 0;
+    margin-top: 0;
+    font-size: 15px;
+    color: var(--ink-3);
+}
 
-.notice a { color: var(--ink); font-weight: 600; text-decoration: underline; }
+.notice span {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.25 !important;
+}
 
-.notice .notice-action { margin-left: auto; padding-left: 12px; white-space: nowrap; }
+.notice a {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.notice .notice-action,
+.notice a.notice-action {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    background: var(--brand, #16a34a) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--brand, #16a34a) !important;
+    border-radius: var(--r-sm, 6px) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    cursor: pointer;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    min-height: 36px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.notice .notice-action:hover,
+.notice a.notice-action:hover {
+    background: var(--brand-700, #15803d) !important;
+    border-color: var(--brand-700, #15803d) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+.notice .notice-action i,
+.notice a.notice-action i {
+    color: #ffffff !important;
+    margin-top: 0 !important;
+    font-size: 13px !important;
+}
+
+html[data-theme="dark"] .notice {
+    background: var(--bg);
+    border-color: var(--line);
+}
+
+html[data-theme="dark"] .notice .notice-action,
+html[data-theme="dark"] .notice a.notice-action {
+    background: var(--brand, #059669) !important;
+    border-color: var(--brand, #059669) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] .notice .notice-action:hover,
+html[data-theme="dark"] .notice a.notice-action:hover {
+    background: var(--brand-700, #047857) !important;
+    border-color: var(--brand-700, #047857) !important;
+    color: #ffffff !important;
+}
+
+@media (max-width: 480px) {
+    .notice {
+        padding: 9px 12px !important;
+        gap: 8px !important;
+        font-size: 13px !important;
+    }
+    .notice i {
+        font-size: 14px !important;
+    }
+    .notice span {
+        font-size: 12.5px !important;
+    }
+    .notice .notice-action,
+    .notice a.notice-action {
+        padding: 5px 11px !important;
+        font-size: 12px !important;
+        min-height: 30px !important;
+        gap: 5px !important;
+    }
+    .notice .notice-action i,
+    .notice a.notice-action i {
+        font-size: 11px !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .notice {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+        font-size: 12px !important;
+    }
+    .notice i {
+        font-size: 13px !important;
+    }
+    .notice span {
+        font-size: 11.5px !important;
+    }
+    .notice .notice-action,
+    .notice a.notice-action {
+        padding: 5px 9px !important;
+        font-size: 11px !important;
+        min-height: 28px !important;
+        gap: 4px !important;
+    }
+    .notice .notice-action i,
+    .notice a.notice-action i {
+        font-size: 10px !important;
+    }
+}
 
 .notice.notice-strong { background: color-mix(in srgb, var(--warn) 12%, var(--bg)); border-color: var(--warn); }
 
@@ -1902,7 +2043,7 @@ body.landing .site-footer, main:has(.section-courts) + .site-footer { margin-top
 
 .card-img { position: relative; aspect-ratio: 16/10; overflow: hidden; background: #092617; }
 
-.card-cover { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.card-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .card:hover .card-cover { transform: none; }
 
@@ -2042,21 +2183,21 @@ a.card-mini:hover { border-color: var(--line-2); box-shadow: var(--s1); }
 
 .booking-info i { font-size: 14px; }
 
-/* status pills */ .status-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; letter-spacing: .2px; border: 1px solid transparent; }
+/* status pills */ .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .01em; line-height: 1.2; white-space: nowrap; border: 1px solid transparent; }
 
-.status-badge i { font-size: 14px; }
+.status-badge i { font-size: 12px; }
 
-.status-confirmed { background: var(--ok-soft); color: var(--ok); border-color: rgba(18,138,78,.22); }
+.status-confirmed { background: color-mix(in srgb, var(--ok) 10%, #fff); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 24%, #fff); }
 
-.status-pending { background: var(--warn-soft); color: var(--warn); border-color: rgba(163,107,18,.22); }
+.status-pending { background: color-mix(in srgb, var(--warn) 12%, #fff); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, #fff); }
 
-.status-at-court { background: var(--warn-soft); color: var(--warn); border-color: rgba(163,107,18,.22); }
+.status-at-court { background: color-mix(in srgb, var(--warn) 12%, #fff); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, #fff); }
 
 .otp-fallback-code { display: block; margin-top: 8px; font-weight: 800; letter-spacing: 3px; font-size: 16px; color: var(--brand-700); }
 
 .otp-inline { letter-spacing: 3px; font-size: 19px; color: var(--brand-700); }
 
-.status-cancelled { background: var(--danger-soft); color: var(--danger); border-color: rgba(214,69,61,.22); }
+.status-cancelled { background: color-mix(in srgb, var(--danger) 10%, #fff); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 24%, #fff); }
 
 .mb-pay-pill { margin-left: 6px; }
 
@@ -2769,7 +2910,7 @@ select { cursor: pointer; }
 
 }
 
-/* ============ TABLES ============ */ .table-wrap { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 24px; box-shadow: var(--s1); }
+/* ============ TABLES ============ */ .table-wrap { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 24px; box-shadow: none; }
 
 .table-wrap table { width: 100%; border-collapse: collapse; }
 
@@ -2813,127 +2954,290 @@ select { cursor: pointer; }
 
 .table-wrap td, .table-wrap th { padding: 10px 12px; }
 
-/* Shared mobile pattern: expandable rows - tap summary to reveal details */ .table-wrap { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg); box-shadow: var(--s1); margin-bottom: 24px; }
-
-.table-wrap table, .table-wrap tbody, .table-wrap tr { display: block; width: 100%; }
-
-.table-wrap thead { display: none; }
-
-.table-wrap tbody { display: block; }
-
-.table-wrap tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: transparent; border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 13px 14px; box-shadow: none; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease; }
-
-.table-wrap tbody tr:last-child { border-bottom: none; }
-
-.table-wrap tbody tr:hover, .table-wrap tbody tr.is-open { background: var(--bg-soft); }
-
-.table-wrap tbody tr.table-empty, .table-wrap tbody tr.table-total { cursor: default; padding-right: 14px; }
-
-/* Chevron dropdown arrow beside status pill - vertically centered with the badge */
-.table-wrap tbody tr:not(.table-empty):not(.table-total)::after { content: none; }
-
-/* Summary cells: title + status/role badge only */ .table-wrap tbody tr > td:first-child { display: block; width: auto; flex: 1 1 auto; padding: 0; border: none; text-align: left !important; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
-
-.table-wrap tbody tr > td:first-child .muted { font-weight: 500; }
-
-.table-wrap tbody tr > td:first-child::before { content: none; }
-
-.table-wrap tbody tr > td:has(.status-badge), .table-wrap tbody tr > td[data-label="Status"], .table-wrap tbody tr > td[data-label="Role"] { display: inline-flex !important; align-items: center !important; gap: 8px; width: auto; flex: 0 0 auto; margin-left: auto; padding: 0; border: none; text-align: right !important; min-width: 0; }
-
-.table-wrap tbody tr > td:has(.status-badge)::before, .table-wrap tbody tr > td[data-label="Status"]::before, .table-wrap tbody tr > td[data-label="Role"]::before { content: none; }
-
-/* Chevron indicator aligned in the center right beside the status pill */
-.table-wrap tbody tr:not(.table-empty):not(.table-total) > td:has(.status-badge)::after,
-.table-wrap tbody tr:not(.table-empty):not(.table-total) > td[data-label="Status"]::after,
-.table-wrap tbody tr:not(.table-empty):not(.table-total) > td[data-label="Role"]::after {
-    content: '';
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-right: 2px solid var(--ink-3);
-    border-bottom: 2px solid var(--ink-3);
-    transform: rotate(45deg);
-    transition: transform .2s ease;
-    flex-shrink: 0;
-    pointer-events: none;
-    margin-left: 2px;
-    margin-top: -2px;
+/* Mobile: all tables become responsive card blocks — no horizontal scroll, data cleanly organized */
+.table-wrap {
+    overflow: visible !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin-bottom: 24px !important;
 }
 
-.table-wrap tbody tr.is-open:not(.table-empty):not(.table-total) > td:has(.status-badge)::after,
-.table-wrap tbody tr.is-open:not(.table-empty):not(.table-total) > td[data-label="Status"]::after,
-.table-wrap tbody tr.is-open:not(.table-empty):not(.table-total) > td[data-label="Role"]::after {
-    transform: rotate(-135deg);
-    margin-top: 2px;
+.table-wrap thead { display: none !important; }
+
+.table-wrap table, .table-wrap tbody { display: block !important; width: 100% !important; }
+
+.table-wrap tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start;
+    gap: 12px 14px;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--r-lg) !important;
+    background: var(--bg) !important;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: none !important;
+    position: relative;
+    transition: border-color .18s ease;
 }
 
-/* Detail cells hidden until expanded; open rows become a 2-col grid */ .table-wrap tbody tr > td:not(:first-child):not(:has(.status-badge)):not([data-label="Status"]):not([data-label="Role"]) { display: none; width: 100%; flex: 1 1 100%; padding: 6px 0 0; border-top: none; border-bottom: none; text-align: left !important; }
+.table-wrap tbody tr:last-child {
+    border: 1px solid var(--line) !important;
+    margin-bottom: 0;
+}
 
-.table-wrap tbody tr.is-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: start; padding-top: 14px; padding-bottom: 14px; }
+.table-wrap tbody tr:hover,
+.table-wrap tbody tr:last-child:hover {
+    background: var(--bg) !important;
+    border-color: var(--line-2) !important;
+    box-shadow: none !important;
+}
 
-.table-wrap tbody tr.is-open > td { display: block !important; width: auto !important; flex: none !important; margin-left: 0 !important; padding: 0 !important; border-top: none !important; min-width: 0; }
+.table-wrap tbody td {
+    display: block !important;
+    padding: 0 !important;
+    border: none !important;
+    text-align: left !important;
+    font-size: 13.5px;
+    line-height: 1.35;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 
-.table-wrap tbody tr.is-open > td:first-child { grid-column: 1; grid-row: 1; font-size: 15px; font-weight: 700; color: var(--ink); }
+.table-wrap tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 3px;
+}
 
-.table-wrap tbody tr.is-open > td[data-label="Status"] { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; text-align: right !important; }
+/* Empty state rows or total rows stay full-width blocks */
+.table-wrap tbody tr.table-empty,
+.table-wrap tbody tr.table-total,
+.table-wrap tbody tr:has(.empty-state) {
+    display: block !important;
+    padding: 16px;
+}
+.table-wrap tbody tr.table-empty td,
+.table-wrap tbody tr.table-total td {
+    display: block !important;
+    padding: 0 !important;
+}
+.table-wrap tbody tr.table-empty td::before,
+.table-wrap tbody tr.table-total td::before {
+    content: none !important;
+}
 
-.table-wrap tbody tr.is-open > td[data-label="Role"] { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; text-align: right !important; }
+/* Bulk select checkbox stays in the top-right corner of the card */
+.table-wrap tbody td.bulk-col {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex !important;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 0 !important;
+    z-index: 1;
+}
+.table-wrap tbody td.bulk-col input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--brand);
+}
+.table-wrap tbody td.bulk-col::before { content: none !important; }
+.table-wrap tbody td.bulk-col + td[data-label="Court"],
+.table-wrap tbody td.bulk-col + td[data-label="Name"] {
+    padding-right: 34px !important;
+}
 
-.table-wrap tbody tr.is-open > td[data-label="Date"] { grid-column: 1; grid-row: 2; border-top: none !important; padding-top: 4px !important; }
+/* Card header cells (Court, Name, Manager, Invoice) span full width with divider */
+.table-wrap tbody td[data-label="Court"],
+.table-wrap tbody td[data-label="Name"],
+.table-wrap tbody td[data-label="Manager"],
+.table-wrap tbody td[data-label="Invoice"] {
+    grid-column: 1 / -1;
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid var(--line) !important;
+}
+.table-wrap tbody td[data-label="Court"]::before,
+.table-wrap tbody td[data-label="Name"]::before {
+    content: none !important;
+}
+.table-wrap tbody td[data-label="Court"] .mbt-court { gap: 4px; }
+.table-wrap tbody td[data-label="Court"] .mbt-court strong,
+.table-wrap tbody td[data-label="Name"] {
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+}
+.table-wrap tbody td[data-label="Court"] .mbt-court .muted {
+    font-size: 12.5px;
+    color: var(--ink-3);
+}
 
-.table-wrap tbody tr.is-open > td[data-label="Time"] { grid-column: 2; grid-row: 2; justify-self: end; text-align: right !important; border-top: none !important; padding-top: 4px !important; }
+/* Secondary full-width info: Player, Email, Feedback, Hours & Slots, Period */
+.table-wrap tbody td[data-label="Player"],
+.table-wrap tbody td[data-label="Email"],
+.table-wrap tbody td[data-label="Feedback"],
+.table-wrap tbody td[data-label="Hours & Slots"],
+.table-wrap tbody td[data-label="Period"] {
+    grid-column: 1 / -1;
+}
+.table-wrap tbody td[data-label="Player"] .mbt-court { gap: 2px; }
 
-.table-wrap tbody tr.is-open > td[data-label="Total"] { grid-column: 1; grid-row: 3; border-top: none !important; padding-top: 4px !important; }
+/* Hide redundant Ref cell on mobile walk-in cards because Ref is in Court subtitle */
+.table-wrap.walkin-table-wrap tbody td[data-label="Ref"] {
+    display: none !important;
+}
 
-.table-wrap tbody tr.is-open > td.mbt-actions { grid-column: 2; grid-row: 3; justify-self: end; text-align: right !important; border-top: none !important; padding-top: 4px !important; }
+/* Dates, times, numeric values */
+.table-wrap tbody td[data-label="Date"],
+.table-wrap tbody td[data-label="Date & Time"],
+.table-wrap tbody td.mbt-time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.table-wrap td.num { text-align: left !important; }
+.table-wrap tbody td[data-label="Total"],
+.table-wrap tbody td[data-label="Amount"],
+.table-wrap tbody td[data-label="Price / hr"] {
+    font-size: 15px;
+    font-weight: 700;
+}
+.table-wrap tbody td[data-label="Total"] .muted,
+.table-wrap tbody td[data-label="Amount"] .muted {
+    font-weight: 500;
+}
+.table-wrap td .mb-pay-sub { margin-top: 4px; font-size: 11.5px; }
 
-/* When Player column is present (Manager & Admin tables) */
-.table-wrap tbody tr.is-open:has(td[data-label="Player"]) > td[data-label="Player"],
-.table-wrap tbody tr.is-open > td[data-label="Player"] { grid-column: 1 / -1; grid-row: 2; padding-top: 2px !important; }
-.table-wrap tbody tr.is-open:has(td[data-label="Player"]) > td[data-label="Date"] { grid-column: 1; grid-row: 3; }
-.table-wrap tbody tr.is-open:has(td[data-label="Player"]) > td[data-label="Time"] { grid-column: 2; grid-row: 3; justify-self: end; text-align: right !important; }
-.table-wrap tbody tr.is-open:has(td[data-label="Player"]) > td[data-label="Total"] { grid-column: 1; grid-row: 4; }
-.table-wrap tbody tr.is-open:has(td[data-label="Player"]) > td.mbt-actions { grid-column: 2; grid-row: 4; justify-self: end; text-align: right !important; }
+/* Actions span the full width at the bottom */
+.table-wrap tbody td.mbt-actions,
+.table-wrap tbody td.actions,
+.table-wrap tbody td[data-label="Action"],
+.table-wrap tbody td[data-label="Actions"],
+.table-wrap tbody td.cell-actions,
+.table-wrap tbody td[data-label=""] {
+    grid-column: 1 / -1;
+    padding-top: 4px !important;
+}
+.table-wrap tbody td.mbt-actions::before,
+.table-wrap tbody td.actions::before,
+.table-wrap tbody td[data-label="Action"]::before,
+.table-wrap tbody td[data-label="Actions"]::before,
+.table-wrap tbody td.cell-actions::before,
+.table-wrap tbody td[data-label=""]::before {
+    content: none !important;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+    width: 100%;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row > * {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row form { display: flex; }
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mb-cta {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 42px;
+    width: 100%;
+    font-size: 13.5px;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mb-cta-pay,
+.mb-cta.mb-cta-pay,
+.mbt-actions .mb-cta-pay {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    background: var(--brand, #16a34a) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--brand, #16a34a) !important;
+    border-radius: var(--r-sm) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mb-cta-pay i,
+.mb-cta.mb-cta-pay i,
+.mbt-actions .mb-cta-pay i {
+    color: #ffffff !important;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mb-cta-pay:hover,
+.mb-cta.mb-cta-pay:hover,
+.mbt-actions .mb-cta-pay:hover {
+    background: var(--brand-700, #15803d) !important;
+    border-color: var(--brand-700, #15803d) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
 
-/* View details button on mobile: text with arrow */
-.mbt-detail-btn { display: inline-flex !important; align-items: center !important; gap: 6px !important; font-size: 12px !important; font-weight: 600 !important; padding: 6px 12px !important; white-space: nowrap !important; }
-.mbt-detail-text { display: inline !important; }
-.mbt-detail-btn i { font-size: 11px !important; transition: transform .15s ease; }
-.mbt-detail-btn:hover i { transform: translateX(2px); }
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mbt-detail-btn,
+.mbt-actions .mbt-detail-btn {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    border: 1px solid var(--line-2) !important;
+    background: var(--bg, #ffffff) !important;
+    color: var(--ink) !important;
+    border-radius: var(--r-sm) !important;
+    box-shadow: none !important;
+}
+.table-wrap tbody td.mbt-actions .mbt-actions-row .mbt-detail-btn:hover,
+.mbt-actions .mbt-detail-btn:hover {
+    background: var(--bg-soft, #f8faf8) !important;
+    border-color: var(--ink-3) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+}
+.table-wrap tbody td.mbt-actions .mbt-detail-text { display: inline; }
 
-/* Labels only for open detail cells */ .table-wrap tbody tr > td:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); line-height: 1.4; margin-bottom: 3px; }
+.table-wrap td .status-badge {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    gap: 5px;
+    white-space: nowrap;
+}
+.table-wrap td .status-badge i { font-size: 11px; }
 
-.table-wrap tbody tr > td:first-child::before, .table-wrap tbody tr > td:has(.status-badge)::before, .table-wrap tbody tr > td[data-label="Status"]::before, .table-wrap tbody tr > td[data-label="Role"]::before, .table-wrap tbody tr > td:not([data-label])::before, .table-wrap tbody tr > td[data-label=""]::before { content: none; margin-bottom: 0; }
-
-/* Empty / total rows: full width, always visible */ .table-wrap tbody tr.table-empty td { display: block; width: 100%; padding: 18px 0; border: none; text-align: center !important; color: var(--ink-3); }
-
-.table-wrap tbody tr.table-empty td::before { content: none; }
-
-.table-wrap tbody tr.table-total td { display: block; width: 100%; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left !important; font-weight: 600; }
-
-.table-wrap tbody tr.table-total td:last-child { border-bottom: none; }
-
-.table-wrap tbody tr.table-total td:first-child { font-weight: 700; font-size: 15px; }
-
-.table-wrap tr.table-total { background: var(--bg-soft); border-color: var(--line-2); padding-right: 14px; }
-
-.table-wrap td:empty:not(:first-child) { display: none !important; }
-
-.mbt-actions-row, .row-actions, .table-wrap .actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; width: 100%; }
-
-.table-wrap tbody tr.is-open > td.mbt-actions .mbt-actions-row { width: auto !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 6px !important; }
-
-.table-wrap tbody tr.is-open > td[data-label="Player"]::before,
-.table-wrap tbody tr.is-open > td[data-label="Date"]::before,
-.table-wrap tbody tr.is-open > td[data-label="Time"]::before,
-.table-wrap tbody tr.is-open > td[data-label="Total"]::before { content: attr(data-label); }
-
-.table-wrap td .status-badge, .table-wrap td .badge { white-space: nowrap; }
-
-.table-wrap td .mb-cta { justify-content: center; }
-
-.table-wrap td.num strong, .table-wrap td.strong { font-variant-numeric: tabular-nums; }
-
+.pay-capture-form {
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+details.pay-capture {
+    width: 100% !important;
+}
+.row-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+.row-actions > * {
+    flex: 1 1 auto !important;
+}
+.view-tabs {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+}
 }
 
 /* ============ PROMO CODES ============ */ .promo-form { margin: 16px 0 4px; }
@@ -3012,7 +3316,7 @@ select { cursor: pointer; }
 
 .mb-cta:hover i { transform: translateX(3px); }
 
-.mb-cta-pay { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(22, 163, 74, .2), 0 8px 18px -8px rgba(22, 163, 74, .4); }
+.mb-cta-pay { background: var(--brand, #16a34a); border-color: var(--brand, #16a34a); color: #fff; box-shadow: none; }
 
 .mb-cta-pay:hover { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
 
@@ -5193,13 +5497,7 @@ body.nav-open::after { content: ''; position: fixed; inset: 0; top: var(--header
 
 .nav .show-sm { display: inline-flex; }
 
-.bell-panel { position: fixed; top: calc(var(--header-h) + 8px); right: 12px; left: auto; width: min(350px, calc(100vw - 24px)); }
-
-.bell-panel::before { right: 76px; }
-
-.profile-menu { position: fixed; top: calc(var(--header-h) + 8px); right: 12px; left: auto; width: min(240px, calc(100vw - 56px)); }
-
-.profile-menu::before { right: 30px; }
+/* mobile bell-panel and profile-menu positioning unified at bottom of stylesheet */
 
 .profile-menu .chip-name { display: flex; }
 
@@ -5252,7 +5550,7 @@ body.landing .header-search-toggle { display: none; }
 }
 
 /* ============ PHONE VIEW (card congestion fixes) ============ */ @media (max-width: 600px) {
-.container { width: 92%; }
+.container { width: 90%; }
 .site-footer { margin-top: 32px; padding: 28px 0 0; }
 .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 16px; padding: 0 0 22px; }
 .footer-brand { grid-column: 1 / -1; }
@@ -5295,6 +5593,10 @@ body.landing .header-search-toggle { display: none; }
 .mbooking.mbooking--card .mb-actions .mb-cta-pay { order: -1; }
 .mbooking.mbooking--card .mb-side .mb-price { display: none; }
 .mbooking.mbooking--card .mb-side .discount-tag { display: none; }
+
+/* Mobile bookings cards: clean organized rectangles, no clutter */
+.bookings-cards-mobile { padding: 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bookings-cards-mobile .mbooking.mbooking--card { border: 1px solid var(--line-2); box-shadow: var(--s1); }
 .mbooking.mbooking--card .mb-side .price-orig { display: none; }
 .paybar { flex-direction: column; align-items: stretch; gap: 10px; padding: 13px 14px; }
 .paybar .btn { width: 100%; }
@@ -5353,7 +5655,7 @@ th, td { padding: 12px 14px; }
 
 @media (max-width: 400px) {
 
-.container { width: 94%; }
+.container { width: 90%; }
 
 .mbooking-side { flex-direction: column; align-items: stretch; }
 
@@ -8804,7 +9106,7 @@ html[data-theme="dark"] #mainNav > a.active i { color: #10b981 !important; }
 
 html[data-theme="dark"] .profile-menu, html[data-theme="dark"] .bell-panel { background: #0d1a13 !important; border-color: rgba(255, 255, 255, 0.14) !important; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6) !important; }
 
-html[data-theme="dark"] .profile-menu::before, html[data-theme="dark"] .bell-panel::before { background: #0d1a13 !important; border-color: rgba(255, 255, 255, 0.14) !important; }
+html[data-theme="dark"] .profile-menu::before, html[data-theme="dark"] .bell-panel::before { background: #0d1a13 !important; border-top: 1px solid rgba(255, 255, 255, 0.14) !important; border-left: 1px solid rgba(255, 255, 255, 0.14) !important; border-bottom: none !important; border-right: none !important; }
 
 html[data-theme="dark"] .profile-menu a, html[data-theme="dark"] .profile-menu button { color: #cbd5e1 !important; }
 
@@ -9677,12 +9979,12 @@ html[data-theme="dark"] .faq-item[open] { background: transparent !important; bo
 /* ============ GOALSPACE HERO & SEARCH REFACTOR (left-aligned, inside hero, single-row thinner search on mobile, dvh viewport) ============ */
 .hero--tubik {
     min-height: 70vh !important;
-    min-height: 70dvh !important;
+    min-height: 70svh !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-end !important;
     position: relative !important;
-    padding: clamp(64px, 10dvh, 96px) 20px clamp(36px, 6dvh, 56px) !important;
+    padding: clamp(64px, 8svh, 96px) 20px clamp(36px, 5svh, 56px) !important;
     overflow: visible !important;
     z-index: 40;
 }
@@ -9871,7 +10173,7 @@ html[data-theme="dark"] .faq-item[open] { background: transparent !important; bo
 
 .section-courts {
     margin-top: 0 !important;
-    padding-top: clamp(18px, 2.5dvh, 32px) !important;
+    padding-top: clamp(18px, 2.5vh, 32px) !important;
 }
 
 .site-header.scrolled {
@@ -9881,7 +10183,7 @@ html[data-theme="dark"] .faq-item[open] { background: transparent !important; bo
 @media (orientation: landscape) and (max-height: 500px) {
     .hero--tubik {
         min-height: 85vh !important;
-        min-height: 85dvh !important;
+        min-height: 85svh !important;
         padding-top: 24px !important;
         padding-bottom: 24px !important;
     }
@@ -9891,8 +10193,8 @@ html[data-theme="dark"] .faq-item[open] { background: transparent !important; bo
 @media (max-width: 768px) {
     .hero--tubik {
         min-height: 42vh !important;
-        min-height: 42dvh !important;
-        padding: calc(48px + env(safe-area-inset-top, 0px)) 12px 20px 12px !important;
+        min-height: 42svh !important;
+        padding: calc(48px + env(safe-area-inset-top, 0px)) 5% 20px 5% !important;
         justify-content: flex-end !important;
         overflow: visible !important;
         position: relative !important;
@@ -10042,7 +10344,8 @@ html[data-theme="dark"] .faq-item[open] { background: transparent !important; bo
     .hqs-control .gs-select-trigger {
         display: flex !important;
         align-items: center !important;
-        justify-content: space-between !important;
+        justify-content: flex-start !important;
+        gap: 7px !important;
         width: 100% !important;
         max-width: 100% !important;
         height: 18px !important;
@@ -10419,8 +10722,21 @@ html[data-theme="dark"] .courts-summary strong { color: #ffffff; }
 }
 
 /* Court card carousel: small side arrows, pagination dots, swipe affordance */
-.card-img { touch-action: pan-y; }
-.card-cover { -webkit-user-drag: none; user-drag: none; user-select: none; -webkit-user-select: none; }
+.card-img { touch-action: pan-y; position: relative; overflow: hidden; }
+.card-cover { -webkit-user-drag: none; user-drag: none; user-select: none; -webkit-user-select: none; position: relative; z-index: 1; }
+.card-cover-companion {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
 
 .card-gnav {
     position: absolute;
@@ -11198,6 +11514,21 @@ html[data-theme="dark"] .notice-alert {
     color: var(--warn);
     background: var(--warn-soft);
 }
+.mbt-actions .mb-cta-pay {
+    background: var(--brand, #16a34a) !important;
+    border-color: var(--brand, #16a34a) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+.mbt-actions .mb-cta-pay i {
+    color: #ffffff !important;
+}
+.mbt-actions .mb-cta-pay:hover {
+    background: var(--brand-700, #15803d) !important;
+    border-color: var(--brand-700, #15803d) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
 
 /* Payment flag as a concise sub-label under the Total (replaces .mb-pay-pill in Status). */
 .mb-pay-sub {
@@ -11329,13 +11660,47 @@ html[data-theme="dark"] .notice-alert {
 
 /* --- D. Subscription billing: invoice table, dialogs, admin payment capture --- */
 
-/* Prevent page scroll whenever any dialog or modal is open */
+/* Prevent page scroll whenever any dialog, popup, banner, or modal is open */
 html:has(dialog[open]),
 body:has(dialog[open]),
+html:has(.modal.open),
+body:has(.modal.open),
+html:has(.msg-backdrop),
+body:has(.msg-backdrop),
+html:has(.popup-backdrop),
+body:has(.popup-backdrop),
+html:has(.bell-wrap.open),
+body:has(.bell-wrap.open),
+html:has(.profile-wrap.open),
+body:has(.profile-wrap.open),
+html:has(.cookie-banner.show),
+body:has(.cookie-banner.show),
+html:has(#hsOverlay.open),
+body:has(#hsOverlay.open),
+html:has(#hsScrim.show),
+body:has(#hsScrim.show),
 html:has(.bdrawer.is-open),
 body:has(.bdrawer.is-open),
+html:has(#bnMorePanel:not([hidden])),
+body:has(#bnMorePanel:not([hidden])),
+html:has(#mfxSheet:not([hidden])),
+body:has(#mfxSheet:not([hidden])),
+html:has(.mfx-sheet.open),
+body:has(.mfx-sheet.open),
+html:has(#mainNav.open),
+body:has(#mainNav.open),
+html.panel-open,
+body.panel-open,
+html.cookie-open,
+body.cookie-open,
 html.modal-open,
-body.modal-open {
+body.modal-open,
+html.nav-open,
+body.nav-open,
+html.search-open,
+body.search-open,
+html.scroll-locked,
+body.scroll-locked {
     overflow: hidden !important;
     overscroll-behavior: contain !important;
 }
@@ -13460,67 +13825,6 @@ html[data-theme="dark"] .mfx-sheet-panel { background: var(--bg); }
 html[data-theme="dark"] .mfx-sheet-panel label { color: #cbd5e1; }
 html[data-theme="dark"] .mfx-sheet-panel input { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); color: #fff; }
 
-/* ============ STICKY MOBILE CTA (LANDING PAGE) ============ */
-.landing-sticky-cta {
-    display: none;
-}
-
-@media (max-width: 820px) {
-    .landing-sticky-cta {
-        display: flex;
-        position: fixed;
-        bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 8px);
-        left: 0;
-        right: 0;
-        justify-content: center;
-        align-items: center;
-        z-index: 1195;
-        pointer-events: none;
-        opacity: 0;
-        transform: translateY(14px) scale(0.96);
-        transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .landing-sticky-cta.visible {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        pointer-events: auto;
-    }
-
-    .lsc-btn {
-        display: inline-flex !important;
-        align-items: center;
-        gap: 9px;
-        background: #059669 !important;
-        color: #ffffff !important;
-        font-size: 14px !important;
-        font-weight: 700 !important;
-        padding: 10px 22px !important;
-        border-radius: 9999px !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        box-shadow: 0 10px 26px -4px rgba(5, 150, 105, 0.5), 0 2px 6px rgba(0, 0, 0, 0.12) !important;
-        text-decoration: none !important;
-        letter-spacing: -0.01em;
-        cursor: pointer;
-    }
-
-    .lsc-btn:hover, .lsc-btn:active {
-        background: #047857 !important;
-        color: #ffffff !important;
-        transform: scale(0.98);
-    }
-
-    .lsc-btn i {
-        font-size: 13px;
-    }
-
-    html[data-theme="dark"] .lsc-btn {
-        background: #10b981 !important;
-        color: #06170f !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
-        border-color: rgba(255, 255, 255, 0.18) !important;
-    }
-}
 
 /* ============ THANK YOU / ORDER CONFIRMATION PAGE ============ */
 .ty-container {
@@ -14466,8 +14770,25 @@ html[data-theme="dark"] .ty-tip-text span {
     margin-bottom: 32px;
 }
 @media (max-width: 1024px) {
+    /* minmax(0, 1fr) instead of 1fr: a bare 1fr track refuses to shrink
+       below the card's min-content, which pushed the whole form wider
+       than the viewport (clipped fields) on phones. min-width: 0 on the
+       items lets them actually shrink to the track. */
     .walkin-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .walkin-layout > * {
+        min-width: 0;
+    }
+
+    /* .form-card.md centres itself with auto side margins, which makes it
+       shrink-wrap its content inside a grid instead of filling the column. */
+    .walkin-layout > .form-card {
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
     }
 }
 .walkin-section-title {
@@ -14712,4 +15033,970 @@ th.sortable.sorted .sort-link { color: var(--brand-700); }
     .courts-search-main .sf-query { grid-column: 1 / -1; }
     /* Slightly larger tap target for the removable filter chips. */
     .fc-chip { padding: 7px 13px; }
+}
+
+/* =========================================================
+   MOBILE TEXT-FIT PASS (phone widths)
+   Page headings were pinned at a flat 32px (!important) on every
+   screen size, so short titles such as "Check your email" or
+   "Admin Dashboard" broke onto two or three lines inside narrow
+   cards. Scale them with the viewport instead.
+   ========================================================= */
+@media (max-width: 820px) {
+    .page-title,
+    .page-head h1, .page-head h2,
+    .content-hero h1,
+    .title-back-row h1, .title-back-row h2,
+    .dash-head-main h1, .dash-head-main h2,
+    .auth-topline h1, .auth-topline h2,
+    .form-head h1, .form-head h2,
+    .page-top h1, .page-top h2,
+    .ps-head-row h1, .ps-head-row h2 {
+        font-size: clamp(20px, 6vw, 30px) !important;
+        line-height: 1.22 !important;
+        letter-spacing: -0.02em !important;
+    }
+
+    /* The dashboard greeting keeps a little more presence. */
+    .welcome h1 {
+        font-size: clamp(23px, 6.8vw, 32px) !important;
+        line-height: 1.2 !important;
+    }
+}
+
+/* Let the title take a full row on small screens so the action
+   buttons drop underneath instead of squeezing the heading. */
+@media (max-width: 620px) {
+    .page-head, .dash-page-head, .settings-page-head {
+        align-items: flex-start !important;
+    }
+
+    /* A later rule pins .dash-page-head to a single line to keep a
+       standalone back arrow beside the title. Pages that carry the arrow
+       inside .title-back-row need to wrap so the action buttons can drop
+       underneath instead of squeezing the heading. */
+    .page-head.dash-page-head {
+        flex-wrap: wrap !important;
+    }
+
+    .page-head > div:first-child,
+    .dash-page-head > div:first-child,
+    .settings-page-head > div:first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .page-head .actions,
+    .dash-page-head .actions,
+    .settings-page-head .actions {
+        width: 100%;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+    }
+}
+
+/* Stat cards: repeat(2, 1fr) let the wider card's min-content stretch the
+   grid past the viewport; minmax(0, 1fr) lets both columns share the row. */
+@media (max-width: 768px) {
+    .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* OTP digits: let the six boxes share the row instead of a fixed
+   52px each, which pushed them outside the card at ~320px. */
+.otp-boxes { gap: 6px; }
+
+.otp-boxes .otp-box {
+    width: auto;
+    height: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 56px;
+    aspect-ratio: 1 / 1.2;
+    font-size: clamp(18px, 5.2vw, 22px);
+}
+
+@media (max-width: 480px) {
+    /* Tighter card + OTP header on small phones. */
+    body.auth-page .form-card { padding: 28px 20px 24px; }
+    .otp-card .auth-topline { margin-bottom: 18px; }
+    .otp-card .auth-topline p,
+    .otp-card .otp-subtext { font-size: 13.5px; line-height: 1.5; }
+
+    /* "Didn't get the code? [Resend]" stacks cleanly instead of
+       squeezing the button text onto several lines. */
+    .otp-resend-row { flex-wrap: wrap; gap: 6px 10px; }
+    .otp-hint { line-height: 1.45; }
+}
+
+/* Login / register auxiliary row: "Remember this device" plus
+   "Forgot password?" overflowed the card edge on narrow phones. */
+@media (max-width: 420px) {
+    .auth-aux-row { gap: 8px; }
+    .auth-aux-row .check-line { font-size: 12.5px !important; gap: 6px; }
+    .auth-aux-row .auth-forgot-link { font-size: 12.5px; }
+}
+
+@media (max-width: 360px) {
+    .auth-aux-row { flex-wrap: wrap; gap: 6px 8px; }
+    .auth-aux-row .check-line { white-space: normal; }
+    .auth-title { font-size: 25px !important; }
+}
+
+/* Walk-in booking forms use inline "1fr 1fr" / "1fr 1fr 1fr" grids.
+   Their min-content (long court names inside selects) forced the card
+   wider than the screen and clipped the right-hand fields. */
+@media (max-width: 560px) {
+    .form-card [style*="grid-template-columns"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* Floating labels are absolutely positioned, so a long optional hint
+       ("Optional - sends receipt and links player account") could not wrap
+       and spilled past the card edge. Keep just the field name. */
+    .input-group.floating label span[style*="font-weight:400"] {
+        display: none;
+    }
+}
+
+/* Very narrow phones: stack the two walk-in type cards instead of
+   squeezing "Venue Manager" into half a 320px screen. */
+@media (max-width: 400px) {
+    .walkin-type-selector {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Sub-tab strips (e.g. contact messages) use width: fit-content and were
+   clipped at the right edge on phones. Make them scroll like the other
+   pill rows. */
+@media (max-width: 640px) {
+    .subtabs {
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .subtabs::-webkit-scrollbar { display: none; }
+}
+
+/* Header: keep Log in / Sign up inside the viewport on 320px phones. */
+@media (max-width: 380px) {
+    .header-inner { gap: 4px; }
+    .brand-name { font-size: 15px; }
+    .nav-auth { gap: 5px; }
+    .nav-auth .btn { padding: 7px 9px; font-size: 12.5px; }
+}
+
+/* Footer contact details were breaking mid-word ("hello@goalspace.co m"). */
+@media (max-width: 600px) {
+    .footer-col a,
+    .footer-contact span,
+    .footer-contact span a {
+        word-break: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 380px) {
+    .footer-col a,
+    .footer-contact span { font-size: 11.5px; }
+
+    /* Reclaim the icon gutter so "hello@goalspace.com" still fits on one line. */
+    .footer-contact span { gap: 6px; }
+    .footer-contact i { width: 13px; font-size: 12px; }
+}
+
+/* Standalone auth cards (forgot / reset password, OTP verify) should sit in
+   the middle of the page. Login and register use the full-bleed split
+   layout and do not use .auth-wrap, so they are untouched. Auto margins
+   centre the card when there is room and fall back to top-aligned + scroll
+   when the card is taller than the screen, so nothing gets clipped. */
+body.auth-page:not(.login-page):not(.register-page) main.page {
+    display: flex !important;
+    align-items: stretch !important;
+    padding: 24px 16px !important;
+}
+
+body.auth-page:not(.login-page):not(.register-page) main.page > .auth-wrap {
+    flex: 0 1 auto !important;
+    width: 100%;
+    margin: auto !important;
+    padding: 0 !important;
+}
+
+body.auth-page:not(.login-page):not(.register-page) main.page .auth-card {
+    margin: 0 auto !important;
+}
+
+/* Cookie banner: the icon + buttons left only ~120px for the text at 320px,
+   so the notice wrapped over ten lines. Stack it properly on phones. */
+@media (max-width: 600px) {
+    .cookie-banner {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "icon text"
+            "actions actions";
+        align-items: start;
+        gap: 10px 12px;
+        padding: 16px 16px 14px;
+    }
+
+    .cookie-icon {
+        grid-area: icon;
+        width: 38px;
+        height: 38px;
+        font-size: 13px;
+    }
+
+    .cookie-text { grid-area: text; }
+    .cookie-text strong { font-size: 14.5px; margin: 2px 0 3px; }
+    .cookie-text p { font-size: 13px; line-height: 1.5; }
+
+    .cookie-actions {
+        grid-area: actions;
+        flex-direction: row;
+        margin-top: 2px;
+    }
+
+    .cookie-actions .btn {
+        flex: 1 1 0;
+        width: auto;
+        padding: 10px 12px;
+        font-size: 13.5px;
+    }
+}
+
+/* =========================================================
+   UI FIX ROUND — alerts, courts heading, court detail panel,
+   location row, back arrows
+   ========================================================= */
+
+/* 1. Alerts: tinted card + coloured left rail + solid icon chip so a
+   notification reads as a notification instead of blending into the page. */
+.toast {
+    background: var(--t-bg, var(--bg));
+    border: 1px solid var(--t-border, var(--line));
+}
+
+.toast-success { --t-bg: #f0fdf4; --t-border: #86efac; }
+.toast-error   { --t-bg: #fef2f2; --t-border: #fca5a5; }
+.toast-warning { --t-bg: #fffbeb; --t-border: #fcd34d; }
+.toast-info    { --t-bg: #eff6ff; --t-border: #93c5fd; }
+
+.toast .toast-icon {
+    background: var(--t-color, var(--brand));
+    color: #ffffff;
+    box-shadow: 0 3px 8px -2px rgba(10, 20, 15, 0.35);
+}
+
+html[data-theme="dark"] .toast-success { --t-bg: rgba(52, 211, 153, 0.12); --t-border: rgba(52, 211, 153, 0.38); }
+html[data-theme="dark"] .toast-error   { --t-bg: rgba(248, 113, 113, 0.12); --t-border: rgba(248, 113, 113, 0.38); }
+html[data-theme="dark"] .toast-warning { --t-bg: rgba(251, 191, 36, 0.12);  --t-border: rgba(251, 191, 36, 0.38); }
+html[data-theme="dark"] .toast-info    { --t-bg: rgba(96, 165, 250, 0.12);  --t-border: rgba(96, 165, 250, 0.38); }
+
+/* 2. Courts page: keep the venue count on the heading line instead of
+   dropping it onto a lonely row under the title. */
+.count-short { display: none; }
+
+@media (max-width: 820px) {
+    body.courts-page .page-head {
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+
+    body.courts-page .page-head > div:first-child {
+        flex: 1 1 auto !important;
+        min-width: 0;
+    }
+
+    body.courts-page .page-head-meta {
+        flex: 0 0 auto;
+        width: auto !important;
+    }
+
+    body.courts-page .page-title {
+        font-size: clamp(19px, 5.6vw, 26px) !important;
+    }
+
+    body.courts-page .courts-count-pill {
+        white-space: nowrap;
+        font-size: 11px;
+        padding: 4px 8px;
+    }
+
+    body.courts-page .count-long { display: none; }
+    body.courts-page .count-short { display: inline; }
+}
+
+/* 3. Court detail: the flex column inherited align-items:start, so the
+   booking panel shrink-wrapped to its widest row (462px) and the date
+   chips / slot tabs were clipped off the right edge. */
+@media (max-width: 940px) {
+    .ground-detail { align-items: stretch; }
+    .ground-detail > .booking-panel { width: 100%; }
+}
+
+@media (max-width: 560px) {
+    /* Date picker: five equal chips that fit the panel, calendar button
+       on its own full-width row. */
+    .date-chips {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+        overflow: visible;
+    }
+
+    .date-chips .date-chip {
+        min-width: 0;
+        padding: 6px 2px;
+    }
+
+    .date-chips .date-chip-cal {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 10px;
+    }
+
+    /* Time-of-day tabs: 2x2 instead of a clipped horizontal scroller. */
+    .slot-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        overflow: visible;
+    }
+
+    .slot-tabs .slot-tab {
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    /* Slots: three across on most phones, two on the narrowest. */
+    .slot-grid {
+        grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important;
+        gap: 6px;
+    }
+
+    /* Location: address gets the full width, map button sits below it. */
+    .info-row-location {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .info-row-location .info-loc-text {
+        flex: 1 1 100%;
+    }
+
+    .info-row-location .btn-view-location {
+        margin-left: 0;
+    }
+}
+
+/* 4. Back arrows: browse/dashboard pages already carry navigation. Keep the
+   arrow only on the auth + verification flows and the booking/payment steps
+   where leaving mid-flow needs an explicit way back. */
+body:not(.auth-page):not(.flow-page) .page-back-arrow {
+    display: none !important;
+}
+
+/* =========================================================
+   UI FIX ROUND 2 — location line, similar heading, export
+   buttons, custom date, booking summary, legal hero, FAQ
+   ========================================================= */
+
+/* 1. Location: one line with the map button. On phones the "Location:"
+   label is redundant next to the address + button, and dropping it keeps
+   the button beside the address instead of below it. */
+@media (max-width: 560px) {
+    .info-row-location {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .info-row-location .info-lbl {
+        display: none;
+    }
+
+    .info-row-location .info-loc-text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .info-row-location .btn-view-location {
+        flex: 0 0 auto;
+        margin-left: auto;
+        padding: 4px 9px;
+        font-size: 11.5px;
+    }
+}
+
+/* 2. Similar courts heading matches "Reviews & Ratings" (left aligned). */
+.similar-courts .section-head,
+.similar-courts .section-title {
+    text-align: left !important;
+}
+
+/* 3. "Add custom date": a dashed add-control instead of a filled chip, so it
+   reads as "pick another day" rather than another quick-pick date. */
+.date-chips .date-chip-cal {
+    border-style: dashed;
+    background: transparent;
+    color: var(--brand-700);
+}
+
+.date-chips .date-chip-cal:hover {
+    background: var(--brand-soft);
+    border-style: solid;
+}
+
+/* 4. Booking summary: date on one line, full time range on the next. The old
+   single line wrapped between the start and end time. */
+.bp-sum-when {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.bp-sum-when .sum-date {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.bp-sum-when .sum-time {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+
+/* 5. Export buttons: compact, and beside the title when they are the only
+   header action (My Bookings, Contact Messages). */
+@media (max-width: 820px) {
+    .page-head .actions .btn-export,
+    .dash-head-main .actions .btn-export,
+    .title-back-row .btn-export {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        padding: 6px 10px;
+        font-size: 12.5px;
+    }
+
+    .page-head .actions.actions-compact,
+    .dash-head-main .actions.actions-compact {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+    }
+
+    .page-head .actions.actions-compact .btn,
+    .dash-head-main .actions.actions-compact .btn {
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }
+
+    .page-head.has-export {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+
+    .page-head.has-export > div:first-child {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+    }
+
+    .page-head.has-export .actions {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .page-head.has-export .actions .btn {
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }
+
+    .page-head.has-export .dash-head-main {
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+    }
+
+    .page-head.has-export .dash-head-main > .page-title {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+/* 6. Legal pages: keep the updated chip on the heading line, and remove the
+   divider/margin that left a large gap after the summary. */
+.content-hero--narrow {
+    border-bottom: 0 !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 8px !important;
+}
+
+@media (max-width: 760px) {
+    .content-hero--narrow {
+        padding-bottom: 0 !important;
+        margin-bottom: 8px !important;
+    }
+
+    .content-hero--narrow .title-back-row {
+        flex-wrap: nowrap !important;
+    }
+
+    .content-hero--narrow .title-back-row h1 {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .content-hero--narrow .updated-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
+/* 7. FAQ search: in the stacked toolbar the 340px flex-basis applied to the
+   HEIGHT, turning the search box into a 340px-tall block. */
+@media (max-width: 767px) {
+    .faq-toolbar .faq-search {
+        flex: 0 0 auto;
+        height: 44px;
+        min-height: 44px;
+        max-width: 100%;
+    }
+}
+
+/* =========================================================
+   ROUND 3 — review empty state, city tabs incl. Bhaktapur,
+   hero time-slot width
+   ========================================================= */
+
+/* Reviews empty state: only the action button under the title. The star is
+   the only block-level icon; a button icon must sit on the text baseline. */
+.reviews-empty-state > i {
+    display: block;
+}
+
+.reviews-empty-state .btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    line-height: 1 !important;
+}
+
+.reviews-empty-state .btn i {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    color: inherit !important;
+}
+
+.reviews-empty-state .btn span {
+    display: inline-block;
+    line-height: 1;
+}
+
+/* City tabs: All / Kathmandu / Lalitpur / Bhaktapur on a single line. */
+@media (max-width: 768px) {
+    .court-location-pills {
+        width: 100% !important;
+        max-width: 100% !important;
+        justify-content: space-between !important;
+        gap: 3px !important;
+        padding: 3px !important;
+        overflow: visible !important;
+    }
+
+    .court-location-pills .loc-pill {
+        flex: 0 1 auto !important;
+        min-width: 0 !important;
+        padding: 5px 8px !important;
+        font-size: 11.5px !important;
+        gap: 4px !important;
+    }
+
+    .court-location-pills .loc-pill-count {
+        font-size: 10px !important;
+        line-height: 15px !important;
+        min-width: 15px !important;
+        padding: 0 4px !important;
+    }
+}
+
+@media (max-width: 359px) {
+    .court-location-pills .loc-pill-count {
+        display: none !important;
+    }
+}
+
+/* Hero search stays on ONE row on phones. The time-slot trigger shows the
+   period and the range as separate spans (see core.js); the period is hidden
+   here so the actual times fit in the narrow third column. */
+.hqs-field-slot .gs-select-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.hqs-field-slot .gs-label-time {
+    white-space: nowrap !important;
+}
+
+.hqs-field-slot .gs-label-time-short {
+    display: none;
+}
+
+@media (max-width: 379px) {
+    .hqs-field-slot .gs-label-time {
+        display: none !important;
+    }
+
+    .hqs-field-slot .gs-label-time-short {
+        display: inline !important;
+        white-space: nowrap !important;
+        font-size: 10px !important;
+    }
+}
+
+@media (max-width: 340px) {
+    .hero-quick-search .hqs-field-date .hqs-input {
+        font-size: 10px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-quick-search {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1fr) 38px !important;
+        grid-template-areas: none !important;
+        height: 54px !important;
+        min-height: 54px !important;
+        column-gap: 1px !important;
+    }
+
+    .hero-quick-search .hqs-field-loc,
+    .hero-quick-search .hqs-field-date,
+    .hero-quick-search .hqs-field-slot,
+    .hero-quick-search .hqs-submit {
+        grid-area: auto !important;
+    }
+
+    .hero-quick-search .hqs-field-slot {
+        border-top: 0 !important;
+        border-right: none !important;
+        height: 46px !important;
+        min-height: 46px !important;
+        margin-top: 0 !important;
+        padding-right: 2px !important;
+    }
+
+    .hero-quick-search .hqs-field-slot .gs-select-trigger {
+        padding-right: 0 !important;
+    }
+
+    .hero-quick-search .hqs-field-slot .gs-select-arrow {
+        margin-left: 0 !important;
+    }
+
+    .hero-quick-search .hqs-submit {
+        align-self: center !important;
+    }
+
+    .hero-quick-search .hqs-btn {
+        height: 38px !important;
+        min-height: 38px !important;
+        width: 38px !important;
+        padding: 0 !important;
+    }
+
+    .hero-quick-search .hqs-field-slot .gs-label-period {
+        display: none !important;
+    }
+
+    .hero-quick-search .hqs-control .gs-select-label {
+        font-size: 11px !important;
+    }
+
+    /* Keep the chevron right next to the value instead of at the far edge. */
+    .hero-quick-search .hqs-field-loc .gs-select-label,
+    .hero-quick-search .hqs-field-slot .gs-select-label {
+        flex: 0 1 auto !important;
+    }
+
+    .hero-quick-search .hqs-select,
+    .hero-quick-search .hqs-input {
+        font-size: 11px !important;
+    }
+
+    .hero-quick-search .hqs-field-slot .gs-select-label {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
+    }
+}
+
+/* Confirmation dialog: keep Cancel and Confirm on the same line on phones. */
+@media (max-width: 520px) {
+    .modal-actions {
+        flex-direction: row !important;
+        gap: 8px !important;
+        margin-top: 16px !important;
+    }
+
+    .modal-actions .btn {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-height: 42px !important;
+        padding: 10px 10px !important;
+        font-size: 13px !important;
+    }
+}
+
+
+/* =========================================================
+   BACKDROP BLUR SYSTEM (Panels, Popups, Modals, Cookie Notice)
+   ========================================================= */
+/* Notifications & Profile Menu backdrops (both desktop & mobile) */
+body.panel-open .site-header {
+    z-index: 1100 !important;
+}
+
+body.panel-open::after {
+    content: '' !important;
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    z-index: 1050 !important;
+    background: rgba(6, 12, 9, 0.28) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    animation: fadeIn 0.18s ease !important;
+    cursor: pointer !important;
+}
+
+.bell-panel,
+.profile-menu {
+    z-index: 1101 !important;
+}
+
+/* Cookie notice backdrop blur */
+body.cookie-open::before,
+body:has(.cookie-banner.show)::before {
+    content: '' !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 195 !important;
+    background: rgba(6, 12, 9, 0.25) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    pointer-events: none !important;
+    animation: fadeIn 0.3s ease !important;
+}
+
+.cookie-banner {
+    z-index: 200 !important;
+}
+
+/* Modals & Dialog backdrops */
+.palette-backdrop,
+.hs-scrim,
+dialog::backdrop,
+.gs-dialog::backdrop {
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+}
+
+html[data-theme="dark"] body.panel-open::after {
+    background: rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-theme="dark"] body.cookie-open::before,
+html[data-theme="dark"] body:has(.cookie-banner.show)::before {
+    background: rgba(0, 0, 0, 0.45) !important;
+}
+
+
+/* =========================================================
+   MOBILE PROFILE POPUP WIDTH & EMAIL CONTAINMENT POLISH
+   ========================================================= */
+@media (max-width: 768px) {
+    .profile-menu {
+        width: 204px !important;
+        max-width: calc(100vw - 24px) !important;
+    }
+
+    .profile-menu-head {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 8px 6px 9px 4px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+    }
+
+    .profile-menu-head .avatar {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 13px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .profile-menu-head .chip-name {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: calc(100% - 40px) !important;
+        max-width: calc(100% - 40px) !important;
+        overflow: hidden !important;
+    }
+
+    .profile-menu-head .chip-name span {
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        color: var(--ink) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: block !important;
+        line-height: 1.25 !important;
+    }
+
+    .profile-menu-head .chip-name em {
+        font-size: 11px !important;
+        font-weight: 400 !important;
+        font-style: normal !important;
+        color: var(--ink-3) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        display: block !important;
+        line-height: 1.25 !important;
+    }
+
+    .profile-menu a,
+    .profile-menu button.pm-theme,
+    .profile-menu button.pm-danger {
+        height: 36px !important;
+        padding: 0 10px !important;
+        font-size: 13px !important;
+        gap: 8px !important;
+    }
+}
+
+/* =========================================================
+   HEADER POPUPS UNIFIED POSITIONING & ANIMATION (BELL & PROFILE)
+   ========================================================= */
+.site-header .nav-auth {
+    position: relative !important;
+}
+
+.site-header .bell-wrap,
+.site-header .profile-wrap {
+    position: static !important;
+}
+
+.bell-panel {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    right: 0 !important;
+    left: auto !important;
+    width: min(350px, calc(100vw - 28px)) !important;
+    max-width: calc(100vw - 28px) !important;
+    box-sizing: border-box !important;
+    background: var(--bg, #fff) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    padding: 10px 12px 8px !important;
+    z-index: 1101 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(6px) !important;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+}
+
+.bell-wrap.open .bell-panel {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+}
+
+.bell-panel::before {
+    content: '' !important;
+    position: absolute !important;
+    top: -6px !important;
+    right: 60.5px !important;
+    width: 11px !important;
+    height: 11px !important;
+    background: var(--bg, #fff) !important;
+    border-top: 1px solid var(--line) !important;
+    border-left: 1px solid var(--line) !important;
+    border-bottom: none !important;
+    border-right: none !important;
+    transform: rotate(45deg) !important;
+    border-radius: 2px 0 0 0 !important;
+    z-index: 2 !important;
+}
+
+.profile-menu::before {
+    right: 13.5px !important;
+}
+
+/* =========================================================
+   POPUP SCROLL LOCK & OVERSCROLL CONTAINMENT
+   ========================================================= */
+body.panel-open::after,
+body.cookie-open::before,
+body:has(.cookie-banner.show)::before,
+.popup-backdrop,
+.msg-backdrop,
+.hs-scrim,
+dialog::backdrop,
+.gs-dialog::backdrop,
+.modal-overlay,
+.sidebar-scrim,
+.nav-overlay {
+    touch-action: none !important;
+    overscroll-behavior: contain !important;
+}
+
+.bell-list,
+.cookie-banner,
+.modal,
+.msg-card,
+.gs-dialog,
+dialog,
+.bdrawer-panel,
+.bn-more-panel,
+.mfx-sheet,
+.hs-results {
+    overscroll-behavior: contain !important;
 }

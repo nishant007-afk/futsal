@@ -69,7 +69,10 @@ document.addEventListener('DOMContentLoaded', function () {
         setNavOpen = function (open) {
             mainNav.classList.toggle('open', open);
             document.body.classList.toggle('nav-open', open);
+            document.documentElement.classList.toggle('nav-open', open);
             document.body.classList.toggle('nav-locked', open);
+            document.documentElement.classList.toggle('nav-locked', open);
+            if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
             navToggle.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars-staggered"></i>';
             if (open) {
                 navLockY = window.scrollY;
@@ -136,6 +139,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function refreshPanelBackdrop() {
         const anyOpen = !!(bellWrap && bellWrap.classList.contains('open')) || !!(profileWrap && profileWrap.classList.contains('open'));
         document.body.classList.toggle('panel-open', anyOpen);
+        document.documentElement.classList.toggle('panel-open', anyOpen);
+        if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
     }
 
     const bellBtn = document.getElementById('bellBtn');
@@ -254,18 +259,21 @@ document.addEventListener('DOMContentLoaded', function () {
             return !window.matchMedia('(min-width: 821px)').matches;
         }
         function onScroll() {
-            const y = window.scrollY;
+            const y = Math.max(0, window.scrollY);
             const delta = y - lastY;
-            if (delta > 6 && isUserScrolling()) {
-                // scrolling down -> hide the top navbar only; keep bottom nav visible on mobile
+            if (y <= 80) {
+                // At or near the top of the page (<= 80px), navbar must always stay revealed
+                siteHeader.classList.remove('collapsed');
+            } else if (delta > 6 && isUserScrolling()) {
+                // scrolling down and past header -> hide top navbar only; keep bottom nav visible on mobile
                 siteHeader.classList.add('collapsed');
                 // mobile only: dismiss the slide-in nav drawer if open
                 if (isCompactHeader() && mainNav && mainNav.classList.contains('open') && typeof setNavOpen === 'function') {
                     setNavOpen(false);
                     document.body.classList.remove('nav-open');
                 }
-            } else if ((delta < -6 && isUserScrolling()) || y <= 8) {
-                // scrolling up (or near the top) -> reveal the top navbar
+            } else if (delta < -6 && isUserScrolling()) {
+                // scrolling up -> reveal top navbar
                 siteHeader.classList.remove('collapsed');
             }
             siteHeader.classList.toggle('scrolled', y > 12);
@@ -330,18 +338,33 @@ document.addEventListener('DOMContentLoaded', function () {
     function getCardGallery(card) {
         const gal = card.querySelector('.card-gallery');
         if (!gal) return null;
-        if (!gal._imgs) {
-            try { gal._imgs = JSON.parse(gal.getAttribute('data-images') || '[]'); } catch (err) { gal._imgs = []; }
-            gal._idx = 0;
+        const raw = gal.getAttribute('data-images') || '[]';
+        if (!gal._imgs || gal._rawImages !== raw) {
+            try { gal._imgs = JSON.parse(raw); } catch (err) { gal._imgs = []; }
+            gal._rawImages = raw;
+            if (typeof gal._idx !== 'number') gal._idx = 0;
         }
-        return gal._imgs.length > 1 ? gal : null;
+        return (gal._imgs && gal._imgs.length > 1) ? gal : null;
+    }
+
+    function preloadGallery(gal) {
+        if (!gal || !gal._imgs || gal._preloaded) return;
+        gal._preloaded = true;
+        for (let i = 0; i < gal._imgs.length; i++) {
+            const url = gal._imgs[i];
+            if (url) {
+                const im = new Image();
+                im.src = url;
+            }
+        }
     }
 
     function setCardPhoto(card, i) {
         const gal = getCardGallery(card);
         if (!gal) return;
         const imgs = gal._imgs;
-        const idx = Math.min(Math.max(i, 0), imgs.length - 1);
+        const n = imgs.length;
+        const idx = Math.min(Math.max(i, 0), n - 1);
         const cover = card.querySelector('.card-cover');
         if (cover && imgs[idx]) {
             cover.loading = 'eager';
@@ -352,76 +375,126 @@ document.addEventListener('DOMContentLoaded', function () {
         if (cur) cur.textContent = String(idx + 1);
         const prev = gal.querySelector('.card-gprev');
         const next = gal.querySelector('.card-gnext');
-        if (prev) prev.hidden = idx <= 0;
-        if (next) next.hidden = idx >= imgs.length - 1;
+        if (prev) prev.hidden = (idx <= 0 || n <= 1);
+        if (next) next.hidden = (idx >= n - 1 || n <= 1);
     }
 
     function stepCardPhoto(card, dir) {
         const gal = getCardGallery(card);
         if (!gal) return;
-        setCardPhoto(card, gal._idx + dir);
-    }
-
-    /* Keep the desktop hover zoom (scale 1.03) inside inline swipe transforms. */
-    function cardCoverTx(x) {
-        const hoverable = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-        return 'translateX(' + x + 'px)';
-    }
-
-    /* Gallery swipe: the old photo slides out while the new one slides in
-       from the opposite edge, both on the same eased curve. fromX is the
-       live drag offset (0 for arrow clicks) so a released drag hands off
-       seamlessly. */
-    function cardSlideSwap(card, dir, fromX) {
-        const gal = getCardGallery(card);
-        const cover = card.querySelector('.card-cover');
-        if (!gal || !cover) { stepCardPhoto(card, dir); return; }
-        if (gal._anim) finishCardSlide(card);
-        gal._anim = true;
-        const host = cover.parentNode;
-        const W = cover.offsetWidth || host.offsetWidth;
-        const startX = fromX || 0;
-        const enterX = dir > 0 ? W : -W;
-        const exitX = dir > 0 ? -W : W;
-        const ghost = cover.cloneNode(false);
-        ghost.removeAttribute('id');
-        ghost.alt = '';
-        ghost.style.position = 'absolute';
-        ghost.style.left = '0';
-        ghost.style.top = '0';
-        ghost.style.width = W + 'px';
-        ghost.style.height = '100%';
-        ghost.style.zIndex = '1';
-        ghost.style.transform = '';
-        ghost.style.transition = '';
-        host.insertBefore(ghost, cover.nextSibling);
-        stepCardPhoto(card, dir);
-        cover.style.setProperty('transition', 'none', 'important');
-        cover.style.setProperty('transform', cardCoverTx(enterX), 'important');
-        cover.style.setProperty('z-index', '2', 'important');
-        void cover.offsetWidth;
-        const ease = 'transform .34s cubic-bezier(.2,.7,.3,1)';
-        cover.style.setProperty('transition', ease, 'important');
-        cover.style.setProperty('transform', cardCoverTx(0), 'important');
-        ghost.style.setProperty('transition', ease, 'important');
-        ghost.style.setProperty('transform', cardCoverTx(exitX), 'important');
-        gal._ghost = ghost;
-        setTimeout(function () { finishCardSlide(card); }, 360);
+        setCardPhoto(card, (gal._idx || 0) + dir);
     }
 
     function finishCardSlide(card) {
         const gal = card.querySelector('.card-gallery');
-        if (gal && gal._ghost) {
-            if (gal._ghost.parentNode) gal._ghost.parentNode.removeChild(gal._ghost);
-            gal._ghost = null;
+        if (!gal) return;
+        if (gal._tid) {
+            clearTimeout(gal._tid);
+            gal._tid = null;
         }
         const cover = card.querySelector('.card-cover');
+        const comp = gal._companion;
+        gal._companion = null;
+
+        if (typeof gal._targetIdx === 'number' && gal._imgs && gal._imgs[gal._targetIdx]) {
+            gal._idx = gal._targetIdx;
+            delete gal._targetIdx;
+            if (cover) {
+                cover.src = gal._imgs[gal._idx];
+            }
+        }
         if (cover) {
+            cover.style.setProperty('transition', 'none', 'important');
+            cover.style.setProperty('transform', 'none', 'important');
+            void cover.offsetWidth;
             cover.style.removeProperty('transition');
             cover.style.removeProperty('transform');
             cover.style.removeProperty('z-index');
+            cover.style.removeProperty('will-change');
+            cover.style.removeProperty('position');
         }
-        if (gal) gal._anim = false;
+        if (comp && comp.parentNode) {
+            comp.parentNode.removeChild(comp);
+        }
+        const n = gal._imgs ? gal._imgs.length : 1;
+        const curIdx = gal._idx || 0;
+        const cur = gal.querySelector('.gallery-counter-current');
+        if (cur) cur.textContent = String(curIdx + 1);
+        const prev = gal.querySelector('.card-gprev');
+        const next = gal.querySelector('.card-gnext');
+        if (prev) prev.hidden = (curIdx <= 0 || n <= 1);
+        if (next) next.hidden = (curIdx >= n - 1 || n <= 1);
+        gal._anim = false;
+    }
+
+    /* Arrow click slide: active photo slides out while companion photo slides in
+       alongside it, bounded at first and last image. */
+    function cardSlideSwap(card, dir) {
+        const gal = getCardGallery(card);
+        const cover = card.querySelector('.card-cover');
+        if (!gal || !cover) return;
+
+        const imgs = gal._imgs;
+        const n = imgs.length;
+        const curIdx = typeof gal._idx === 'number' ? gal._idx : 0;
+
+        // Block past start and end
+        if (dir < 0 && curIdx <= 0) return;
+        if (dir > 0 && curIdx >= n - 1) return;
+
+        if (gal._anim) finishCardSlide(card);
+        gal._anim = true;
+
+        const host = cover.parentNode;
+        const W = cover.offsetWidth || host.offsetWidth || 300;
+        const targetIdx = curIdx + dir;
+        const targetSrc = imgs[targetIdx];
+
+        const companion = document.createElement('img');
+        companion.className = 'card-cover card-cover-companion';
+        companion.alt = '';
+        companion.loading = 'eager';
+        companion.decoding = 'async';
+        companion.draggable = false;
+        companion.src = targetSrc;
+        companion.style.position = 'absolute';
+        companion.style.top = '0';
+        companion.style.left = '0';
+        companion.style.width = '100%';
+        companion.style.height = '100%';
+        companion.style.objectFit = 'cover';
+        companion.style.zIndex = '1';
+        companion.style.pointerEvents = 'none';
+        companion.style.willChange = 'transform';
+
+        const enterX = dir > 0 ? W : -W;
+        const exitX = dir > 0 ? -W : W;
+
+        companion.style.transform = 'translate3d(' + enterX + 'px, 0, 0)';
+        companion.style.transition = 'none';
+
+        cover.style.position = 'relative';
+        cover.style.zIndex = '1';
+        cover.style.willChange = 'transform';
+        cover.style.transition = 'none';
+        cover.style.transform = 'translate3d(0, 0, 0)';
+
+        host.appendChild(companion);
+        gal._companion = companion;
+        gal._targetIdx = targetIdx;
+
+        void companion.offsetWidth; // Force layout
+
+        const ease = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)';
+        cover.style.transition = ease;
+        companion.style.transition = ease;
+
+        cover.style.transform = 'translate3d(' + exitX + 'px, 0, 0)';
+        companion.style.transform = 'translate3d(0, 0, 0)';
+
+        gal._tid = setTimeout(function () {
+            finishCardSlide(card);
+        }, 300);
     }
 
     /* Whole-card click: tapping a venue card anywhere opens it, except on the
@@ -431,14 +504,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!(t instanceof Element)) return;
         const card = t.closest('.card[data-href]');
         if (!card) return;
-        if (card._swiped && Date.now() - card._swiped < 500) return;
+        if (card._swiped && Date.now() - card._swiped < 600) return;
         if (t.closest('a, button, input, textarea, select, label, [data-confirm], .fav-toggle, .card-gallery')) return;
         const href = card.getAttribute('data-href');
         if (!href || href === '#' || href === 'javascript:void(0)') return;
         window.location.href = href;
     });
 
-    /* Arrows: step the card cover. */
+    /* Arrows: step the card cover (bounded at beginning & end). */
     document.addEventListener('click', function (e) {
         const t = e.target;
         if (!(t instanceof Element)) return;
@@ -446,70 +519,232 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!btn) return;
         const card = btn.closest('.card');
         if (!card) return;
+        if (card._swiped && Date.now() - card._swiped < 600) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         const gal = getCardGallery(card);
         if (!gal) return;
-        if (btn.classList.contains('card-gprev')) {
-            if (gal._idx > 0) cardSlideSwap(card, -1, 0);
-        } else {
-            if (gal._idx < gal._imgs.length - 1) cardSlideSwap(card, 1, 0);
-        }
+        if (gal._anim) return;
+        const dir = btn.classList.contains('card-gprev') ? -1 : 1;
+        const curIdx = typeof gal._idx === 'number' ? gal._idx : 0;
+        if (dir < 0 && curIdx <= 0) return;
+        if (dir > 0 && curIdx >= gal._imgs.length - 1) return;
+        preloadGallery(gal);
+        cardSlideSwap(card, dir);
     });
 
-    /* Pointer swipe on card covers: horizontal drag swaps the photo,
-       vertical movement still scrolls the page (touch-action: pan-y). */
+    /* Pointer swipe on card covers: real-time adjacent image tracking during
+       swipe. Bounded at start and end: does not allow swiping past 1st or last image.
+       Vertical movement scrolls the page smoothly (touch-action: pan-y). */
     (function () {
         let drag = null;
+
+        document.addEventListener('pointerenter', function (e) {
+            if (!(e.target instanceof Element)) return;
+            const card = e.target.closest('.card');
+            if (!card) return;
+            const gal = getCardGallery(card);
+            if (gal) preloadGallery(gal);
+        }, true);
+
         document.addEventListener('pointerdown', function (e) {
             if (!(e.target instanceof Element)) return;
             const card = e.target.closest('.card');
-            if (!card || !getCardGallery(card)) return;
-            if (e.target.closest('button, a, input, label, select, textarea, .fav-toggle')) return;
+            if (!card) return;
+            const gal = getCardGallery(card);
+            if (!gal) return;
+            if (e.target.closest('button, a, input, label, select, textarea, .fav-toggle, .card-gnav')) return;
             if (e.button > 0) return;
-            if (getCardGallery(card)._anim) return;
-            drag = { card: card, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, t: Date.now() };
+
+            if (gal._anim) {
+                finishCardSlide(card);
+            }
+            preloadGallery(gal);
+
+            drag = {
+                card: card,
+                gal: gal,
+                id: e.pointerId,
+                targetEl: e.target,
+                x: e.clientX,
+                y: e.clientY,
+                dx: 0,
+                on: false,
+                t: Date.now(),
+                companion: null,
+                targetIdx: -1
+            };
         });
+
         document.addEventListener('pointermove', function (e) {
             if (!drag || e.pointerId !== drag.id) return;
-            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            const dx = e.clientX - drag.x;
+            const dy = e.clientY - drag.y;
+
             if (!drag.on) {
-                if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
-                if (Math.abs(dx) <= 10) return;
+                if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+                    drag = null;
+                    return;
+                }
+                if (Math.abs(dx) <= 8) return;
                 drag.on = true;
-                const c0 = drag.card.querySelector('.card-cover');
-                if (c0) c0.style.setProperty('transition', 'none', 'important');
+                try {
+                    if (drag.targetEl && drag.targetEl.setPointerCapture) {
+                        drag.targetEl.setPointerCapture(e.pointerId);
+                    }
+                } catch (err) {}
             }
+
             drag.dx = dx;
-            const cover = drag.card.querySelector('.card-cover');
-            if (cover) cover.style.setProperty('transform', cardCoverTx(dx), 'important');
+            const card = drag.card;
+            const gal = drag.gal;
+            const cover = card.querySelector('.card-cover');
+            if (!cover) return;
+
+            const host = cover.parentNode;
+            const W = cover.offsetWidth || host.offsetWidth || 300;
+            const imgs = gal._imgs;
+            const n = imgs.length;
+            const curIdx = typeof gal._idx === 'number' ? gal._idx : 0;
+
+            // AT BEGINNING OR END: DO NOT LET SWIPE PAST BOUNDARY
+            const atStart = (curIdx <= 0 && dx > 0);
+            const atEnd = (curIdx >= n - 1 && dx < 0);
+
+            if (atStart || atEnd) {
+                // Clamped firmly at edge: image stays in place, no void exposed, no companion
+                cover.style.transform = 'translate3d(0, 0, 0)';
+                if (drag.companion) {
+                    drag.companion.style.display = 'none';
+                }
+                drag.targetIdx = -1;
+                return;
+            }
+
+            // Valid direction within [0, n - 1]
+            const targetIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+            if (targetIdx < 0 || targetIdx >= n) {
+                cover.style.transform = 'translate3d(0, 0, 0)';
+                if (drag.companion) drag.companion.style.display = 'none';
+                drag.targetIdx = -1;
+                return;
+            }
+            drag.targetIdx = targetIdx;
+
+            if (!drag.companion) {
+                const comp = document.createElement('img');
+                comp.className = 'card-cover card-cover-companion';
+                comp.alt = '';
+                comp.loading = 'eager';
+                comp.decoding = 'async';
+                comp.draggable = false;
+                comp.style.position = 'absolute';
+                comp.style.top = '0';
+                comp.style.left = '0';
+                comp.style.width = '100%';
+                comp.style.height = '100%';
+                comp.style.objectFit = 'cover';
+                comp.style.zIndex = '1';
+                comp.style.pointerEvents = 'none';
+                comp.style.transition = 'none';
+                comp.style.willChange = 'transform';
+                comp.src = imgs[targetIdx];
+                host.appendChild(comp);
+                drag.companion = comp;
+
+                cover.style.position = 'relative';
+                cover.style.zIndex = '1';
+                cover.style.transition = 'none';
+                cover.style.willChange = 'transform';
+            } else {
+                drag.companion.style.display = 'block';
+                const targetSrc = imgs[targetIdx];
+                if (drag.companion.src !== targetSrc) {
+                    drag.companion.src = targetSrc;
+                }
+            }
+
+            const companionBaseX = dx < 0 ? W : -W;
+            cover.style.transform = 'translate3d(' + dx + 'px, 0, 0)';
+            drag.companion.style.transform = 'translate3d(' + (companionBaseX + dx) + 'px, 0, 0)';
         });
+
         function endDrag(e) {
             if (!drag) return;
             if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
             const d = drag;
             drag = null;
-            if (!d.on) return;
+
+            try {
+                if (d.targetEl && d.targetEl.releasePointerCapture && d.targetEl.hasPointerCapture && d.targetEl.hasPointerCapture(d.id)) {
+                    d.targetEl.releasePointerCapture(d.id);
+                }
+            } catch (err) {}
+
+            if (!d.on) {
+                if (d.companion && d.companion.parentNode) {
+                    d.companion.parentNode.removeChild(d.companion);
+                }
+                return;
+            }
+
             d.card._swiped = Date.now();
             const cover = d.card.querySelector('.card-cover');
-            if (!cover) return;
-            if (Math.abs(d.dx) < 45 || Date.now() - d.t > 900) {
-                cover.style.setProperty('transition', 'transform .2s ease-out', 'important');
-                cover.style.setProperty('transform', cardCoverTx(0), 'important');
-                setTimeout(function () { cover.style.removeProperty('transition'); cover.style.removeProperty('transform'); }, 230);
-                return;
+            const gal = d.gal;
+            if (!cover || !gal) return;
+
+            const host = cover.parentNode;
+            const W = cover.offsetWidth || host.offsetWidth || 300;
+            const dt = Math.max(1, Date.now() - d.t);
+            const v = Math.abs(d.dx) / dt;
+            const isSwipe = (Math.abs(d.dx) >= 45) || (v > 0.45 && Math.abs(d.dx) >= 25);
+
+            const curIdx = typeof gal._idx === 'number' ? gal._idx : 0;
+            const n = gal._imgs.length;
+            const isBlockedEdge = (curIdx <= 0 && d.dx > 0) || (curIdx >= n - 1 && d.dx < 0);
+
+            if (isSwipe && d.companion && d.targetIdx >= 0 && !isBlockedEdge) {
+                gal._anim = true;
+                const dir = d.dx < 0 ? 1 : -1;
+                const exitX = dir > 0 ? -W : W;
+
+                const ease = 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)';
+                cover.style.transition = ease;
+                d.companion.style.transition = ease;
+
+                cover.style.transform = 'translate3d(' + exitX + 'px, 0, 0)';
+                d.companion.style.transform = 'translate3d(0, 0, 0)';
+
+                gal._companion = d.companion;
+                gal._targetIdx = d.targetIdx;
+
+                gal._tid = setTimeout(function () {
+                    finishCardSlide(d.card);
+                }, 280);
+            } else {
+                // Snap back to 0
+                gal._anim = true;
+                const companionBaseX = d.dx < 0 ? W : -W;
+                const ease = 'transform 0.2s ease-out';
+                cover.style.transition = ease;
+                cover.style.transform = 'translate3d(0, 0, 0)';
+                if (d.companion) {
+                    d.companion.style.transition = ease;
+                    d.companion.style.transform = 'translate3d(' + companionBaseX + 'px, 0, 0)';
+                }
+                gal._companion = d.companion;
+                gal._targetIdx = gal._idx;
+
+                gal._tid = setTimeout(function () {
+                    finishCardSlide(d.card);
+                }, 220);
             }
-            const gal = getCardGallery(d.card);
-            const dir = d.dx < 0 ? 1 : -1;
-            const atEdge = !gal || (dir > 0 && gal._idx >= gal._imgs.length - 1) || (dir < 0 && gal._idx <= 0);
-            if (atEdge) {
-                cover.style.transition = 'transform .2s ease-out';
-                cover.style.transform = cardCoverTx(0);
-                setTimeout(function () { cover.style.transition = ''; cover.style.transform = ''; }, 230);
-                return;
-            }
-            cardSlideSwap(d.card, dir, d.dx);
         }
+
         document.addEventListener('pointerup', endDrag);
         document.addEventListener('pointercancel', endDrag);
     })();
@@ -1147,12 +1382,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 } catch (e) {}
             }
             cookieBanner.classList.remove('show');
+            document.body.classList.remove('cookie-open');
+            document.documentElement.classList.remove('cookie-open');
+            if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
         }
         const saved = (function () {
             try { return localStorage.getItem('futsal_cookie_consent'); } catch (e) { return null; }
         })();
         if (!saved) {
-            setTimeout(function () { cookieBanner.classList.add('show'); }, 600);
+            setTimeout(function () {
+                cookieBanner.classList.add('show');
+                document.body.classList.add('cookie-open');
+                document.documentElement.classList.add('cookie-open');
+                if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
+            }, 600);
         }
         const accept = document.getElementById('cookieAccept');
         const decline = document.getElementById('cookieDecline');
@@ -2155,6 +2398,9 @@ document.addEventListener('DOMContentLoaded', function () {
             hsOverlay.classList.add('open');
             hsToggle.setAttribute('aria-expanded', 'true');
             if (hsScrim) { hsScrim.classList.add('show'); hsScrim.classList.remove('closing'); }
+            document.body.classList.add('search-open');
+            document.documentElement.classList.add('search-open');
+            if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
             const inp = hsOverlay.querySelector('input[type="search"]');
             if (inp) { setTimeout(function () { inp.focus(); }, 30); }
         }
@@ -2164,6 +2410,9 @@ document.addEventListener('DOMContentLoaded', function () {
             hsOverlay.classList.add('closing');
             if (hsScrim) { hsScrim.classList.add('closing'); }
             hsToggle.setAttribute('aria-expanded', 'false');
+            document.body.classList.remove('search-open');
+            document.documentElement.classList.remove('search-open');
+            if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
             setTimeout(function () {
                 hsOverlay.hidden = true;
                 hsOverlay.classList.remove('closing');
@@ -2367,7 +2616,36 @@ document.addEventListener('DOMContentLoaded', function () {
         function updateTriggerLabel() {
             const selectedOpt = select.selectedOptions && select.selectedOptions[0];
             const text = selectedOpt ? selectedOpt.textContent.trim() : (select.options[0] ? select.options[0].textContent.trim() : '');
-            labelSpan.textContent = text;
+            // Hero time slot: split "Morning (06:00 - 12:00)" into period + range
+            // so the phone layout can hide the period and still show the times.
+            const slotMatch = select.id === 'hqsSlot'
+                ? text.match(/^(.*?)\s*\((\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\)$/)
+                : null;
+            if (slotMatch) {
+                labelSpan.textContent = '';
+                const periodSpan = document.createElement('span');
+                periodSpan.className = 'gs-label-period';
+                periodSpan.textContent = slotMatch[1].trim();
+                const timeSpan = document.createElement('span');
+                timeSpan.className = 'gs-label-time';
+                timeSpan.textContent = slotMatch[2] + '–' + slotMatch[3];
+                const shortSpan = document.createElement('span');
+                shortSpan.className = 'gs-label-time-short';
+                const to12 = function (hm) {
+                    const parts = hm.split(':');
+                    let h = Number(parts[0]);
+                    const suffix = h >= 12 ? 'pm' : 'am';
+                    h = h % 12;
+                    if (h === 0) h = 12;
+                    return h + suffix;
+                };
+                shortSpan.textContent = to12(slotMatch[2]) + '–' + to12(slotMatch[3]);
+                labelSpan.appendChild(periodSpan);
+                labelSpan.appendChild(timeSpan);
+                labelSpan.appendChild(shortSpan);
+            } else {
+                labelSpan.textContent = text;
+            }
             labelSpan.title = text;
             trigger.title = text;
         }
@@ -2724,40 +3002,74 @@ document.addEventListener('DOMContentLoaded', function () {
     window.initCustomSelects = initCustomSelects;
     window.initCustomSelect = initCustomSelect;
 
-    // Global dialog scroll lock observer & close handlers
-    function syncDialogScrollLock() {
-        var openDialogs = document.querySelectorAll('dialog[open]');
-        if (openDialogs.length > 0) {
-            document.documentElement.classList.add('modal-open');
-            document.body.classList.add('modal-open');
-        } else {
-            document.documentElement.classList.remove('modal-open');
-            document.body.classList.remove('modal-open');
-        }
+    // Global dialog & popup scroll lock manager
+    function isAnyPopupOpen() {
+        if (document.querySelector('dialog[open]')) return true;
+        if (document.querySelector('.modal.open')) return true;
+        if (document.querySelector('.msg-backdrop')) return true;
+        if (document.querySelector('.popup-backdrop')) return true;
+        if (document.querySelector('.bell-wrap.open')) return true;
+        if (document.querySelector('.profile-wrap.open')) return true;
+        if (document.querySelector('.cookie-banner.show')) return true;
+        if (document.querySelector('#hsOverlay.open')) return true;
+        if (document.querySelector('#hsScrim.show')) return true;
+        if (document.querySelector('.bdrawer.is-open')) return true;
+        if (document.querySelector('.mfx-sheet.open')) return true;
+        const bn = document.getElementById('bnMorePanel');
+        if (bn && !bn.hidden) return true;
+        const mfx = document.getElementById('mfxSheet');
+        if (mfx && !mfx.hidden) return true;
+        if (document.body.classList.contains('nav-open') || document.body.classList.contains('panel-open') || document.body.classList.contains('cookie-open') || document.body.classList.contains('modal-open') || document.body.classList.contains('search-open')) return true;
+        return false;
     }
+
+    function syncPopupScrollLock() {
+        const locked = isAnyPopupOpen();
+        document.documentElement.classList.toggle('scroll-locked', locked);
+        document.body.classList.toggle('scroll-locked', locked);
+    }
+    window.syncPopupScrollLock = syncPopupScrollLock;
+    window.isAnyPopupOpen = isAnyPopupOpen;
 
     // Intercept native showModal and close if supported
     if (window.HTMLDialogElement) {
         var origShowModal = HTMLDialogElement.prototype.showModal;
         HTMLDialogElement.prototype.showModal = function () {
             origShowModal.apply(this, arguments);
-            syncDialogScrollLock();
+            syncPopupScrollLock();
         };
         var origClose = HTMLDialogElement.prototype.close;
         HTMLDialogElement.prototype.close = function () {
             origClose.apply(this, arguments);
-            syncDialogScrollLock();
+            syncPopupScrollLock();
         };
     }
 
     document.querySelectorAll('dialog').forEach(function (dlg) {
-        dlg.addEventListener('close', syncDialogScrollLock);
-        dlg.addEventListener('cancel', syncDialogScrollLock);
+        dlg.addEventListener('close', syncPopupScrollLock);
+        dlg.addEventListener('cancel', syncPopupScrollLock);
     });
 
-    var dialogObserver = new MutationObserver(function () {
-        syncDialogScrollLock();
+    var popupObserver = new MutationObserver(function () {
+        syncPopupScrollLock();
     });
+    try {
+        popupObserver.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class', 'open', 'hidden'],
+            subtree: true,
+            childList: true
+        });
+    } catch (e) {}
+
+    // Prevent touch-drag background scrolling on mobile while any popup is open
+    document.addEventListener('touchmove', function (e) {
+        if (!isAnyPopupOpen()) return;
+        var scrollable = e.target.closest('.bell-list, .cookie-banner, .modal, .msg-card, .gs-dialog, dialog, .bdrawer-panel, .bn-more-panel, .mfx-sheet, .hs-results, #mainNav');
+        if (!scrollable) {
+            e.preventDefault();
+        }
+    }, { passive: false });
     // Auto-init any standalone buttons with data-hold-to-confirm
     document.querySelectorAll('[data-hold-to-confirm]').forEach(function (btn) {
         initHoldToConfirm(btn, {

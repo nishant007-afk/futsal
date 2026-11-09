@@ -1,8 +1,5 @@
 <?php
-$me = current_user();
 $today = date('Y-m-d');
-$hour = (int)date('G');
-$greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
 $stats = $conn->query(
     'SELECT COUNT(*) AS total,
@@ -21,13 +18,20 @@ $upcoming = $conn->query(
 )->fetch_all(MYSQLI_ASSOC);
 
 $grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.is_active = 1 ORDER BY g.id LIMIT 6')->fetch_all(MYSQLI_ASSOC);
+
+// Counted separately: $upcoming is capped at 3 for the list below, so counting
+// that array made "Upcoming games" stop at 3 no matter how many a player had.
+$upcomingTotal = (int)$conn->query(
+    'SELECT COUNT(*) AS c FROM bookings WHERE user_id = ' . (int)$_SESSION['user_id'] .
+    " AND booking_date >= '$today' AND status != 'cancelled'"
+)->fetch_assoc()['c'];
 ?>
 
 <section class="welcome reveal">
     <div class="welcome-head">
         <div>
-            <?php $greetName = preg_split('/\s+/', trim((string)$me['name']))[0]; ?>
-            <h1><span id="greeting"><?php echo $greeting; ?></span>, <?php echo e($greetName); ?></h1>
+            <h1>Your games</h1>
+            <p class="welcome-date"><?php echo date('l, j F'); ?></p>
         </div>
     </div>
 </section>
@@ -35,28 +39,24 @@ $grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JO
 <?php if ((int)$stats['unpaid'] > 0): ?>
     <div class="notice reveal">
         <i class="fa-solid fa-wallet"></i>
-        <span><strong><?php echo (int)$stats['unpaid']; ?> booking<?php echo $stats['unpaid'] > 1 ? 's need' : ' needs'; ?> your payment</strong></span>
-        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="notice-action"><i class="fa-solid fa-wallet"></i> Pay now</a>
+        <span><strong><?php echo (int)$stats['unpaid']; ?> booking<?php echo $stats['unpaid'] > 1 ? 's need' : ' needs'; ?> payment</strong></span>
+        <a href="<?php echo base_url('pages/my_bookings.php?view=unpaid'); ?>" class="notice-action"><i class="fa-solid fa-wallet"></i> Pay now</a>
     </div>
 <?php endif; ?>
 
-<div class="stat-grid">
-    <div class="stat">
-        <h3>Total bookings</h3>
-        <p><?php echo (int)$stats['total']; ?></p>
-    </div>
-    <div class="stat">
+<div class="stat-grid player-stats">
+    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php?view=upcoming'); ?>">
+        <h3>Upcoming games</h3>
+        <p><?php echo $upcomingTotal; ?></p>
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php'); ?>">
         <h3>Confirmed</h3>
         <p><?php echo (int)$stats['confirmed']; ?></p>
-    </div>
-    <div class="stat">
+    </a>
+    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php?view=unpaid'); ?>">
         <h3>Awaiting payment</h3>
-        <p><?php echo (int)$stats['unpaid']; ?></p>
-    </div>
-    <div class="stat">
-        <h3>Cancelled</h3>
-        <p><?php echo (int)$stats['cancelled']; ?></p>
-    </div>
+        <p style="color: <?php echo (int)$stats['unpaid'] > 0 ? 'var(--warn)' : 'var(--ink)'; ?>;"><?php echo (int)$stats['unpaid']; ?></p>
+    </a>
 </div>
 
 <section class="section section-pad-top section-top-compact player-upcoming-section<?php echo empty($upcoming) ? ' player-upcoming-empty' : ''; ?>">
@@ -64,7 +64,7 @@ $grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JO
         <div>
             <h2 class="section-title">Upcoming bookings</h2>
             <?php if ($upcoming): ?>
-                <p class="section-sub"><?php echo count($upcoming); ?> game<?php echo count($upcoming) === 1 ? '' : 's'; ?> on your schedule</p>
+                <p class="section-sub"><?php echo $upcomingTotal; ?> upcoming booking<?php echo $upcomingTotal === 1 ? '' : 's'; ?><?php echo $upcomingTotal > 3 ? ', showing the next 3' : ''; ?></p>
             <?php endif; ?>
         </div>
     </div>
@@ -81,7 +81,7 @@ $grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JO
 
 <section class="section section-courts" id="courts">
     <div class="section-head section-head-row reveal" style="margin-bottom: 20px;">
-        <h2 class="section-title">Courts available near you</h2>
+        <h2 class="section-title">Courts on GoalSpace</h2>
     </div>
     <?php if (!$grounds): ?>
         <?php empty_state('fa-solid fa-futbol', 'No grounds available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>

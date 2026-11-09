@@ -96,7 +96,7 @@ if (isset($_POST['join_waitlist']) && !$errors) {
                     'Time'    => substr($start_time, 0, 5),
                     'Position' => (int)$pos,
                 ],
-                'The moment this slot frees up, we will let you know right away. In the meantime, plenty more courts are waiting to be explored.',
+                'We will notify you immediately if this slot becomes available.',
                 $user['name'] ?? ''
             );
         }
@@ -313,7 +313,7 @@ if ($user) {
         ],
         $createdCount > 1
             ? 'This is a weekly repeat for the same slot. You can view all upcoming sessions under My Bookings.'
-            : 'You can pay online to secure your slot, or settle when you arrive at the court. Enjoy your match!',
+            : 'Pay advance online to confirm immediately, or pay the remaining balance at the ground desk on arrival.',
         $user['name'] ?? ''
     );
 }
@@ -345,6 +345,6 @@ if ($createdCount > 1) {
     }
     set_flash('success', $msg);
 } else {
-    set_flash('success', 'Your slot at ' . $ground['name'] . ' is locked in!');
+    set_flash('success', 'Your slot at ' . $ground['name'] . ' is locked in');
 }
 redirect('pages/payment.php?booking_id=' . $booking_id);

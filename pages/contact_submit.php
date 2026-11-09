@@ -10,7 +10,7 @@ verify_csrf();
 
 // Bot protection: honeypot + IP rate limit (5 messages/IP/hour)
 if (is_honeypot_filled()) {
-    set_flash('success', 'Thanks for reaching out! We\'ll get back to you soon.');
+    set_flash('success', 'Thanks for reaching out. We\'ll get back to you soon.');
     redirect('pages/page.php?slug=contact');
 }
 if (rate_limit_exceeded('contact', 5, 3600)) {

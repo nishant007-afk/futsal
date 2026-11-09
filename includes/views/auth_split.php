@@ -80,7 +80,7 @@ if ($active_mode === 'login') {
                         <?php endif; ?>
 
                         <div class="auth-form-head">
-                            <h1 class="auth-title">Welcome back</h1>
+                            <h1 class="auth-title">Sign in</h1>
                         </div>
 
                         <?php if ($suspended): ?>

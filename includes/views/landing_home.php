@@ -1,5 +1,5 @@
 <?php
-$allGrounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.is_active = 1 ORDER BY g.id LIMIT 9')->fetch_all(MYSQLI_ASSOC);
+$allGrounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.is_active = 1 ORDER BY g.id')->fetch_all(MYSQLI_ASSOC);
 if (!empty($allGrounds)) {
     preload_ground_cards(array_column($allGrounds, 'id'));
 }
@@ -153,7 +153,7 @@ foreach ($gridGrounds as $g) {
             <!-- Inline Quick-Search Booking Widget -->
             <form action="<?php echo grounds_list_url(); ?>" method="get" class="hero-quick-search" id="heroSearchForm" role="search" aria-label="Quick Court Search">
                 <div class="hqs-field hqs-field-loc">
-                    <label for="hqsLocation" class="hqs-label"><i class="fa-solid fa-location-dot"></i> Area / City</label>
+                    <label for="hqsLocation" class="hqs-label"><i class="fa-solid fa-location-dot"></i> Area or city</label>
                     <div class="hqs-control">
                         <select id="hqsLocation" name="location" class="hqs-select">
                             <option value="">All areas</option>
@@ -170,7 +170,7 @@ foreach ($gridGrounds as $g) {
                     </div>
                 </div>
                 <div class="hqs-field hqs-field-slot">
-                    <label for="hqsSlot" class="hqs-label"><i class="fa-regular fa-clock"></i> Time Slot</label>
+                    <label for="hqsSlot" class="hqs-label"><i class="fa-regular fa-clock"></i> Time slot</label>
                     <div class="hqs-control">
                         <select id="hqsSlot" name="slot" class="hqs-select">
                             <option value="">Any time</option>
@@ -184,7 +184,7 @@ foreach ($gridGrounds as $g) {
                 <div class="hqs-submit">
                     <button type="submit" class="btn btn-primary hqs-btn">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <span class="hqs-btn-label">Find Courts</span>
+                        <span class="hqs-btn-label">Find courts</span>
                     </button>
                 </div>
             </form>
@@ -196,26 +196,28 @@ foreach ($gridGrounds as $g) {
     <div class="container">
         <div class="section-head section-head-between courts-header-row">
             <div class="section-head-copy">
-                <h2 class="section-title">Verified Futsal Courts</h2>
+                <h2 class="section-title">Verified futsal courts</h2>
             </div>
             <!-- Quick Location Filter Controls -->
-            <div class="court-location-pills" role="tablist" aria-label="Filter courts by location">
-                <button type="button" class="loc-pill active" data-city="all" role="tab" aria-selected="true">
-                    <span>All</span>
-                    <span class="loc-pill-count"><?php echo $cityCounts['all']; ?></span>
-                </button>
-                <button type="button" class="loc-pill" data-city="Kathmandu" role="tab" aria-selected="false">
-                    <span>Kathmandu</span>
-                    <span class="loc-pill-count"><?php echo $cityCounts['Kathmandu']; ?></span>
-                </button>
-                <button type="button" class="loc-pill" data-city="Lalitpur" role="tab" aria-selected="false">
-                    <span>Lalitpur</span>
-                    <span class="loc-pill-count"><?php echo $cityCounts['Lalitpur']; ?></span>
-                </button>
-                <button type="button" class="loc-pill" data-city="Bhaktapur" role="tab" aria-selected="false">
-                    <span>Bhaktapur</span>
-                    <span class="loc-pill-count"><?php echo $cityCounts['Bhaktapur']; ?></span>
-                </button>
+            <div class="court-location-pills-wrap">
+                <div class="court-location-pills" role="tablist" aria-label="Filter courts by location">
+                    <button type="button" class="loc-pill active" data-city="all" role="tab" aria-selected="true">
+                        <span>All</span>
+                        <span class="loc-pill-count"><?php echo $cityCounts['all']; ?></span>
+                    </button>
+                    <button type="button" class="loc-pill" data-city="Kathmandu" role="tab" aria-selected="false">
+                        <span>Kathmandu</span>
+                        <span class="loc-pill-count"><?php echo $cityCounts['Kathmandu']; ?></span>
+                    </button>
+                    <button type="button" class="loc-pill" data-city="Lalitpur" role="tab" aria-selected="false">
+                        <span>Lalitpur</span>
+                        <span class="loc-pill-count"><?php echo $cityCounts['Lalitpur']; ?></span>
+                    </button>
+                    <button type="button" class="loc-pill" data-city="Bhaktapur" role="tab" aria-selected="false">
+                        <span>Bhaktapur</span>
+                        <span class="loc-pill-count"><?php echo $cityCounts['Bhaktapur']; ?></span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -228,10 +230,10 @@ foreach ($gridGrounds as $g) {
             <div class="courts-filter-empty" id="courtsFilterEmpty" style="display:none;">
                 <div class="empty-icon"><i class="fa-solid fa-futbol"></i></div>
                 <p>No courts found in this city for the preview grid.</p>
-                <a href="<?php echo grounds_list_url(); ?>" class="btn btn-primary btn-sm">Explore All in Directory</a>
+                <a href="<?php echo grounds_list_url(); ?>" class="btn btn-primary btn-sm">View all courts</a>
             </div>
             <div class="section-foot center">
-                <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-lg">View All Courts <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-lg">View all courts <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         <?php endif; ?>
     </div>
@@ -244,7 +246,7 @@ foreach ($gridGrounds as $g) {
 <section class="section section-steps">
     <div class="container">
         <div class="section-head section-head-left">
-            <h2 class="section-title">How GoalSpace Works</h2>
+            <h2 class="section-title">How GoalSpace works</h2>
         </div>
         <div class="steps-visual">
             <div class="step-card">
@@ -254,7 +256,7 @@ foreach ($gridGrounds as $g) {
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-magnifying-glass-location"></i> Step 1</span>
                     <h3>Find your court</h3>
-                    <p>Compare turf specifications (Rubberized, Parquet, FIFA Turf), venue amenities, and verified player ratings.</p>
+                    <p>Browse venues by location, surface type, and player reviews.</p>
                 </div>
             </div>
             <div class="step-connector" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></div>
@@ -265,7 +267,7 @@ foreach ($gridGrounds as $g) {
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-calendar-days"></i> Step 2</span>
                     <h3>Pick an open slot</h3>
-                    <p>Live schedule directly synced with the venue calendar. Select your prime kickoff slot with zero double bookings.</p>
+                    <p>Live schedule directly synced with the venue calendar. Choose your match time.</p>
                 </div>
             </div>
             <div class="step-connector" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></div>
@@ -276,7 +278,7 @@ foreach ($gridGrounds as $g) {
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-ticket"></i> Step 3</span>
                     <h3>Show up and play</h3>
-                    <p>Get your QR match pass instantly with guaranteed pitch access. Enjoy complete flexibility with digital or cash payment.</p>
+                    <p>Receive your QR match pass instantly. Pay online with QR or at the court.</p>
                 </div>
             </div>
         </div>
@@ -360,38 +362,51 @@ document.addEventListener('DOMContentLoaded', function() {
     var emptyMsg = document.getElementById('courtsFilterEmpty');
 
     pills.forEach(function(pill) {
-        pill.addEventListener('click', function() {
+        pill.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (this.classList.contains('active')) return;
+
             pills.forEach(function(p) {
-                p.classList.remove('active');
+                p.classList.remove('active', 'is-active');
                 p.setAttribute('aria-selected', 'false');
             });
-            this.classList.add('active');
+            this.classList.add('active', 'is-active');
             this.setAttribute('aria-selected', 'true');
 
-            var filter = this.getAttribute('data-city');
+            var filter = this.getAttribute('data-city') || 'all';
             var isMobile = window.innerWidth <= 768;
+            var visibleCount = 0;
+
             if (grid) {
                 grid.classList.toggle('is-filtered', filter !== 'all');
             }
-            var visibleCount = 0;
 
             cards.forEach(function(card) {
                 var cardCity = card.getAttribute('data-city') || '';
                 var matches = (filter === 'all' || cardCity.toLowerCase() === filter.toLowerCase());
                 if (matches) {
                     if (isMobile && visibleCount >= 6) {
-                        card.style.setProperty('display', 'none', 'important');
+                        card.style.display = 'none';
+                        card.classList.remove('card-visible');
                     } else {
-                        card.style.removeProperty('display');
+                        card.style.display = '';
+                        card.classList.add('card-visible');
                         visibleCount++;
                     }
                 } else {
-                    card.style.setProperty('display', 'none', 'important');
+                    card.style.display = 'none';
+                    card.classList.remove('card-visible');
                 }
             });
 
             if (emptyMsg) {
-                emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+                if (visibleCount === 0) {
+                    emptyMsg.style.display = 'block';
+                    emptyMsg.classList.add('is-visible');
+                } else {
+                    emptyMsg.style.display = 'none';
+                    emptyMsg.classList.remove('is-visible');
+                }
             }
         });
     });

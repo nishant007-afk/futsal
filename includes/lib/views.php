@@ -102,7 +102,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
     <div class="card <?php echo $full ? 'card-full' : ''; ?><?php echo $extraClass !== '' ? ' ' . e($extraClass) : ''; ?>" data-city="<?php echo e($features['city']); ?>" data-href="<?php echo base_url('pages/ground.php?id=' . (int)$ground['id']); ?>">
         <div class="card-img">
             <?php if ($cover): ?>
-                <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($cover)); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false">
+                <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($cover)); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false" onerror="this.onerror=null;this.src='<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>';">
             <?php else: ?>
                 <img src="<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false">
             <?php endif; ?>
@@ -160,7 +160,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
                     </div>
                 </div>
                 <a href="<?php echo base_url('pages/ground.php?id=' . (int)$ground['id']); ?>" class="btn btn-primary btn-sm card-action-btn">
-                    <span>Book Slot</span>
+                    <span>Book slot</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
@@ -291,7 +291,7 @@ function settings_sidebar(string $active): void
     ?>
     <nav class="stg-sidebar" aria-label="Settings navigation">
         <div class="stg-sidebar-head">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="stg-sidebar-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Settings</h1>
         </div>
         <a href="<?php echo base_url('pages/profile.php'); ?>" class="stg-sidebar-user">
@@ -326,6 +326,13 @@ function settings_sidebar(string $active): void
                     data-confirm-cancel="Cancel"><i class="fa-solid fa-right-from-bracket"></i> Log out</button>
             </form>
         </div>
+    </nav>
+    <nav class="stg-mobile-nav" aria-label="Settings navigation">
+        <a href="<?php echo base_url('pages/settings.php'); ?>" class="stg-mob-tab<?php echo $active === 'settings' ? ' active' : ''; ?>">General</a>
+        <a href="<?php echo base_url('pages/settings_account.php'); ?>" class="stg-mob-tab<?php echo $active === 'account' ? ' active' : ''; ?>">Profile</a>
+        <a href="<?php echo base_url('pages/security.php'); ?>" class="stg-mob-tab<?php echo $active === 'security' ? ' active' : ''; ?>">Password</a>
+        <a href="<?php echo base_url('pages/settings_notifications.php'); ?>" class="stg-mob-tab<?php echo $active === 'notifications' ? ' active' : ''; ?>">Notifications</a>
+        <a href="<?php echo base_url('pages/settings_preferences.php'); ?>" class="stg-mob-tab<?php echo $active === 'appearance' ? ' active' : ''; ?>">Appearance</a>
     </nav>
     <?php
 }

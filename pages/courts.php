@@ -215,7 +215,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <div>
-            <h1 class="page-title">Browse Futsal Courts</h1>
+            <h1 class="page-title">Browse courts</h1>
         </div>
     </div>
     <div class="page-head-meta">
@@ -236,12 +236,12 @@ require __DIR__ . '/../includes/header.php';
         <div class="courts-search-main">
             <div class="search-field sf-query">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="courtsQ" name="q" placeholder="Search court or area..." aria-label="Search court or area" value="<?php echo e($q); ?>" autocomplete="off">
+                <input type="text" id="courtsQ" name="q" placeholder="Search court or area" aria-label="Search court or area" value="<?php echo e($q); ?>" autocomplete="off">
             </div>
             <div class="search-field sf-loc">
                 <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
                 <select id="courtsLocation" name="location" aria-label="Filter by location">
-                    <option value="">All Locations</option>
+                    <option value="">All locations</option>
                     <?php foreach ($allowed_cities as $c): ?>
                         <option value="<?php echo e($c); ?>" <?php echo $city === $c ? 'selected' : ''; ?>><?php echo e($c); ?></option>
                     <?php endforeach; ?>

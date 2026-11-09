@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     create_manager_subscription((int)$user['id']);
                 }
 
-                set_flash('success', 'Your email is verified! You can now log in.');
+                set_flash('success', 'Your email is verified. You can now log in.');
                 redirect('pages/login.php');
             } else {
                 $errors['code'] = otp_error_message($email, 'email_verify', $code);
@@ -67,9 +67,9 @@ require __DIR__ . '/../includes/header.php';
     <div class="form-head">
         <div class="title-back-row">
             <a href="<?php echo base_url('pages/register.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-            <h2>Email verification</h2>
+            <h1>Verify your email</h1>
         </div>
-        <p class="muted">Enter the 6-digit code we sent to your email.</p>
+        <p class="muted">Enter the 6-digit verification code sent to your email.</p>
     </div>
 
     <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
@@ -98,8 +98,8 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'code'); ?>
         </div>
-        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-check"></i> Verify email</button>
-        <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-10"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
+        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-arrow-right"></i> Verify email</button>
+        <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-8"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
     </form>
     <p class="form-foot"><a href="<?php echo base_url('pages/register.php'); ?>">Create a new account</a></p>
 </div>

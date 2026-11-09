@@ -9,13 +9,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 
 # 1. MariaDB
 if ! mysqladmin status >/dev/null 2>&1; then
-  mkdir -p /run/mysqld
-  chown mysql:mysql /run/mysqld 2>/dev/null || true
-  mysqld_safe --skip-syslog >/tmp/mysqld.log 2>&1 &
-  for i in $(seq 1 30); do
-    mysqladmin status >/dev/null 2>&1 && break
-    sleep 1
-  done
+  if command -v service >/dev/null 2>&1; then
+    sudo service mariadb start 2>/dev/null || service mariadb start 2>/dev/null || true
+  fi
+  if ! mysqladmin status >/dev/null 2>&1; then
+    mkdir -p /run/mysqld 2>/dev/null || sudo mkdir -p /run/mysqld 2>/dev/null || true
+    chown mysql:mysql /run/mysqld 2>/dev/null || sudo chown mysql:mysql /run/mysqld 2>/dev/null || true
+    mysqld_safe --skip-syslog >/tmp/mysqld.log 2>&1 &
+    for i in $(seq 1 30); do
+      mysqladmin status >/dev/null 2>&1 && break
+      sleep 1
+    done
+  fi
   if mysqladmin status >/dev/null 2>&1; then
     echo "[✓] MariaDB running"
   else
@@ -31,7 +36,7 @@ if curl -s -o /dev/null -m 2 http://127.0.0.1:8080/index.php; then
   echo "[✓] Web server already running on :8080"
 else
   cd "$SCRIPT_DIR"
-  php -S 0.0.0.0:8080 >/tmp/php_server.log 2>&1 &
+  nohup php -S 0.0.0.0:8080 router.php >/tmp/php_server.log 2>&1 &
   sleep 2
   if curl -s -o /dev/null -m 2 http://127.0.0.1:8080/index.php; then
     echo "[✓] Web server started on :8080"

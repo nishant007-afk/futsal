@@ -7,8 +7,18 @@ define('GOALSPACE_ENV_LOADED', true);
 
 function _goalspace_load_env(): void
 {
-    $file = dirname(__DIR__) . '/.env';
-    if (!is_file($file)) {
+    $candidates = [
+        dirname(__DIR__) . '/.env',
+        dirname(dirname(__DIR__)) . '/.env',
+    ];
+    $file = null;
+    foreach ($candidates as $cand) {
+        if (is_file($cand)) {
+            $file = $cand;
+            break;
+        }
+    }
+    if (!$file) {
         return;
     }
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);

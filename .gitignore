@@ -46,6 +46,7 @@ lab1.pdf
 
 # Local tooling & scratch dirs (kept off GitHub)
 /.opencode/
+/.agents/
 /.impeccable/
 .reticle.json
 

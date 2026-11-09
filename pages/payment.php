@@ -21,7 +21,7 @@ if (!$booking || $booking['status'] === 'cancelled') {
     set_flash_error(
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
-        'Open the booking from My Bookings to see its current status.',
+        'Open the booking from My bookings to see its current status.',
         'pages/my_bookings.php'
     );
     redirect('pages/my_bookings.php');

@@ -6627,11 +6627,11 @@ html[data-theme="dark"] .header-search:focus-within, html[data-theme="dark"] .hs
 /* Dark mode buttons - the primary action is off-white from the ramp with dark
    text, because white on a bright green only reaches 2.2:1. The accent stays in
    links, selection and figures instead. */
-html[data-theme="dark"] .btn-primary { background: var(--ink); color: var(--page); border-color: var(--ink); box-shadow: none; }
+html[data-theme="dark"] .btn-primary { background: var(--brand); color: var(--page); border-color: var(--brand); box-shadow: none; }
 
-html[data-theme="dark"] .btn-primary:hover { background: #ffffff; border-color: #ffffff; color: var(--page); }
+html[data-theme="dark"] .btn-primary:hover { background: var(--brand-700); border-color: var(--brand-700); color: var(--page); }
 
-html[data-theme="dark"] .btn-primary:active { background: var(--ink-2); border-color: var(--ink-2); color: var(--page); }
+html[data-theme="dark"] .btn-primary:active { background: var(--brand-600); border-color: var(--brand-600); color: var(--page); }
 
 html[data-theme="dark"] .btn-outline { background: transparent; color: var(--ink); border-color: var(--ink); }
 
@@ -6669,9 +6669,9 @@ html[data-theme="dark"] .faq-cat { border-color: var(--line); color: var(--ink-3
 
 html[data-theme="dark"] .faq-cat:hover { border-color: var(--ink); color: var(--ink); }
 
-html[data-theme="dark"] .faq-cat.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+html[data-theme="dark"] .faq-cat.active { background: var(--brand); color: var(--page); border-color: var(--brand); }
 
-html[data-theme="dark"] .faq-group-icon { background: var(--brand); color: #fff; }
+html[data-theme="dark"] .faq-group-icon { background: var(--brand); color: var(--page); }
 
 html[data-theme="dark"] .faq-item > summary { color: var(--ink); }
 
@@ -6715,9 +6715,9 @@ html[data-theme="dark"] .badge-partial { border-color: var(--line); }
 
 html[data-theme="dark"] .badge-admin { border-color: var(--line); }
 
-/* Dark mode how-to */ html[data-theme="dark"] .howto-num { background: var(--brand); color: #fff; }
+/* Dark mode how-to */ html[data-theme="dark"] .howto-num { background: var(--brand); color: var(--page); }
 
-html[data-theme="dark"] .howto-hero-actions .btn-primary, html[data-theme="dark"] .howto-step .btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+html[data-theme="dark"] .howto-hero-actions .btn-primary, html[data-theme="dark"] .howto-step .btn-primary { background: var(--brand); color: var(--page); border-color: var(--brand); }
 
 html[data-theme="dark"] .howto-hero-actions .btn-primary:hover, html[data-theme="dark"] .howto-step .btn-primary:hover { background: var(--brand-600); }
 
@@ -6725,11 +6725,11 @@ html[data-theme="dark"] .howto-hero-actions .btn-outline, html[data-theme="dark"
 
 html[data-theme="dark"] .howto-hero-actions .btn-outline:hover, html[data-theme="dark"] .howto-step .btn-outline:hover { background: var(--ink); color: var(--bg); }
 
-/* Dark mode CTA */ html[data-theme="dark"] .cta-band { background: var(--brand); color: #fff; border: none; }
+/* Dark mode CTA */ html[data-theme="dark"] .cta-band { background: var(--brand); color: var(--page); border: none; }
 
-html[data-theme="dark"] .cta-band h2 { color: #fff; }
+html[data-theme="dark"] .cta-band h2 { color: var(--page); }
 
-html[data-theme="dark"] .cta-band p { color: rgba(255,255,255,.8); }
+html[data-theme="dark"] .cta-band p { color: rgba(10, 15, 12, 0.75); }
 
 html[data-theme="dark"] .cta-band::before { background: rgba(22,163,74,.12); }
 
@@ -7713,7 +7713,7 @@ html[data-theme="dark"] .role-option.checked { background: rgba(16, 185, 129, 0.
 
 html[data-theme="dark"] .role-option .role-icon { background: #1a2f24; color: #94a3b8; }
 
-html[data-theme="dark"] .role-option.checked .role-icon { background: #10b981; color: #ffffff; }
+html[data-theme="dark"] .role-option.checked .role-icon { background: #10b981; color: var(--page); }
 
 html[data-theme="dark"] .role-check { background: #14231b; border-color: #2e4d3d; }
 
@@ -10062,7 +10062,9 @@ body.landing .site-header .header-search-wrap, body.landing .site-header .header
 
 .view-tab:hover { color: var(--ink); background: var(--bg-soft); }
 
-.view-tab.active { background: #06100b; color: #ffffff; border-color: #06100b; }
+/* active view tabs follow the shared green active-state language
+   (was a hardcoded #06100b here, which made light mode disagree with
+   the dark theme's green and every other active pill in the app) */
 
 /* Horizon Booking Cards (Ticket Pass Style) */ .mbooking.mbooking--card { border: 1px solid var(--line) !important; border-radius: var(--r-lg) !important; background: #ffffff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important; padding: 20px 24px !important; margin-bottom: 16px !important; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important; }
 
@@ -10459,7 +10461,7 @@ html[data-theme="dark"] .role-option.checked { background: rgba(16, 185, 129, 0.
 
 html[data-theme="dark"] .role-option .role-icon { background: var(--bg-tint) !important; color: #94a3b8 !important; }
 
-html[data-theme="dark"] .role-option.checked .role-icon { background: var(--brand) !important; color: #ffffff !important; }
+html[data-theme="dark"] .role-option.checked .role-icon { background: var(--brand) !important; color: var(--page) !important; }
 
 html[data-theme="dark"] .role-name { color: #ffffff !important; }
 
@@ -10803,9 +10805,9 @@ html[data-theme="dark"] .input-group.floating:focus-within, html[data-theme="dar
 
 /* Dark Mode Hover State Polish */
 html[data-theme="dark"] .btn-primary:hover {
-    background: #059669 !important;
-    border-color: #059669 !important;
-    color: #ffffff !important;
+    background: var(--brand-700) !important;
+    border-color: var(--brand-700) !important;
+    color: var(--page) !important;
     transform: translateY(-1px) !important;
     transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
 }
@@ -13264,7 +13266,7 @@ html[data-theme="dark"] .courts-summary strong { color: #ffffff; }
     white-space: nowrap !important;
     word-break: keep-all !important;
     overflow-wrap: normal !important;
-    padding: 10px 14px !important;
+    padding: 10px 11px !important;
 }
 
 #usersResults th .sort-link,
@@ -17058,7 +17060,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
 }
 #groundsResults .data-table th,
 #groundsResults .data-table td {
-    padding: 14px 18px;
+    padding: 14px 10px;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
 }
@@ -17081,12 +17083,12 @@ html[data-theme="dark"] .ty-ref-sub strong {
 .court-table-cell {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-width: 230px;
+    gap: 10px;
+    min-width: 180px;
 }
 .court-table-thumb-wrap {
-    width: 64px;
-    height: 46px;
+    width: 52px;
+    height: 40px;
     border-radius: var(--r-md);
     overflow: hidden;
     flex-shrink: 0;
@@ -17121,7 +17123,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 260px;
+    max-width: 150px;
 }
 .court-table-loc {
     font-size: 13px;
@@ -17661,8 +17663,10 @@ th.sortable .sort-link i { font-size: 12px; opacity: .5; }
 th.sortable.sorted .sort-link i { opacity: 1; color: var(--brand); }
 th.sortable.sorted .sort-link { color: var(--brand-700); }
 
-.date-range-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 14px 0 6px; }
-.date-range-chips { margin: 0 !important; }
+/* the underline runs the full toolbar width; on .date-range-chips alone it
+   stopped mid-card, because the chips shrink to their content width */
+.date-range-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 14px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.date-range-chips { margin: 0 !important; border-bottom: none !important; padding-bottom: 0 !important; }
 .date-range-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dr-input { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 10px; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); min-height: 38px; }
 .dr-sep { color: var(--ink-3); }
@@ -19059,7 +19063,7 @@ html[data-theme="dark"] .popular-searches a {
 html[data-theme="dark"] .popular-searches a:hover {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--page) !important;
 }
 
 /* Review score pill */
@@ -20040,7 +20044,8 @@ html[data-theme="dark"] .notice a.notice-action,
 html[data-theme="dark"] .date-chip.active,
 html[data-theme="dark"] .notif-tab.active,
 html[data-theme="dark"] .cr-link.active,
-html[data-theme="dark"] .role-seg-btn.active,
+/* role-seg-btn.active sits on the DARK green #047857, where white text
+   already passes (5.48:1) - dark text there would fail, so it is not listed */
 html[data-theme="dark"] .subtab.is-active .subtab-count,
 html[data-theme="dark"] .walkin-slot-btn.is-selected,
 html[data-theme="dark"] .walkin-chip.is-active,

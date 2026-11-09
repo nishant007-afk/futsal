@@ -203,7 +203,7 @@ function legal_pages_defaults(): array
             <p>GoalSpace supports flexible payment options. You can pay a 20% advance online and settle the balance when you arrive, pay 100% upfront via the court\'s official QR code (Khalti, eSewa, or IME Pay), or pay directly at the venue counter.</p>
 
             <h3>Can I reschedule or cancel my match?</h3>
-            <p>Yes. Go to <a href="' . base_url('pages/my_bookings.php') . '">My Bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund.</p>
+            <p>Yes. Go to <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund.</p>
 
             <h2 id="for-managers">Court Manager Guide</h2>
             <h3>How do I list my futsal ground on GoalSpace?</h3>

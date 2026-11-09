@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/db.php';
 require_login();
 
 $user_id = (int)$_SESSION['user_id'];
-$page_title = 'Saved Courts';
+$page_title = 'Saved courts';
 $page_description = 'Courts you have saved on GoalSpace. Quickly jump back to your favorites and book again.';
 require __DIR__ . '/../includes/header.php';
 
@@ -25,7 +25,7 @@ if ($fav_ids !== []) {
 <div class="page-head reveal">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">Saved Courts</h1>
+        <h1 class="page-title">Saved courts</h1>
     </div>
 </div>
 

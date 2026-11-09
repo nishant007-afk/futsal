@@ -132,7 +132,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">Platform Promo Codes</h1>
+        <h1 class="page-title">Platform promo codes</h1>
     </div>
     <div class="actions">
         <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('createPromoModal').style.display='flex'">

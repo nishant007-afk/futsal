@@ -6,7 +6,7 @@ $logged_in = is_logged_in();
 $user = $logged_in ? current_user() : null;
 $isManager = $user !== null && $user['role'] === 'manager';
 
-$page_title = 'Frequently Asked Questions';
+$page_title = 'Frequently asked questions';
 $page_description = 'Clear answers about court booking, QR payments, cancellations, and venue management on GoalSpace.';
 
 $faqCategories = [
@@ -31,7 +31,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do we check in at the futsal venue?',
-                'a' => 'Arrive 10 minutes before kickoff and show your booking confirmation or receipt from <a href="' . base_url('pages/my_bookings.php') . '">My Bookings</a> at the venue counter.'
+                'a' => 'Arrive 10 minutes before kickoff and show your booking confirmation or receipt from <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a> at the venue counter.'
             ],
         ]
     ],
@@ -52,7 +52,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'Where can I find and download my booking receipt?',
-                'a' => 'Receipts are available immediately in <a href="' . base_url('pages/my_bookings.php') . '">My Bookings</a>. You can view, print, or download a digital copy anytime.'
+                'a' => 'Receipts are available immediately in <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>. You can view, print, or download a digital copy anytime.'
             ],
         ]
     ],
@@ -65,7 +65,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do I cancel or reschedule an existing reservation?',
-                'a' => 'Open <a href="' . base_url('pages/my_bookings.php') . '">My Bookings</a>, locate your upcoming match, and click <strong>Cancel</strong> or <strong>Reschedule</strong>. You will see the policy breakdown before confirming.'
+                'a' => 'Open <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>, locate your upcoming match, and click <strong>Cancel</strong> or <strong>Reschedule</strong>. You will see the policy breakdown before confirming.'
             ],
             [
                 'q' => 'What happens if rain or weather makes an outdoor court unplayable?',
@@ -162,7 +162,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-head reveal">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">Frequently Asked Questions</h1>
+        <h1 class="page-title">Frequently asked questions</h1>
     </div>
 </div>
 

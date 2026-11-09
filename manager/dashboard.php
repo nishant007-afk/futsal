@@ -125,7 +125,7 @@ require __DIR__ . '/../includes/header.php';
                 <strong>Subscription inactive:</strong> Courts are hidden until your plan is active.
             <?php endif; ?>
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay now</a>
+        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
     </div>
 <?php endif; ?>
 

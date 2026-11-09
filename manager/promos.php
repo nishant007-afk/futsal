@@ -435,7 +435,7 @@ require __DIR__ . '/../includes/header.php';
                 <label for="discountValue">Discount value <span class="req">*</span></label>
                 <div class="input-group affix-group" id="discountValueGroup"
                      data-affix-state="<?php echo $pv('discount_type', 'percent') === 'flat' ? 'flat' : 'percent'; ?>">
-                    <span class="affix affix-prefix" id="discountValuePrefix" aria-hidden="true">Rs.</span>
+                    <span class="affix affix-prefix" id="discountValuePrefix" aria-hidden="true">Rs</span>
                     <input type="number" id="discountValue" name="discount_value" step="0.01" min="1" value="<?php echo e($pv('discount_value')); ?>" placeholder="e.g. 15" required>
                     <span class="affix affix-suffix" id="discountValueSuffix" aria-hidden="true">%</span>
                 </div>
@@ -803,7 +803,7 @@ if ($platPromos): ?>
 /* Promo page: dynamic unit on the discount value, and copy-to-clipboard for codes. */
 document.addEventListener('DOMContentLoaded', function () {
     // 1. Swap the inner unit when the discount type changes.
-    //    "Percent off" -> % badge on the right edge, "Fixed amount off" -> Rs. prefix.
+    //    "Percent off" -> % badge on the right edge, "Fixed amount off" -> Rs prefix.
     var typeSel = document.getElementById('discountType');
     var group = document.getElementById('discountValueGroup');
     var prefix = document.getElementById('discountValuePrefix');

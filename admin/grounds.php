@@ -525,21 +525,21 @@ require __DIR__ . '/../includes/header.php';
                         <div class="form-group<?php echo has_error($errors, 'price_per_hour'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_per_hour" name="price_per_hour" value="<?php echo e($editing['price_per_hour'] ?? ($price ?? '')); ?>" placeholder=" " required>
-                                <label for="price_per_hour">Regular Price / Hour (Rs.) <span class="req">*</span></label>
+                                <label for="price_per_hour">Regular Price / Hour (Rs) <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'price_per_hour'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'discount_price'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="discount_price" name="discount_price" value="<?php echo e($editing['discount_price'] ?? ''); ?>" placeholder=" ">
-                                <label for="discount_price">Special Promotional Rate (Rs.) <span class="muted">(optional)</span></label>
+                                <label for="discount_price">Special Promotional Rate (Rs) <span class="muted">(optional)</span></label>
                             </div>
                             <?php field_error($errors, 'discount_price'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'price_weekend'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_weekend" name="price_weekend" value="<?php echo e($editing['price_weekend'] ?? ''); ?>" placeholder=" ">
-                                <label for="price_weekend">Weekend Rate / Hour (Rs.) <span class="muted">(optional)</span></label>
+                                <label for="price_weekend">Weekend Rate / Hour (Rs) <span class="muted">(optional)</span></label>
                             </div>
                             <?php field_error($errors, 'price_weekend'); ?>
                         </div>

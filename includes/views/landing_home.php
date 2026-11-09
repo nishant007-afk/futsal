@@ -115,7 +115,7 @@ foreach ($gridGrounds as $g) {
     },
     "telephone": "+977-9800-000-000",
     "email": "hello@goalspace.com",
-    "priceRange": "Rs. 1500 - Rs. 2500",
+    "priceRange": "Rs 1500 - Rs 2500",
     "sameAs": [
         "https://www.facebook.com/goalspace",
         "https://instagram.com/goalspace"
@@ -135,7 +135,7 @@ foreach ($gridGrounds as $g) {
         "addressLocality": "Kathmandu",
         "addressCountry": "NP"
     },
-    "priceRange": "Rs. 1500 - Rs. 2500"
+    "priceRange": "Rs 1500 - Rs 2500"
 }
 </script>
 

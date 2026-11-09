@@ -187,7 +187,7 @@ $icCheck = $svgOpen . '<polyline points="20 6 9 17 4 12"></polyline></svg>';
 /* WhatsApp share text (computed below for meta + button). */
 $dayWord = $whenWord === 'Today' ? 'Today' : ($whenWord === 'Tomorrow' ? 'Tomorrow' : $whenWord);
 $ampm = substr($essTime, 0, 5) === '00:00' ? '12 PM' : (substr($essTime, 0, 2) >= 12 ? rtrim(ltrim(substr($essTime, 0, 5), '0'), ':') . ' PM' : rtrim(ltrim(substr($essTime, 0, 5), '0'), ':') . ' AM');
-$shareText = ($b['ground_name'] . ' at ' . $venueLine . '. ' . $dayWord . ' ' . $ampm . ', ' . $players . '-a-side. Rs. ' . number_format($yourShare, 0) . ' each. Join: ' . $_SERVER['REQUEST_URI']);
+$shareText = ($b['ground_name'] . ' at ' . $venueLine . '. ' . $dayWord . ' ' . $ampm . ', ' . $players . '-a-side. Rs ' . number_format($yourShare, 0) . ' each. Join: ' . $_SERVER['REQUEST_URI']);
 $waText = rawurlencode($shareText);
 $metaTitle = 'Futsal ' . ($whenWord === 'Today' ? 'today' : ($whenWord === 'Tomorrow' ? 'tomorrow' : 'on ' . $essDate)) . ' ' . $essTime . ' at ' . $b['ground_name'] . ' · ' . $spotsLeft . ' spots left';
 $metaDesc = $b['ground_name'] . ', ' . $venueLine . '. Organized by ' . $organizerName . '.';

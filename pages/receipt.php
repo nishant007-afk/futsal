@@ -23,7 +23,7 @@ if (!$booking || $booking['status'] === 'cancelled') {
     set_flash_error(
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
-        'Open the booking from My Bookings to see its current status.',
+        'Open the booking from My bookings to see its current status.',
         'pages/my_bookings.php'
     );
     redirect('pages/my_bookings.php');
@@ -142,7 +142,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="receipt-actions">
             <a href="<?php echo base_url('pages/receipt_pdf.php?booking_id=' . (int)$booking['id']); ?>" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download PDF Pass</a>
             <button type="button" class="btn btn-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="btn btn-ghost">My Bookings</a>
+            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="btn btn-ghost">My bookings</a>
             <?php if ($booking['user_id'] == $_SESSION['user_id'] && $booking['status'] === 'completed'): ?>
                 <a href="<?php echo base_url('pages/ground.php?id=' . $booking['ground_id']); ?>" class="btn btn-success"><i class="fa-solid fa-star"></i> Rate This Court</a>
             <?php endif; ?>

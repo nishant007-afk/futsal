@@ -7,7 +7,7 @@ function e(?string $value): string
 
 function format_price($amount): string
 {
-    return 'Rs. ' . number_format((float)$amount, 2);
+    return 'Rs ' . number_format((float)$amount, 2);
 }
 
 function validate_promo_code(string $code, float $total, int $ground_id, ?int $user_id = null): ?array

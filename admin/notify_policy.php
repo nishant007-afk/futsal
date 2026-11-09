@@ -152,7 +152,9 @@ require __DIR__ . '/../includes/header.php';
     <style>
     .tick-row { display: flex; align-items: center; padding: 6px 0; }
     .tick-row label { flex: 0 0 200px; text-align: left; cursor: default; }
-    .tick-row input { margin-left: auto; cursor: pointer; }
+    /* checkbox hugs its label: with margin-left:auto the boxes floated at the
+       far right of the full-width row, leaving a ~1000px void per row */
+    .tick-row input { margin-left: 16px; cursor: pointer; }
     .tick-row input:focus {
         outline: none !important;
         box-shadow: none !important;

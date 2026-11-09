@@ -488,7 +488,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="notice-alert-body">
             <strong>Subscription required:</strong> Courts and walk-in bookings are paused until activated.
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay Subscription</a>
+        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
     </div>
 <?php endif; ?>
 

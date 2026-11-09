@@ -209,34 +209,34 @@ require __DIR__ . '/../includes/header.php';
                 <div class="bd-price-breakdown">
                     <div class="bd-price-row">
                         <span>Court fee (<?php echo $durationHours; ?> hr<?php echo $durationHours > 1 ? 's' : ''; ?>)</span>
-                        <strong>Rs. <?php echo number_format((float)$b['total_price'], 0); ?></strong>
+                        <strong>Rs <?php echo number_format((float)$b['total_price'], 0); ?></strong>
                     </div>
                     <?php if ((float)$b['discount'] > 0): ?>
                         <div class="bd-price-row is-discount">
                             <span>Promo (<?php echo e($b['promo_code']); ?>)</span>
-                            <strong>&minus; Rs. <?php echo number_format((float)$b['discount'], 0); ?></strong>
+                            <strong>&minus; Rs <?php echo number_format((float)$b['discount'], 0); ?></strong>
                         </div>
                     <?php endif; ?>
                     <div class="bd-price-row">
                         <span>Paid so far</span>
-                        <strong>Rs. <?php echo number_format((float)$b['amount_paid'], 0); ?></strong>
+                        <strong>Rs <?php echo number_format((float)$b['amount_paid'], 0); ?></strong>
                     </div>
 
                     <div class="bd-price-divider"></div>
 
                     <div class="bd-total-due-row">
                         <span class="bd-total-due-label">Total due</span>
-                        <span class="bd-total-due-amount">Rs. <?php echo number_format($balance, 0); ?></span>
+                        <span class="bd-total-due-amount">Rs <?php echo number_format($balance, 0); ?></span>
                     </div>
                 </div>
 
                 <?php if ($b['status'] !== 'cancelled'): ?>
                     <?php if ($me['role'] === 'user' && $balance > 0): ?>
                         <?php if ($isPartial): ?>
-                            <p class="bd-pay-helper">Advance paid (Rs. <?php echo number_format((float)$b['amount_paid'], 0); ?>). Remaining balance is due prior to kickoff.</p>
+                            <p class="bd-pay-helper">Advance paid (Rs <?php echo number_format((float)$b['amount_paid'], 0); ?>). Remaining balance is due prior to kickoff.</p>
                         <?php endif; ?>
                         <a href="<?php echo base_url('pages/payment.php?booking_id=' . (int)$b['id']); ?>" class="bd-main-pay-btn">
-                            Pay Rs. <?php echo number_format($balance, 0); ?> now
+                            Pay Rs <?php echo number_format($balance, 0); ?> now
                         </a>
                     <?php elseif ($balance == 0): ?>
                         <div class="bd-paid-full-callout">

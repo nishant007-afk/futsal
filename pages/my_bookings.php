@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
         set_flash_error(
             'This booking could not be cancelled.',
             'It may already be cancelled, or the link may be out of date.',
-            'Refresh My Bookings to see the current status.',
+            'Refresh My bookings to see the current status.',
             'pages/my_bookings.php'
         );
     } else {
@@ -137,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                 set_flash_error(
                     'This booking could not be cancelled.',
                     'It was probably already cancelled, so there was nothing left to cancel.',
-                    'Check My Bookings to see your current slots.',
+                    'Check My bookings to see your current slots.',
                     'pages/my_bookings.php'
                 );
             }
@@ -198,7 +198,7 @@ function mb_page_url(int $p): string
     return base_url('pages/my_bookings.php' . ($qs !== '' ? '?' . $qs : ''));
 }
 
-$page_title = 'My Bookings';
+$page_title = 'My bookings';
 $page_description = 'View your upcoming and past futsal court bookings on GoalSpace, check payment status, and manage your schedule.';
 require __DIR__ . '/../includes/header.php';
 ?>

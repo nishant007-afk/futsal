@@ -312,7 +312,7 @@ if ($user) {
             'Price' => format_price($week_price),
         ],
         $createdCount > 1
-            ? 'This is a weekly repeat for the same slot. You can view all upcoming sessions under My Bookings.'
+            ? 'This is a weekly repeat for the same slot. You can view all upcoming sessions under My bookings.'
             : 'Pay advance online to confirm immediately, or pay the remaining balance at the ground desk on arrival.',
         $user['name'] ?? ''
     );

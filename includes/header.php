@@ -314,7 +314,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                 <a href="<?php echo base_url('index.php'); ?>" class="dmn-link <?php echo $active === 'index.php' ? 'active' : ''; ?>">Home</a>
                 <a href="<?php echo grounds_list_url(); ?>" class="dmn-link <?php echo $activeSection === 'grounds' ? 'active' : ''; ?>">Courts</a>
                 <?php if ($site_user && $site_user['role'] === 'user'): ?>
-                    <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="dmn-link <?php echo $activeSection === 'my_bookings' || $active === 'my_bookings.php' ? 'active' : ''; ?>">My Bookings</a>
+                    <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="dmn-link <?php echo $activeSection === 'my_bookings' || $active === 'my_bookings.php' ? 'active' : ''; ?>">My bookings</a>
                     <a href="<?php echo base_url('pages/favorites.php'); ?>" class="dmn-link <?php echo $active === 'favorites.php' ? 'active' : ''; ?>">Saved</a>
                 <?php else: ?>
                     <a href="<?php echo base_url('pages/register.php?role=manager'); ?>" class="dmn-link">Become a Manager</a>
@@ -460,7 +460,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <?php if ($site_user && $site_user['role'] === 'user'): ?>
         <a href="<?php echo base_url('index.php'); ?>" class="<?php echo $active === 'index.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
         <a href="<?php echo grounds_list_url(); ?>" class="<?php echo $activeSection === 'grounds' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-layer-group"></i><span class="bn-label" hidden>Courts</span></a>
-        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="<?php echo in_array($activeSection, ['my_bookings'], true) || $active === 'my_bookings.php' ? 'active' : ''; ?>" title="My Bookings" aria-label="My Bookings"><i class="fa-solid fa-calendar-check"></i><span class="bn-label" hidden>Bookings</span></a>
+        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="<?php echo in_array($activeSection, ['my_bookings'], true) || $active === 'my_bookings.php' ? 'active' : ''; ?>" title="My bookings" aria-label="My bookings"><i class="fa-solid fa-calendar-check"></i><span class="bn-label" hidden>Bookings</span></a>
         <a href="<?php echo base_url('pages/profile.php'); ?>" class="<?php echo $activeSection === 'profile' || $active === 'profile.php' ? 'active' : ''; ?>" title="Profile" aria-label="Profile"><i class="fa-solid fa-user"></i><span class="bn-label" hidden>Profile</span></a>
     <?php elseif ($site_user && $site_user['role'] === 'manager'): ?>
         <?php

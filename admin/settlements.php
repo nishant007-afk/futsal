@@ -422,7 +422,7 @@ require __DIR__ . '/../includes/header.php';
 .settlements-table th,
 .settlements-table td {
     display: table-cell !important;
-    padding: 13px 18px !important;
+    padding: 13px 11px !important;
     border-bottom: 1px solid var(--line) !important;
     vertical-align: middle !important;
     white-space: nowrap !important;

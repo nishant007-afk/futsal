@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
         $stmt = $conn->prepare('INSERT INTO promo_codes (manager_id, code, discount_type, discount_value, min_total, max_uses, starts_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->bind_param('issddiss', $_SESSION['user_id'], $code, $discount_type, $discount_value, $min_total, $max_uses, $starts_at, $expires_at);
         if ($stmt->execute()) {
-            set_flash('success', 'Promo code ' . $code . ' created for your courts.');
+            set_flash('success', 'Promo code created successfully.');
         } else {
         set_flash_error(
             'That promo code already exists.',
@@ -152,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_promo'])) {
     );
     $stmt->bind_param('sddissii', $discount_type, $discount_value, $min_total, $max_uses, $starts_at, $expires_at, $id, $_SESSION['user_id']);
     if ($stmt->execute()) {
-        set_flash('success', 'Promo code ' . $mine['code'] . ' updated.');
+        set_flash('success', 'Promo code updated successfully.');
     } else {
         set_flash_error('Could not update that promo code.', 'The database rejected the change.', 'Try again.', 'manager/promos.php?edit=' . $id);
     }
@@ -274,8 +274,8 @@ if (isset($_GET['usage'])) {
     $usageRows = array_slice($allUsage, 0, 50);
 }
 
-$page_title = $usagePromo ? 'Promo Usage'
-    : ($editingPromo ? 'Edit Promo Code' : 'Promo Codes');
+$page_title = $usagePromo ? 'Promo usage'
+    : ($editingPromo ? 'Edit promo code' : 'Promo codes');
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -286,7 +286,7 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <?php endif; ?>
-        <h1 class="page-title"><?php echo $usagePromo ? 'Promo Redemptions' : ($editingPromo ? 'Edit Promo Code' : 'My Promo Codes'); ?></h1>
+        <h1 class="page-title"><?php echo $usagePromo ? 'Promo redemptions' : ($editingPromo ? 'Edit promo code' : 'My promo codes'); ?></h1>
         <?php if ($usagePromo || $editingPromo): ?>
             <span class="promo-chip promo-chip--page"><?php echo e($usagePromo ? $usagePromo['code'] : $editingPromo['code']); ?></span>
         <?php endif; ?>
@@ -303,12 +303,12 @@ require __DIR__ . '/../includes/header.php';
             <span class="promo-stat-hint">bookings that used this code</span>
         </div>
         <div class="promo-stat">
-            <span class="promo-stat-label">Total Discount Given</span>
+            <span class="promo-stat-label">Total discount given</span>
             <strong class="promo-stat-value"><?php echo format_price($usageDiscount); ?></strong>
             <span class="promo-stat-hint">across those bookings</span>
         </div>
         <div class="promo-stat">
-            <span class="promo-stat-label">Still To Play</span>
+            <span class="promo-stat-label">Still to play</span>
             <strong class="promo-stat-value"><?php echo number_format($usageFuture); ?></strong>
             <span class="promo-stat-hint">upcoming, not cancelled</span>
         </div>
@@ -419,26 +419,28 @@ require __DIR__ . '/../includes/header.php';
             <?php field_error($errors, 'code'); ?>
         </div>
         <?php endif; ?>
-        <div class="form-group<?php echo has_error($errors, 'discount_type'); ?>">
-            <label for="discountType">Discount type</label>
-            <!-- KEPT (removed per request): the value below was a bare number box, so a manager
-                 could not tell "Rs 20 off" from "20% off" without looking at the dropdown.
-                 data-affix-target lets the script swap the inner unit when this changes. -->
-            <select id="discountType" name="discount_type" data-affix-for="discountValue">
-                <option value="percent" <?php echo $pv('discount_type', 'percent') === 'percent' ? 'selected' : ''; ?>>Percent off</option>
-                <option value="flat" <?php echo $pv('discount_type', 'percent') === 'flat' ? 'selected' : ''; ?>>Fixed amount off</option>
-            </select>
-            <?php field_error($errors, 'discount_type'); ?>
-        </div>
-        <div class="form-group<?php echo has_error($errors, 'discount_value'); ?>">
-            <div class="input-group floating affix-group" id="discountValueGroup"
-                 data-affix-state="<?php echo $pv('discount_type', 'percent') === 'flat' ? 'flat' : 'percent'; ?>">
-                <span class="affix affix-prefix" id="discountValuePrefix" aria-hidden="true">Rs.</span>
-                <input type="number" id="discountValue" name="discount_value" step="0.01" min="1" value="<?php echo e($pv('discount_value')); ?>" placeholder=" " required>
-                <span class="affix affix-suffix" id="discountValueSuffix" aria-hidden="true">%</span>
-                <label for="discountValue">Discount value <span class="req">*</span></label>
+        <div class="grid grid-2">
+            <div class="form-group<?php echo has_error($errors, 'discount_type'); ?>">
+                <label for="discountType">Discount type <span class="req">*</span></label>
+                <!-- KEPT (removed per request): the value below was a bare number box, so a manager
+                     could not tell "Rs 20 off" from "20% off" without looking at the dropdown.
+                     data-affix-target lets the script swap the inner unit when this changes. -->
+                <select id="discountType" name="discount_type" data-affix-for="discountValue">
+                    <option value="percent" <?php echo $pv('discount_type', 'percent') === 'percent' ? 'selected' : ''; ?>>Percent off</option>
+                    <option value="flat" <?php echo $pv('discount_type', 'percent') === 'flat' ? 'selected' : ''; ?>>Fixed amount off</option>
+                </select>
+                <?php field_error($errors, 'discount_type'); ?>
             </div>
-            <?php field_error($errors, 'discount_value'); ?>
+            <div class="form-group<?php echo has_error($errors, 'discount_value'); ?>">
+                <label for="discountValue">Discount value <span class="req">*</span></label>
+                <div class="input-group affix-group" id="discountValueGroup"
+                     data-affix-state="<?php echo $pv('discount_type', 'percent') === 'flat' ? 'flat' : 'percent'; ?>">
+                    <span class="affix affix-prefix" id="discountValuePrefix" aria-hidden="true">Rs.</span>
+                    <input type="number" id="discountValue" name="discount_value" step="0.01" min="1" value="<?php echo e($pv('discount_value')); ?>" placeholder="e.g. 15" required>
+                    <span class="affix affix-suffix" id="discountValueSuffix" aria-hidden="true">%</span>
+                </div>
+                <?php field_error($errors, 'discount_value'); ?>
+            </div>
         </div>
         <div class="grid grid-2">
             <!-- KEPT (removed per request): the instruction was packed into the floating label
@@ -480,13 +482,13 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
         <div class="promo-form-actions">
-            <button type="submit" name="<?php echo $editingPromo ? 'update_promo' : 'add_promo'; ?>" value="1" class="btn btn-primary">
-                <i class="fa-solid <?php echo $editingPromo ? 'fa-floppy-disk' : 'fa-plus'; ?>"></i>
-                <?php echo $editingPromo ? 'Save changes' : 'Create promo'; ?>
-            </button>
             <?php if ($editingPromo): ?>
                 <a href="<?php echo qs_url('manager/promos.php', ['edit' => '']); ?>" class="btn btn-ghost">Cancel</a>
             <?php endif; ?>
+            <button type="submit" name="<?php echo $editingPromo ? 'update_promo' : 'add_promo'; ?>" value="1" class="btn btn-primary">
+                <i class="fa-solid fa-check"></i>
+                <?php echo $editingPromo ? 'Save changes' : 'Save code'; ?>
+            </button>
         </div>
     </form>
 </div>
@@ -555,11 +557,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="promo-empty reveal">
         <span class="promo-empty-icon"><i class="fa-solid fa-ticket"></i></span>
         <h3>No active promo codes</h3>
-        <p>
-            Discount codes are the cheapest way to fill quiet off-peak slots. Create a code and
-            share it on WhatsApp or social media - players apply it at checkout and the discount
-            comes straight out of your booking total.
-        </p>
+        <p>Create and share discount codes to offer special rates and fill open slots.</p>
         <a href="#promoCodeForm" class="btn btn-primary btn-sm">
             <i class="fa-solid fa-plus"></i> Create your first promo
         </a>
@@ -660,6 +658,49 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 <?php endif; ?>
+
+<?php
+$platPromos = platform_promo_codes();
+if ($platPromos): ?>
+    <div style="margin-top:28px;" class="reveal">
+        <h4 style="font-size:14px; font-weight:700; color:var(--ink); margin-bottom:8px;">
+            <i class="fa-solid fa-globe" style="color:var(--brand);"></i> Platform-wide promo codes (Created by Admin)
+        </h4>
+        <p style="font-size:12.5px; color:var(--ink-2); margin-bottom:12px;">These promotional discounts are created by admin and can be redeemed across all venues.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th class="num">Discount</th>
+                        <th class="num">Min booking</th>
+                        <th>Valid</th>
+                        <th>Scope</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($platPromos as $pp): ?>
+                        <tr>
+                            <td><strong class="font-mono" style="color:var(--brand);"><?php echo e($pp['code']); ?></strong></td>
+                            <td class="num">
+                                <?php echo $pp['discount_type'] === 'percent' ? (float)$pp['discount_value'] . '%' : 'Rs ' . number_format((float)$pp['discount_value'], 0); ?> off
+                            </td>
+                            <td class="num">
+                                <?php echo (float)$pp['min_total'] > 0 ? 'Rs ' . number_format((float)$pp['min_total'], 0) : 'None'; ?>
+                            </td>
+                            <td>
+                                <?php echo $pp['starts_at'] ? date('M j', strtotime($pp['starts_at'])) : 'Anytime'; ?> &ndash; <?php echo $pp['expires_at'] ? date('M j, Y', strtotime($pp['expires_at'])) : 'Ongoing'; ?>
+                            </td>
+                            <td>
+                                <span class="badge badge-info" style="font-size:11px;"><i class="fa-solid fa-globe"></i> All courts</span>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
 </div>
 </div>
 <?php endif; ?>
@@ -704,6 +745,7 @@ require __DIR__ . '/../includes/header.php';
 .promo-form-actions {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 10px;
     margin-top: 18px;
 }
@@ -723,8 +765,9 @@ require __DIR__ . '/../includes/header.php';
     color: var(--brand-700);
     border: 1px dashed var(--brand);
     border-radius: var(--r-sm);
-    font-weight: 800;
-    letter-spacing: 1px;
+    font-weight: 600;
+    font-family: var(--font-mono, monospace);
+    letter-spacing: 0.5px;
 }
 .promo-chip--locked i {
     font-size: 0.8rem;

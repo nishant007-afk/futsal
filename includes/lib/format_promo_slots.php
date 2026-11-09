@@ -27,8 +27,12 @@ function validate_promo_code(string $code, float $total, int $ground_id, ?int $u
     $ground = $groundStmt->get_result()->fetch_assoc();
     $groundStmt->close();
     $promoManagerId = $ground ? (int)$ground['manager_id'] : 0;
-    if ((int)$promo['manager_id'] !== $promoManagerId || $promoManagerId === 0) {
-        return ['error' => 'That promo code doesn\'t apply to this court.'];
+    // If manager_id is specified, promo is restricted to that manager's courts.
+    // If manager_id is NULL or 0, it is an admin-created platform-wide promo applying to all courts.
+    if ($promo['manager_id'] !== null && (int)$promo['manager_id'] > 0) {
+        if ((int)$promo['manager_id'] !== $promoManagerId || $promoManagerId === 0) {
+            return ['error' => 'That promo code doesn\'t apply to this court.'];
+        }
     }
     $today = date('Y-m-d');
     if ($promo['starts_at'] && $today < $promo['starts_at']) {
@@ -90,6 +94,13 @@ function manager_promo_codes(int $manager_id): array
     $stmt->bind_param('i', $manager_id);
     $stmt->execute();
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+function platform_promo_codes(): array
+{
+    global $conn;
+    $res = $conn->query('SELECT * FROM promo_codes WHERE manager_id IS NULL AND is_active = 1 ORDER BY id DESC');
+    return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
 }
 
 function slot_is_taken(int $ground_id, string $booking_date, string $start_time): bool
@@ -158,7 +169,7 @@ function notify_waitlist_freed(int $ground_id, string $booking_date, string $sta
     $stmt->execute();
     $rows = $stmt->get_result();
     while ($row = $rows->fetch_assoc()) {
-        notify_user((int)$row['user_id'], 'A slot opened up!', $groundName . ' is free on ' . $label . '. Book before someone else does.', 'fa-bell', 'pages/ground.php?id=' . (int)$ground_id . '&date=' . urlencode($booking_date));
+        notify_user((int)$row['user_id'], 'A slot opened up', $groundName . ' is free on ' . $label . '. Book before someone else does.', 'fa-bell', 'pages/ground.php?id=' . (int)$ground_id . '&date=' . urlencode($booking_date));
         $uStmt = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
         $uStmt->bind_param('i', $row['user_id']);
         $uStmt->execute();
@@ -175,7 +186,7 @@ function notify_waitlist_freed(int $ground_id, string $booking_date, string $sta
                     'Time'       => substr($start_time, 0, 5) . ' onwards',
                     'Book now'   => $bookUrl,
                 ],
-                'This slot is now available on a first-come, first-served basis. Tap the link above to reserve it before someone else books it.',
+                'This slot is available on a first-come, first-served basis. Tap Book slot to reserve.',
                 $uRow['name'] ?? ''
             );
         }

@@ -14,22 +14,25 @@ require __DIR__ . '/../includes/header.php';
     <?php settings_sidebar('appearance'); ?>
 
     <div class="stg-main">
-        <div class="stg-main-head"><h2>Appearance</h2></div>
+        <div class="stg-main-head bd-title-row">
+            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="page-title">Appearance</h1>
+        </div>
         <div class="stg-content-card">
             <div class="stg-content-section">
                 <h3>Theme</h3>
                 <div class="theme-options" id="themeOptions" role="radiogroup" aria-label="Colour theme">
                     <button type="button" class="theme-option" data-theme="system" role="radio" aria-checked="false">
                         <i class="fa-solid fa-circle-half-stroke"></i>
-                        <span><strong>System</strong></span>
+                        <span>System</span>
                     </button>
                     <button type="button" class="theme-option" data-theme="light" role="radio" aria-checked="false">
                         <i class="fa-solid fa-sun"></i>
-                        <span><strong>Light</strong></span>
+                        <span>Light</span>
                     </button>
                     <button type="button" class="theme-option" data-theme="dark" role="radio" aria-checked="false">
                         <i class="fa-solid fa-moon"></i>
-                        <span><strong>Dark</strong></span>
+                        <span>Dark</span>
                     </button>
                 </div>
             </div>

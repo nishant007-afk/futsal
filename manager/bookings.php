@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
                         'Time' => substr($target['start_time'], 0, 5) . ' - ' . substr($target['end_time'], 0, 5),
                         'Paid' => 'Rs ' . number_format((float)$target['total_price'], 0) . ' (at court)',
                     ],
-                    'Nothing left to do: your booking is fully settled. Enjoy your game!',
+                    'Your payment has been received and confirmed by venue staff.',
                     $playerRow['name'] ?? ''
                 );
             }
@@ -170,6 +170,8 @@ $mgrFinStmt->bind_param('i', $_SESSION['user_id']);
 $mgrFinStmt->execute();
 $mgrFin = $mgrFinStmt->get_result()->fetch_assoc();
 
+$today = date('Y-m-d');
+$f_date = trim($_GET['date'] ?? '');
 $f_date_from = trim($_GET['date_from'] ?? '');
 $f_date_to = trim($_GET['date_to'] ?? '');
 $f_status = trim($_GET['status'] ?? '');
@@ -182,12 +184,24 @@ if (!in_array($quick, ['', 'today', 'upcoming', 'unpaid', 'past'], true)) {
     $quick = '';
 }
 
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_date)) {
+    $f_date = '';
+}
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_date_from)) {
     $f_date_from = '';
 }
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_date_to)) {
     $f_date_to = '';
 }
+// Date filter input ALWAYS defaults to today's date, matching pages/courts.php
+$displayDate = ($f_date !== '' ? $f_date : $today);
+$hasCustomDate = isset($_GET['date']) && $f_date !== '' && $f_date !== $today;
+if (!isset($_GET['date']) && $quick === '' && $f_search === '' && $f_ground === 0 && $f_status === '' && $f_payment === '') {
+    $f_date = $today;
+} elseif ($quick === 'today') {
+    $f_date = $today;
+}
+$activeDate = $displayDate;
 if (!in_array($f_status, ['', 'confirmed', 'cancelled'], true)) {
     $f_status = '';
 }
@@ -206,12 +220,26 @@ if ($f_search !== '') {
     $params[] = $sLike;
     $types .= 'sss';
 }
-if ($f_date_from !== '') {
+if ($quick === 'past' || $quick === 'upcoming' || $quick === 'unpaid') {
+    if ($hasCustomDate) {
+        $where[] = 'b.booking_date = ?';
+        $params[] = $f_date;
+        $types .= 's';
+    }
+} elseif ($f_date !== '') {
+    $where[] = 'b.booking_date = ?';
+    $params[] = $f_date;
+    $types .= 's';
+} elseif ($f_date_from !== '' && $f_date_to !== '') {
+    $where[] = 'b.booking_date >= ? AND b.booking_date <= ?';
+    $params[] = $f_date_from;
+    $params[] = $f_date_to;
+    $types .= 'ss';
+} elseif ($f_date_from !== '') {
     $where[] = 'b.booking_date >= ?';
     $params[] = $f_date_from;
     $types .= 's';
-}
-if ($f_date_to !== '') {
+} elseif ($f_date_to !== '') {
     $where[] = 'b.booking_date <= ?';
     $params[] = $f_date_to;
     $types .= 's';
@@ -232,13 +260,47 @@ if ($f_ground > 0) {
     $types .= 'i';
 }
 
-// Tab badge counts use toolbar filters only (no quick-tab), mirroring the user's My Bookings logic.
+// Tab badge counts use toolbar filters except the default single-day restriction so tabs show all upcoming/unpaid/past bookings
+$whereCounts = ['g.manager_id = ' . (int)$_SESSION['user_id']];
+$countParams = [];
+$countTypes = '';
+if ($f_search !== '') {
+    $whereCounts[] = '(u.name LIKE ? OR g.name LIKE ? OR b.booking_ref LIKE ?)';
+    $countParams[] = $sLike;
+    $countParams[] = $sLike;
+    $countParams[] = $sLike;
+    $countTypes .= 'sss';
+}
+if ($hasCustomDate) {
+    $whereCounts[] = 'b.booking_date = ?';
+    $countParams[] = $f_date;
+    $countTypes .= 's';
+} elseif ($f_date_from !== '' && $f_date_to !== '') {
+    $whereCounts[] = 'b.booking_date >= ? AND b.booking_date <= ?';
+    $countParams[] = $f_date_from;
+    $countParams[] = $f_date_to;
+    $countTypes .= 'ss';
+}
+if ($f_status !== '') {
+    $whereCounts[] = 'b.status = ?';
+    $countParams[] = $f_status;
+    $countTypes .= 's';
+}
+if ($f_payment !== '') {
+    $whereCounts[] = 'b.payment_status = ?';
+    $countParams[] = $f_payment;
+    $countTypes .= 's';
+}
+if ($f_ground > 0) {
+    $whereCounts[] = 'b.ground_id = ?';
+    $countParams[] = $f_ground;
+    $countTypes .= 'i';
+}
 $tabCounts = ['all' => 0, 'upcoming' => 0, 'unpaid' => 0, 'past' => 0];
-$countStmt = $conn->prepare('SELECT b.booking_date, b.status, b.payment_status FROM bookings b JOIN grounds g ON g.id = b.ground_id JOIN users u ON u.id = b.user_id WHERE ' . implode(' AND ', $where));
-if ($types !== '') { $countStmt->bind_param($types, ...$params); }
+$countStmt = $conn->prepare('SELECT b.booking_date, b.status, b.payment_status FROM bookings b JOIN grounds g ON g.id = b.ground_id JOIN users u ON u.id = b.user_id WHERE ' . implode(' AND ', $whereCounts));
+if ($countTypes !== '') { $countStmt->bind_param($countTypes, ...$countParams); }
 $countStmt->execute();
 $countRows = $countStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$today = date('Y-m-d');
 $tabCounts['all'] = count($countRows);
 foreach ($countRows as $cr) {
     $crCancelled = $cr['status'] === 'cancelled';
@@ -307,7 +369,7 @@ if ($page > $totalPages) { $page = $totalPages; }
 $offset = ($page - 1) * $perPage;
 $pageRows = array_slice($rows, $offset, $perPage);
 
-$hasFilters = $f_search !== '' || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
+$hasFilters = $f_search !== '' || (isset($_GET['date']) && $f_date !== '') || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
 
 if (isset($_GET['export'])) {
     // CSV export = the exact filtered (and sorted) set the table paginates over:
@@ -352,6 +414,7 @@ if ($hasFilters) {
 
 $baseFilters = [];
 if ($f_search !== '') { $baseFilters['search'] = $f_search; }
+if ($f_date !== '') { $baseFilters['date'] = $f_date; }
 if ($f_date_from !== '') { $baseFilters['date_from'] = $f_date_from; }
 if ($f_date_to !== '') { $baseFilters['date_to'] = $f_date_to; }
 if ($f_status !== '') { $baseFilters['status'] = $f_status; }
@@ -383,7 +446,7 @@ function mgr_b_url(?string $qTab = null, ?int $p = null): string
     return base_url('manager/bookings.php' . ($qs !== '' ? '?' . $qs : ''));
 }
 
-$page_title = 'Manage Bookings';
+$page_title = 'Manage bookings';
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -400,12 +463,12 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title">Bookings on My Grounds</h1>
+        <h1 class="page-title">Bookings on my courts</h1>
         <div class="actions actions-compact">
             <?php if ($subStatus['active']): ?>
-                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in Booking</a>
+                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
             <?php else: ?>
-                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to Book</a>
+                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to book</a>
             <?php endif; ?>
             <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings.php')); ?>" class="btn btn-outline btn-sm btn-export">Export CSV</a>
         </div>
@@ -416,31 +479,32 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
     <div class="notice-alert reveal" role="status" style="margin-bottom: 16px;">
         <i class="fa-solid fa-triangle-exclamation notice-alert-icon" aria-hidden="true"></i>
         <div class="notice-alert-body">
-            <strong>Monthly Subscription Required:</strong> Your account is currently <?php echo e(strtolower($subStatus['label'])); ?>. New walk-in bookings and public court listings remain suspended until your subscription is renewed.
+            <strong>Subscription required:</strong> Courts and walk-in bookings are paused until activated.
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay Fee</a>
+        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay fee</a>
     </div>
 <?php endif; ?>
 
 <div class="stat-grid reveal" style="margin-bottom: 18px;">
     <div class="stat">
-        <h3>Total Revenue</h3>
-        <p class="stat-amount"><?php echo format_price((float)$statTotals['gross']); ?></p>
-        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
+        <h3>Total revenue</h3>
+        <p class="stat-amount"><?php echo format_price((float)$mgrFin['gross_rev']); ?></p>
+        <span class="muted">All-time confirmed bookings</span>
     </div>
     <div class="stat">
-        <h3>Collected at Court / Paid</h3>
-        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price((float)$statTotals['collected']); ?></p>
-        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
+        <h3 title="Collected &amp; confirmed payments">Collected</h3>
+        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price((float)$mgrFin['total_collected']); ?></p>
+        <span class="muted">Funds received &amp; confirmed</span>
     </div>
     <div class="stat">
-        <h3>Outstanding Due</h3>
-        <p class="stat-amount" style="color: <?php echo (float)$statTotals['outstanding'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price((float)$statTotals['outstanding']); ?></p>
-        <p class="muted" style="margin: 2px 0 0; font-size: 11.5px;"><?php echo e($statScope); ?></p>
+        <h3>Outstanding due</h3>
+        <p class="stat-amount" style="color: <?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price((float)$mgrFin['outstanding_due']); ?></p>
+        <span class="muted"><?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'To be collected upon arrival' : 'All accounts settled'; ?></span>
     </div>
     <div class="stat">
         <h3>Subscription</h3>
-        <p class="stat-amount" style="font-size: 20px;"><?php echo e($subStatus['label']); ?><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?> <span style="font-size: 13px; font-weight: 500; color: var(--muted);">(Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?>)</span><?php endif; ?></p>
+        <p class="stat-amount stat-sub-val" style="color: <?php echo $subStatus['active'] ? 'var(--brand)' : ($subStatus['key'] === 'setup_pending' ? 'var(--warn)' : 'var(--danger)'); ?>;"><?php echo e($subStatus['label']); ?></p>
+        <span class="muted"><?php if ($subStatus['active'] && !empty($subStatus['sub']['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?><?php elseif ($subStatus['key'] === 'setup_pending'): ?>Payment required<?php elseif ($subStatus['key'] === 'overdue'): ?>Renewal required<?php else: ?>Inactive<?php endif; ?></span>
     </div>
 </div>
 
@@ -448,53 +512,68 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
 
 <div class="courts-toolbar reveal">
     <form method="get" action="<?php echo base_url('manager/bookings.php'); ?>" class="courts-search" data-ajax-results="bookingsResults">
-            <div class="toolbar-flex-main">
-            <div class="search-field sf-grow">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="managerSearch" name="search" placeholder="Player, court, or ref..." value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search bookings">
+        <div class="toolbar-flex-main manager-filters-grid">
+            <div class="filter-group filter-group-search">
+                <div class="mgr-search-head">
+                    <label for="managerSearch" class="mgr-filter-label">Search</label>
+                    <a href="<?php echo base_url('manager/bookings.php'); ?>" id="managerClear" class="filter-reset-link <?php echo $hasFilters ? 'is-active' : ''; ?>" data-ajax-link="bookingsResults" title="Reset all filters">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset filters
+                    </a>
+                </div>
+                <div class="search-field sf-grow">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="text" id="managerSearch" name="search" placeholder="Search player, court, or reference" value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search bookings">
+                    <button type="button" id="managerSearchClear" class="search-field-clear" title="Clear search text" aria-label="Clear search text" style="<?php echo $f_search !== '' ? '' : 'display:none;'; ?>"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
             </div>
-            <div class="search-field">
-                <i class="fa-solid fa-store" aria-hidden="true"></i>
-                <select id="fGround" name="ground" aria-label="Filter by ground">
-                    <option value="0">All grounds</option>
-                    <?php foreach ($myGrounds as $mg): ?>
-                        <option value="<?php echo (int)$mg['id']; ?>" <?php echo $f_ground === (int)$mg['id'] ? 'selected' : ''; ?>><?php echo e($mg['name']); ?></option>
-                    <?php endforeach; ?>
-                </select>
+
+            <div class="filter-group">
+                <label for="fGround" class="mgr-filter-label">Ground</label>
+                <div class="search-field">
+                    <i class="fa-solid fa-store" aria-hidden="true"></i>
+                    <select id="fGround" name="ground" aria-label="Filter by ground">
+                        <option value="0">All grounds</option>
+                        <?php foreach ($myGrounds as $mg): ?>
+                            <option value="<?php echo (int)$mg['id']; ?>" <?php echo $f_ground === (int)$mg['id'] ? 'selected' : ''; ?>><?php echo e($mg['name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
-            <div class="search-field">
-                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                <input type="date" id="fDateFrom" name="date_from" value="<?php echo e($f_date_from); ?>" aria-label="From date" title="From date">
+
+            <div class="filter-group">
+                <label for="fDate" class="mgr-filter-label">Date</label>
+                <div class="search-field sf-date">
+                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                    <input type="date" id="fDate" name="date" value="<?php echo e($displayDate); ?>" data-today="<?php echo e($today); ?>" aria-label="Filter by date">
+                </div>
             </div>
-            <div class="search-field">
-                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                <input type="date" id="fDateTo" name="date_to" value="<?php echo e($f_date_to); ?>" aria-label="To date" title="To date">
+
+            <div class="filter-group">
+                <label for="fStatus" class="mgr-filter-label">Status</label>
+                <div class="search-field">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <select id="fStatus" name="status" aria-label="Filter by status">
+                        <option value="">All statuses</option>
+                        <option value="confirmed" <?php echo $f_status === 'confirmed' ? 'selected' : ''; ?>>Confirmed</option>
+                        <option value="cancelled" <?php echo $f_status === 'cancelled' ? 'selected' : ''; ?>>Cancelled</option>
+                    </select>
+                </div>
             </div>
-            <div class="search-field">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <select id="fStatus" name="status" aria-label="Filter by status">
-                    <option value="">All statuses</option>
-                    <option value="confirmed" <?php echo $f_status === 'confirmed' ? 'selected' : ''; ?>>Confirmed</option>
-                    <option value="cancelled" <?php echo $f_status === 'cancelled' ? 'selected' : ''; ?>>Cancelled</option>
-                </select>
-            </div>
-            <div class="search-field">
-                <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
-                <select id="fPayment" name="payment" aria-label="Filter by payment">
-                    <option value="">Any payment</option>
-                    <option value="unpaid" <?php echo $f_payment === 'unpaid' ? 'selected' : ''; ?>>Unpaid</option>
-                    <option value="partial" <?php echo $f_payment === 'partial' ? 'selected' : ''; ?>>Partial</option>
-                    <option value="paid" <?php echo $f_payment === 'paid' ? 'selected' : ''; ?>>Paid</option>
-                </select>
-            </div>
-            <div class="toolbar-actions">
-                <?php if ($hasFilters): ?>
-                    <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
-                <?php endif; ?>
+
+            <div class="filter-group">
+                <label for="fPayment" class="mgr-filter-label">Payment</label>
+                <div class="search-field">
+                    <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
+                    <select id="fPayment" name="payment" aria-label="Filter by payment">
+                        <option value="">Any payment</option>
+                        <option value="unpaid" <?php echo $f_payment === 'unpaid' ? 'selected' : ''; ?>>Unpaid</option>
+                        <option value="partial" <?php echo $f_payment === 'partial' ? 'selected' : ''; ?>>Partial</option>
+                        <option value="paid" <?php echo $f_payment === 'paid' ? 'selected' : ''; ?>>Paid</option>
+                    </select>
+                </div>
             </div>
         </div>
     </form>
-
 </div>
 
 <div id="bookingsResults">
@@ -574,7 +653,7 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
 
 <style>
 .bk-sort-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
-.bk-sort-label { font-size: 12.5px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.bk-sort-label { font-size: 12.5px; font-weight: 500; color: var(--ink-3); text-transform: none; letter-spacing: 0; margin-right: 2px; }
 .bk-sort-tab { padding: 5px 12px; font-size: 13px; border: 1px solid var(--line); }
 .bk-sort-clear { font-size: 12.5px; color: var(--brand-700); font-weight: 600; margin-left: 4px; }
 .quick-chip-clear { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.25); color: inherit; margin-left: 2px; }

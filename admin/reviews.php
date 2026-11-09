@@ -137,14 +137,14 @@ $exportQs = $_GET;
 unset($exportQs['page']);
 $exportQs['export'] = 1;
 
-$page_title = 'Court Reviews & Ratings';
+$page_title = 'Court reviews & moderation';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">Court Reviews &amp; Moderation</h1>
+        <h1 class="page-title">Court reviews &amp; moderation</h1>
         <a href="<?php echo e(base_url('admin/reviews.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export" style="margin-inline-start:auto;" title="Export the filtered list as CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
 </div>
@@ -152,13 +152,13 @@ require __DIR__ . '/../includes/header.php';
 <div class="stat-grid tight">
     <div class="stat reveal">
         <div class="stat-icon"><i class="fa-solid fa-comments"></i></div>
-        <h3><?php echo $filtersActive ? 'Matching Reviews' : 'Total Reviews'; ?></h3>
+        <h3><?php echo $filtersActive ? 'Matching reviews' : 'Total reviews'; ?></h3>
         <p class="stat-amount"><?php echo $totalReviews; ?></p>
         <span class="muted"><?php echo $filtersActive ? 'Matching your current filters' : 'Across all courts'; ?></span>
     </div>
     <div class="stat reveal">
         <div class="stat-icon"><i class="fa-solid fa-star" style="color: #f59e0b;"></i></div>
-        <h3>Average Rating</h3>
+        <h3>Average rating</h3>
         <p class="stat-amount"><?php echo $avgRating > 0 ? $avgRating . ' / 5' : 'N/A'; ?></p>
         <span class="muted"><?php echo $totalReviews > 0 ? ($filtersActive ? 'Average of matching reviews' : 'Verified player reviews') : 'No ratings yet'; ?></span>
     </div>
@@ -169,7 +169,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" name="search" placeholder="Search player, court, or feedback..." value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search reviews">
+                <input type="text" name="search" placeholder="Search player, court, or feedback" value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search reviews">
             </div>
             <div class="search-field">
                 <i class="fa-solid fa-store" aria-hidden="true"></i>

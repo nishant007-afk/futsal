@@ -291,7 +291,7 @@
     var searchTimer = null;
     function scheduleSearch() {
         if (searchTimer) { clearTimeout(searchTimer); }
-        searchTimer = setTimeout(runSearch, 280);
+        searchTimer = setTimeout(runSearch, 300);
     }
 
     if (searchInput) {

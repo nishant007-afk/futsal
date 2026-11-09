@@ -85,11 +85,11 @@ require __DIR__ . '/../includes/header.php';
     <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <div>
-            <h1 class="page-title">My Courts</h1>
+            <h1 class="page-title">My courts</h1>
         </div>
         <div class="actions">
-            <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo Codes</a>
-            <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Court</a>
+            <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
+            <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add court</a>
         </div>
     </div>
 </div>
@@ -98,7 +98,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="toast toast-warning toast-inline reveal" role="status" style="margin-bottom: 24px;">
         <div class="toast-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
         <div class="toast-content">
-            <div class="toast-msg"><strong><?php echo e($subStatus['label']); ?>:</strong> Your courts are currently hidden from players. Renew your subscription in <a href="<?php echo base_url('manager/subscription.php'); ?>" style="text-decoration: underline; font-weight: 700;">Subscription & Billing</a> to go live again.</div>
+            <div class="toast-msg"><strong><?php echo e($subStatus['label']); ?>:</strong> Courts are hidden from players until your subscription is active. <a href="<?php echo base_url('manager/subscription.php'); ?>" style="text-decoration: underline; font-weight: 700;">Pay fee</a></div>
         </div>
     </div>
 <?php endif; ?>
@@ -138,11 +138,11 @@ if ($grounds) {
 <div class="courts-stat-strip reveal">
     <div class="cs-stat-item">
         <span class="cs-stat-val"><?php echo $totalCourts; ?></span>
-        <span class="cs-stat-lbl"><i class="fa-solid fa-store"></i> Total Courts</span>
+        <span class="cs-stat-lbl"><i class="fa-solid fa-store"></i> Total courts</span>
     </div>
     <div class="cs-stat-item">
         <span class="cs-stat-val cs-stat-active"><?php echo $activeCourts; ?></span>
-        <span class="cs-stat-lbl"><i class="fa-solid fa-circle-check"></i> Active & Live</span>
+        <span class="cs-stat-lbl"><i class="fa-solid fa-circle-check"></i> Active &amp; live</span>
     </div>
     <div class="cs-stat-item">
         <span class="cs-stat-val"><?php echo $inactiveCourts; ?></span>
@@ -258,11 +258,11 @@ if ($grounds) {
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('manager/grounds.php'); ?>" class="page-back-arrow" aria-label="Back to courts"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title"><?php echo $editing ? 'Edit Court: ' . e($editing['name']) : 'Add New Court'; ?></h1>
+        <h1 class="page-title"><?php echo $editing ? 'Edit court: ' . e($editing['name']) : 'Add new court'; ?></h1>
         <div class="actions">
-            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to My Courts</a>
+            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to my courts</a>
             <?php if ($editing): ?>
-                <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+                <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
             <?php endif; ?>
         </div>
     </div>
@@ -314,13 +314,13 @@ if ($grounds) {
                     <i class="fa-solid fa-circle-info"></i> Details
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="pricing" role="tab" aria-selected="false" aria-controls="panel-pricing">
-                    <i class="fa-solid fa-tag"></i> Pricing & Hours
+                    <i class="fa-solid fa-tag"></i> Pricing &amp; hours
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="location" role="tab" aria-selected="false" aria-controls="panel-location">
-                    <i class="fa-solid fa-map-location-dot"></i> Location & Pin
+                    <i class="fa-solid fa-map-location-dot"></i> Location &amp; pin
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="media" role="tab" aria-selected="false" aria-controls="panel-media">
-                    <i class="fa-solid fa-images"></i> Media & QR
+                    <i class="fa-solid fa-images"></i> Media &amp; QR
                 </button>
                 <?php if ($editing): ?>
                 <button type="button" class="editor-tab-btn" data-tab="blocked" role="tab" aria-selected="false" aria-controls="panel-blocked">
@@ -831,11 +831,11 @@ if ($grounds) {
     color: var(--ink);
 }
 .block-upcoming-count {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--ink-3);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0;
 }
 .block-upcoming-list {
     list-style: none;
@@ -894,10 +894,10 @@ if ($grounds) {
     flex: 1;
 }
 .cs-stat-val {
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 1.5rem;
+    font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
@@ -905,14 +905,14 @@ if ($grounds) {
     color: var(--brand-700);
 }
 .cs-stat-lbl {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--ink-3);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
     display: flex;
     align-items: center;
     gap: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 /* My Courts Responsive Grid */
@@ -1294,11 +1294,11 @@ if ($grounds) {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--ink-3);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0;
     padding: 0 2px;
 }
 

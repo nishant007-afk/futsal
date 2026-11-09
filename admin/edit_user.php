@@ -59,14 +59,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Edit User: ' . $user['name'];
+$page_title = 'Edit user: ' . $user['name'];
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="container py-lg-40">
     <div class="page-top">
         <a href="<?php echo base_url('admin/users.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1>Edit User</h1>
+        <h1>Edit user</h1>
     </div>
 
     <div class="settings-card reveal">

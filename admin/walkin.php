@@ -344,7 +344,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['create_walkin']) || 
                         'Amount Paid' => 'Rs ' . number_format($amount_paid, 2),
                         'Status' => ucfirst($payment_status),
                     ],
-                    'Thank you for booking at ' . $groundRow['name'] . '. Have a great game!',
+                    'Your court reservation has been recorded at the ground desk.',
                     $customer_name
                 );
             }
@@ -409,17 +409,17 @@ $recentWalkins = $conn->query(
      LIMIT 8'
 )->fetch_all(MYSQLI_ASSOC);
 
-$page_title = 'New Manual Booking & Court Hold';
+$page_title = 'New manual booking';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/bookings.php'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">New Manual Booking</h1>
+        <h1 class="page-title">New manual booking</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View Bookings</a>
+        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
     </div>
 </div>
 
@@ -731,12 +731,12 @@ require __DIR__ . '/../includes/header.php';
                                     <?php if (!empty($rw['user_phone'])): ?><span class="muted" style="display:block; font-size:0.75rem;"><?php echo e($rw['user_phone']); ?></span><?php endif; ?>
                                 <?php endif; ?>
                             </td>
-                            <td class="num strong" data-label="Total">Rs <?php echo number_format((float)$rw['total_price'], 0); ?></td>
+                            <td class="num strong cell-total" data-label="Total">Rs&nbsp;<?php echo number_format((float)$rw['total_price'], 0); ?></td>
                             <td data-label="Status">
                                 <?php if ($rw['payment_status'] === 'paid'): ?>
                                     <span class="status-badge status-confirmed"><i class="fa-solid fa-circle-check"></i> Paid</span>
                                 <?php elseif ($rw['payment_status'] === 'partial'): ?>
-                                    <span class="status-badge status-pending"><i class="fa-solid fa-circle-half-stroke"></i> Partial (Rs <?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
+                                    <span class="status-badge status-pending"><i class="fa-solid fa-circle-half-stroke"></i> Partial&nbsp;(Rs&nbsp;<?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
                                 <?php else: ?>
                                     <span class="status-badge status-cancelled"><i class="fa-solid fa-circle-xmark"></i> Unpaid</span>
                                 <?php endif; ?>
@@ -787,6 +787,25 @@ require __DIR__ . '/../includes/header.php';
 .cust-lookup-item:focus { background: var(--bg-soft); }
 .cust-lookup-item strong { display: block; color: var(--ink); }
 .cust-lookup-item span { color: var(--muted); font-size: 0.78rem; }
+html[data-theme="dark"] .cust-lookup-list {
+    background: var(--bg);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+html[data-theme="dark"] .cust-lookup-item {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+    color: #f0fdf4;
+}
+html[data-theme="dark"] .cust-lookup-item:hover,
+html[data-theme="dark"] .cust-lookup-item:focus {
+    background: var(--bg-soft);
+}
+html[data-theme="dark"] .cust-lookup-item strong {
+    color: #f0fdf4;
+}
+html[data-theme="dark"] .cust-lookup-item span {
+    color: #94a3b8;
+}
 </style>
 <script>
 var currentHourly = <?php echo (float)$initialHourly; ?>;
@@ -1151,7 +1170,7 @@ function onCustLookupInput() {
                 custLookupList.hidden = false;
             })
             .catch(function () { hideCustLookup(); });
-    }, 250);
+    }, 300);
 }
 
 document.getElementById('wCustPhone').addEventListener('input', onCustLookupInput);

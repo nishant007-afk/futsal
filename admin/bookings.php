@@ -232,16 +232,16 @@ function ab_url(array $over = []): string
     return base_url('admin/bookings.php') . ($q ? '?' . http_build_query($q) : '');
 }
 
-$page_title = 'Manage Bookings';
+$page_title = 'Manage bookings';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title">All Bookings</h1>
+        <h1 class="page-title">All bookings</h1>
         <div class="actions actions-compact">
-            <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New Booking</a>
+            <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
             <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
             <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
@@ -253,7 +253,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="courts-search-main courts-search-main--4">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="adminSearch" name="search" placeholder="Court, player, manager or ref..." value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search bookings">
+                <input type="text" id="adminSearch" name="search" placeholder="Search court, player, manager, reference" value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search bookings">
             </div>
             <div class="search-field">
                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>

@@ -204,6 +204,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         var id = el && el.getAttribute && el.getAttribute('data-ajax-results');
         return id ? document.getElementById(id) : null;
     }
+    var currentAbortController = null;
     function swap(box, url, shouldPush) {
         if (!box) return;
         var id = box.id;
@@ -212,8 +213,14 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         } else {
             window.history.replaceState({ ajaxBoxId: id }, '', url);
         }
+        if (currentAbortController) {
+            try { currentAbortController.abort(); } catch (e) {}
+        }
+        currentAbortController = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var signal = currentAbortController ? currentAbortController.signal : undefined;
+
         box.setAttribute('aria-busy', 'true');
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: signal })
             .then(function (r) { return r.text(); })
             .then(function (html) {
                 var doc = new DOMParser().parseFromString(html, 'text/html');
@@ -225,8 +232,15 @@ $active = basename($_SERVER['SCRIPT_NAME']);
                     });
                 }
             })
-            .catch(function () { window.location.href = url; })
-            .then(function () { box.removeAttribute('aria-busy'); });
+            .catch(function (err) {
+                if (err && err.name === 'AbortError') return;
+                window.location.href = url;
+            })
+            .then(function () {
+                if (!currentAbortController || !currentAbortController.signal.aborted) {
+                    box.removeAttribute('aria-busy');
+                }
+            });
     }
     function applyFilters(form) {
         var box = boxFor(form);
@@ -237,11 +251,22 @@ $active = basename($_SERVER['SCRIPT_NAME']);
     var debounceTimer;
     document.addEventListener('input', function (e) {
         var t = e.target;
-        if (!t || !t.closest || t.type !== 'text') return;
+        if (!t || !t.closest) return;
+        var tag = (t.tagName || '').toLowerCase();
+        var type = (t.type || '').toLowerCase();
+        if (tag !== 'input' || (type !== 'text' && type !== 'search')) return;
         var form = t.closest('form.courts-search');
         if (!form || !boxFor(form)) return;
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(function () { applyFilters(form); }, 350);
+        debounceTimer = setTimeout(function () { applyFilters(form); }, 300);
+    });
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.matches || !form.matches('form.courts-search')) return;
+        if (!boxFor(form)) return;
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        applyFilters(form);
     });
     document.addEventListener('change', function (e) {
         var t = e.target;
@@ -256,6 +281,14 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         var a = t.closest('a');
         if (!a || !a.href) return;
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        // Pagination links: do NOT intercept with AJAX or animate scroll.
+        // Let the browser perform a clean, native page reload starting from the beginning.
+        var isPagination = (t.closest && t.closest('.pagination')) ||
+                           (a.classList.contains('page-link') || a.closest('.pagination') || /[?&]page=\d+/.test(a.href));
+        if (isPagination) {
+            return;
+        }
+
         var trigger = t.closest('[data-ajax-link]');
         var targetId = trigger ? (trigger.getAttribute('data-ajax-link') || a.getAttribute('data-ajax-link')) : null;
         if (!targetId) {

@@ -185,14 +185,14 @@ function build_users_query(array $overrides): string
     return http_build_query($params);
 }
 
-$page_title = 'Manage Users';
+$page_title = 'Manage users';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title">Manage Users</h1>
+        <h1 class="page-title">Manage users</h1>
         <div class="actions">
             <span class="courts-count-pill">
                 <?php if ($totalUsers > count($users)): ?>
@@ -201,8 +201,8 @@ require __DIR__ . '/../includes/header.php';
                     <?php echo $totalUsers; ?> user<?php echo $totalUsers === 1 ? '' : 's'; ?>
                 <?php endif; ?>
             </span>
-            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm">Export Excel</a>
-            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm">Export CSV</a>
+            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
@@ -214,7 +214,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="uSearch" name="search" placeholder="Search name, email or phone..." value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search name, email or phone">
+                <input type="text" id="uSearch" name="search" placeholder="Search name, email, or phone" value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search name, email or phone">
             </div>
             <div class="search-field">
                 <i class="fa-solid fa-user-tag" aria-hidden="true"></i>
@@ -236,16 +236,16 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div id="usersResults" class="reveal">
-    <div class="table-wrap">
-        <table>
+    <div class="table-wrap users-table-wrap">
+        <table class="users-table">
             <thead>
                 <tr>
-                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
-                    <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
-                    <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
-                    <th class="num">Grounds Owned</th>
-                    <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users.php', $o)); ?>
-                    <th>Actions</th>
+                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-name'); ?>
+                    <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-email'); ?>
+                    <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-role'); ?>
+                    <th class="num col-courts">Courts owned</th>
+                    <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-joined'); ?>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -254,14 +254,14 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
                 <?php foreach ($users as $u): ?>
                     <tr>
-                        <td data-label="Name" class="strong"><?php echo e($u['name']); ?></td>
-                        <td data-label="Email"><?php echo e($u['email']); ?></td>
-                        <td data-label="Role"><span class="badge badge-<?php echo e($u['role']); ?>"><?php echo ucfirst(e($u['role'])); ?></span></td>
-                        <td class="num" data-label="Grounds Owned"><?php echo (int)$u['grounds_owned']; ?></td>
-                        <td data-label="Joined"><?php echo date('M j, Y', strtotime($u['created_at'])); ?></td>
-                        <td data-label="">
+                        <td data-label="Name" class="strong cell-name" title="<?php echo e($u['name']); ?>"><?php echo e($u['name']); ?></td>
+                        <td data-label="Email" class="cell-email" title="<?php echo e($u['email']); ?>"><?php echo e($u['email']); ?></td>
+                        <td data-label="Role" class="cell-role"><span class="badge badge-<?php echo e($u['role']); ?>"><?php echo ucfirst(e($u['role'])); ?></span></td>
+                        <td class="num cell-courts" data-label="Courts owned"><?php echo (int)$u['grounds_owned']; ?></td>
+                        <td data-label="Joined" class="cell-joined"><?php echo date('M j, Y', strtotime($u['created_at'])); ?></td>
+                        <td data-label="Actions" class="cell-actions">
                             <div class="actions">
-                                <a href="<?php echo base_url('admin/edit_user.php?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
+                                <a href="<?php echo base_url('admin/edit_user.php?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm action-btn-icon" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
                                 <form method="post" action="" class="role-switch<?php echo (int)$u['id'] === $affectedId ? ' has-error' : ''; ?>" data-role="<?php echo e($u['role']); ?>" novalidate>
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="id" value="<?php echo (int)$u['id']; ?>">
@@ -280,7 +280,7 @@ require __DIR__ . '/../includes/header.php';
                                     <form method="post" action="" style="display:inline;" data-confirm="Are you sure you want to delete this user? All their data will be removed." data-confirm-title="Delete user" data-confirm-ok="Yes, delete" data-confirm-cancel="No" novalidate>
                                         <?php echo csrf_field(); ?>
                                         <input type="hidden" name="delete_user" value="<?php echo (int)$u['id']; ?>">
-                                        <button type="submit" class="btn btn-outline btn-sm" title="Delete user" aria-label="Delete user" style="color:var(--danger); border-color:var(--line);"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="submit" class="btn btn-outline btn-sm action-btn-icon" title="Delete user" aria-label="Delete user" style="color:var(--danger); border-color:var(--line);"><i class="fa-solid fa-trash"></i></button>
                                     </form>
                                 <?php endif; ?>
                             </div>

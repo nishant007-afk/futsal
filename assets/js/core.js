@@ -153,6 +153,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 profileWrap.classList.remove('open');
                 if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
             }
+            document.querySelectorAll('[data-adm-toggle]').forEach(function (b) {
+                b.setAttribute('aria-expanded', 'false');
+                const m = document.getElementById(b.getAttribute('aria-controls'));
+                if (m) m.classList.remove('is-open');
+            });
+            document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                d.classList.remove('open');
+                const b = d.querySelector('.dmn-drop-btn');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
             bellWrap.classList.toggle('open');
             refreshPanelBackdrop();
         });
@@ -171,6 +181,16 @@ document.addEventListener('DOMContentLoaded', function () {
             e.stopPropagation();
             if (setNavOpen && mainNav && mainNav.classList.contains('open')) setNavOpen(false);
             if (bellWrap && bellWrap.classList.contains('open')) bellWrap.classList.remove('open');
+            document.querySelectorAll('[data-adm-toggle]').forEach(function (b) {
+                b.setAttribute('aria-expanded', 'false');
+                const m = document.getElementById(b.getAttribute('aria-controls'));
+                if (m) m.classList.remove('is-open');
+            });
+            document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                d.classList.remove('open');
+                const b = d.querySelector('.dmn-drop-btn');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
             profileWrap.classList.toggle('open');
             profileBtn.setAttribute('aria-expanded', profileWrap.classList.contains('open') ? 'true' : 'false');
             refreshPanelBackdrop();
@@ -191,28 +211,183 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    /* ---- Admin bottom-nav "More" overflow menu ---- */
-    const bnMoreBtn = document.getElementById('bnMoreBtn');
-    const bnMorePanel = document.getElementById('bnMorePanel');
-    if (bnMoreBtn && bnMorePanel) {
-        bnMoreBtn.addEventListener('click', function (e) {
+    /* ---- Desktop navbar dropdown (.dmn-drop) ---- */
+    document.querySelectorAll('.dmn-drop').forEach(function (drop) {
+        const btn = drop.querySelector('.dmn-drop-btn');
+        if (!btn) return;
+        btn.addEventListener('click', function (e) {
             e.stopPropagation();
-            const open = bnMorePanel.hidden;
-            bnMorePanel.hidden = !open;
-            bnMoreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            const wasOpen = drop.classList.contains('open');
+            document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                d.classList.remove('open');
+                const b = d.querySelector('.dmn-drop-btn');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
+            document.querySelectorAll('[data-adm-toggle]').forEach(function (b) {
+                b.setAttribute('aria-expanded', 'false');
+                const m = document.getElementById(b.getAttribute('aria-controls'));
+                if (m) m.classList.remove('is-open');
+            });
+            if (bellWrap && bellWrap.classList.contains('open')) { bellWrap.classList.remove('open'); refreshPanelBackdrop(); }
+            if (profileWrap && profileWrap.classList.contains('open')) { profileWrap.classList.remove('open'); if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false'); refreshPanelBackdrop(); }
+            if (!wasOpen) {
+                drop.classList.add('open');
+                btn.setAttribute('aria-expanded', 'true');
+            }
+        });
+    });
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.dmn-drop')) {
+            document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                d.classList.remove('open');
+                const b = d.querySelector('.dmn-drop-btn');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                d.classList.remove('open');
+                const b = d.querySelector('.dmn-drop-btn');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+
+    /* ---- Admin top navigation dropdowns (data-adm-toggle) ---- */
+    const admButtons = Array.prototype.slice.call(document.querySelectorAll('[data-adm-toggle]'));
+    if (admButtons.length) {
+        const menuFor = function (btn) { return document.getElementById(btn.getAttribute('aria-controls')); };
+        const isOpen = function (btn) { return btn.getAttribute('aria-expanded') === 'true'; };
+        const setOpen = function (btn, open) {
+            const menu = menuFor(btn);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (menu) menu.classList.toggle('is-open', open);
+            const item = btn.closest('.adm-nav-item');
+            if (item) item.classList.toggle('is-open', open);
+        };
+        const closeAll = function (except) {
+            admButtons.forEach(function (b) { if (b !== except) setOpen(b, false); });
+        };
+        admButtons.forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const open = !isOpen(btn);
+                closeAll(btn);
+                setOpen(btn, open);
+                if (open) {
+                    if (bellWrap && bellWrap.classList.contains('open')) { bellWrap.classList.remove('open'); refreshPanelBackdrop(); }
+                    if (profileWrap && profileWrap.classList.contains('open')) { profileWrap.classList.remove('open'); if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false'); refreshPanelBackdrop(); }
+                    document.querySelectorAll('.dmn-drop.open').forEach(function (d) {
+                        d.classList.remove('open');
+                        const b = d.querySelector('.dmn-drop-btn');
+                        if (b) b.setAttribute('aria-expanded', 'false');
+                    });
+                }
+            });
+            btn.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { setOpen(btn, false); return; }
+                if (e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                closeAll(btn);
+                setOpen(btn, true);
+                const menu = menuFor(btn);
+                const first = menu && menu.querySelector('.adm-nav-link');
+                if (first) first.focus();
+            });
         });
         document.addEventListener('click', function (e) {
-            if (!bnMorePanel.hidden && !bnMorePanel.contains(e.target) && e.target !== bnMoreBtn) {
-                bnMorePanel.hidden = true;
-                bnMoreBtn.setAttribute('aria-expanded', 'false');
+            if (e.target.closest && e.target.closest('.adm-nav-link')) {
+                closeAll(null);
+                return;
             }
+            if (e.target.closest && e.target.closest('.adm-nav')) return;
+            closeAll(null);
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && !bnMorePanel.hidden) {
-                bnMorePanel.hidden = true;
-                bnMoreBtn.setAttribute('aria-expanded', 'false');
-                bnMoreBtn.focus();
+            if (e.key === 'Escape') {
+                closeAll(null);
             }
+        });
+    }
+
+    /* ---- Bottom-nav "More" overflow menu & bottom sheet (manager & admin) ---- */
+    const bnMoreBtn = document.getElementById('bnMoreBtn');
+    const bnMoreOverlay = document.getElementById('bnMoreOverlay');
+    const bnMorePanel = document.getElementById('bnMorePanel');
+    const bnMoreClose = document.getElementById('bnMoreClose');
+    const bnMoreScrim = document.getElementById('bnMoreScrim');
+
+    if (bnMoreBtn && (bnMoreOverlay || bnMorePanel)) {
+        const overlay = bnMoreOverlay || bnMorePanel;
+        let isClosing = false;
+
+        function openMoreMenu() {
+            if (isClosing) return;
+            overlay.hidden = false;
+            if (bnMorePanel && bnMorePanel !== overlay) bnMorePanel.hidden = false;
+            // Force reflow for smooth slide-up CSS transition
+            void overlay.offsetHeight;
+            overlay.classList.add('is-open');
+            bnMoreBtn.setAttribute('aria-expanded', 'true');
+            bnMoreBtn.classList.add('is-open');
+            document.body.classList.add('bn-more-open');
+        }
+
+        function closeMoreMenu(focusBtn) {
+            if (isClosing || overlay.hidden) return;
+            isClosing = true;
+            overlay.classList.remove('is-open');
+            bnMoreBtn.setAttribute('aria-expanded', 'false');
+            bnMoreBtn.classList.remove('is-open');
+            document.body.classList.remove('bn-more-open');
+            setTimeout(function () {
+                overlay.hidden = true;
+                if (bnMorePanel && bnMorePanel !== overlay) bnMorePanel.hidden = true;
+                isClosing = false;
+                if (focusBtn) {
+                    try { bnMoreBtn.focus(); } catch (e) {}
+                }
+            }, 260);
+        }
+
+        bnMoreBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (overlay.hidden || !overlay.classList.contains('is-open')) {
+                openMoreMenu();
+            } else {
+                closeMoreMenu(false);
+            }
+        });
+
+        if (bnMoreClose) {
+            bnMoreClose.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeMoreMenu(true);
+            });
+        }
+
+        if (bnMoreScrim) {
+            bnMoreScrim.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeMoreMenu(false);
+            });
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !overlay.hidden && overlay.classList.contains('is-open')) {
+                closeMoreMenu(true);
+            }
+        });
+
+        overlay.querySelectorAll('.bn-more-item, a').forEach(function (link) {
+            link.addEventListener('click', function () {
+                closeMoreMenu(false);
+            });
         });
     }
 
@@ -312,27 +487,167 @@ document.addEventListener('DOMContentLoaded', function () {
        viewport is shorter than the layout viewport; when it closes they equalize
        again and the bar returns. Desktop never shows this bar, and the height
        delta there is ~0, so it's a no-op off mobile. */
+    /* Keyboard-open detection: while the virtual keyboard is ACTUALLY open
+       on mobile, hide the fixed bottom navbar so it doesn't ride up over the
+       keyboard. If the user merely points/focuses into an input but the virtual
+       keyboard is NOT active, keep the bottom navbar visible. */
     (function () {
-        const nav = document.getElementById('bottomNav');
-        if (!nav || !window.visualViewport) return;
-        const KEYBOARD_MIN_DELTA = 120; // px of viewport shrink that means "keyboard is up"
-        function isMobile() { return window.matchMedia('(max-width: 820px)').matches; }
-        function sync() {
-            // Compare visual viewport height to the layout viewport. A large
-            // shortfall means the keyboard is covering the bottom of the layout.
-            const delta = window.innerHeight - window.visualViewport.height;
-            if (isMobile() && delta > KEYBOARD_MIN_DELTA) {
-                nav.classList.add('kb-open');
-            } else {
-                nav.classList.remove('kb-open');
+        function getBottomBars() {
+            return document.querySelectorAll('.bottom-nav, .bp-sticky-bar');
+        }
+
+        function isTextFieldFocused() {
+            const active = document.activeElement;
+            if (!active) return false;
+            const tag = (active.tagName || '').toLowerCase();
+            if (tag === 'textarea' || active.isContentEditable) return true;
+            if (tag === 'input') {
+                const type = (active.type || 'text').toLowerCase();
+                return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color', 'image', 'range'].includes(type);
+            }
+            return false;
+        }
+
+        let maxSeenH = Math.max(
+            window.innerHeight || 0,
+            window.visualViewport ? window.visualViewport.height : 0,
+            window.screen ? window.screen.height * 0.8 : 0
+        );
+
+        function updateBaseline() {
+            if (!isTextFieldFocused()) {
+                const cur = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                if (cur > 300) {
+                    maxSeenH = Math.max(maxSeenH, cur);
+                }
             }
         }
-        window.visualViewport.addEventListener('resize', sync);
-        // Cover orientation changes / resize events that shift the layout
-        // viewport without a visualViewport resize.
-        window.addEventListener('resize', sync);
-        sync();
+
+        window.addEventListener('resize', function () {
+            if (!isTextFieldFocused()) {
+                updateBaseline();
+            }
+            checkKeyboard();
+        });
+
+        window.addEventListener('orientationchange', function () {
+            setTimeout(function () {
+                maxSeenH = Math.max(
+                    window.innerHeight || 0,
+                    window.visualViewport ? window.visualViewport.height : 0,
+                    window.screen ? window.screen.height * 0.8 : 0
+                );
+                checkKeyboard();
+            }, 350);
+        });
+
+        function hideNav() {
+            document.body.classList.add('keyboard-open');
+            getBottomBars().forEach(function (bar) {
+                bar.classList.add('kb-open');
+            });
+        }
+
+        function showNav() {
+            document.body.classList.remove('keyboard-open');
+            getBottomBars().forEach(function (bar) {
+                bar.classList.remove('kb-open');
+            });
+        }
+
+        function checkKeyboard() {
+            // If no text field is focused, virtual keyboard is definitely NOT open
+            if (!isTextFieldFocused()) {
+                showNav();
+                updateBaseline();
+                return;
+            }
+
+            // 1. Explicit VirtualKeyboard API check (if supported and reporting open height)
+            if (navigator.virtualKeyboard && navigator.virtualKeyboard.boundingRect) {
+                if (navigator.virtualKeyboard.boundingRect.height > 50) {
+                    hideNav();
+                    return;
+                }
+            }
+
+            const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            const screenH = window.screen ? window.screen.height : 0;
+            const deltaMax = maxSeenH - curH;
+            const deltaInner = window.innerHeight - curH;
+
+            // Check if viewport height has shrunk due to on-screen keyboard:
+            // a) Viewport is 130px+ smaller than the full uncompressed height
+            // b) visualViewport is 100px+ smaller than innerHeight (iOS Safari)
+            // c) On mobile phones (screen height >= 480), visible height is < 72% of screen height
+            const isKeyboardActive = deltaMax >= 130 || deltaInner >= 100 || (screenH >= 480 && curH < screenH * 0.72);
+
+            if (isKeyboardActive) {
+                hideNav();
+            } else {
+                showNav();
+                if (curH > maxSeenH) {
+                    maxSeenH = curH;
+                }
+            }
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', checkKeyboard);
+            window.visualViewport.addEventListener('scroll', checkKeyboard);
+        }
+
+        if (navigator.virtualKeyboard) {
+            try {
+                navigator.virtualKeyboard.addEventListener('geometrychange', checkKeyboard);
+            } catch (err) {}
+        }
+
+        // When blurring / moving away from inputs
+        document.addEventListener('focusout', function () {
+            setTimeout(function () {
+                checkKeyboard();
+                updateBaseline();
+            }, 80);
+        }, true);
+
+        // When tapping/focusing into an input: check as the keyboard slides up
+        document.addEventListener('focusin', function () {
+            [80, 200, 350, 500].forEach(function (delay) {
+                setTimeout(checkKeyboard, delay);
+            });
+        }, true);
     })();
+
+    /* ---- Pagination: reload from beginning properly (no scroll animation) ---- */
+    if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+    }
+
+    if (/[?&]page=\d+/.test(window.location.search)) {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+    }
+
+    window.addEventListener('pageshow', function () {
+        if (/[?&]page=\d+/.test(window.location.search)) {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a');
+        if (!a || !a.href) return;
+        var isPageLink = a.classList.contains('page-link') ||
+            (a.closest && a.closest('.pagination')) ||
+            (/[?&]page=\d+/.test(a.href) && a.origin === window.location.origin);
+        if (isPageLink) {
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+        }
+    }, false);
 
     /* ---- Court card gallery: cover carousel with arrows & swipe ---- */
     function getCardGallery(card) {
@@ -749,33 +1064,33 @@ document.addEventListener('DOMContentLoaded', function () {
         document.addEventListener('pointercancel', endDrag);
     })();
 
-    /* Reveal-on-scroll: above-the-fold content appears instantly, everything
-       else fades up as it enters the viewport. A load-time safety net catches
-       anything the observer misses, so content is never left invisible. */
+    /* Reveal-on-scroll: above-the-fold content appears immediately with no blank
+       or unstyled flash. Only elements genuinely below the fold get smooth fade-in
+       when scrolled into view. */
     const reveals = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
         const revealObserver = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
                     entry.target.classList.add('visible');
+                    entry.target.classList.remove('reveal-pending');
                     revealObserver.unobserve(entry.target);
                 }
             });
         }, { threshold: 0, rootMargin: '120px 0px 120px 0px' });
         reveals.forEach(function (el) {
             const r = el.getBoundingClientRect();
-            if (r.top < window.innerHeight + 120 && r.bottom > -80) {
+            if (r.top < window.innerHeight + 80 && r.bottom > -80) {
                 el.classList.add('visible');
             } else {
+                el.classList.add('reveal-pending');
                 revealObserver.observe(el);
             }
         });
         window.addEventListener('load', function () {
             reveals.forEach(function (el) {
-                if (!el.classList.contains('visible')) {
-                    const r = el.getBoundingClientRect();
-                    if (r.top < window.innerHeight + 120 && r.bottom > -80) { el.classList.add('visible'); }
-                }
+                el.classList.add('visible');
+                el.classList.remove('reveal-pending');
             });
         });
     } else {
@@ -2089,7 +2404,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!message && !title) return null;
 
         let position = opts.position || opts.pos || 'top-right';
-        if (TOAST_POSITIONS.indexOf(position) === -1) position = 'top-right';
+        if (TOAST_POSITIONS.indexOf(position) === -1 || position === 'bottom-center' || position === 'bottom-right') {
+            position = 'top-right';
+        }
 
         const esc = function (s) {
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2106,6 +2423,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const t = document.createElement('div');
         t.className = 'toast toast-' + type;
+        if (opts.className) t.className += ' ' + opts.className;
         if (opts.duration) t.setAttribute('data-duration', String(opts.duration));
 
         const assertive = (type === 'error' || type === 'warning');
@@ -2113,7 +2431,8 @@ document.addEventListener('DOMContentLoaded', function () {
         t.setAttribute('aria-live', assertive ? 'assertive' : 'polite');
         if (opts.id) t.id = opts.id;
 
-        let html = '<div class="toast-icon"><i class="fa-solid ' + TOAST_ICONS[type] + '" aria-hidden="true"></i></div>';
+        const iconClass = opts.icon || ('fa-solid ' + TOAST_ICONS[type]);
+        let html = '<div class="toast-icon"><i class="' + esc(iconClass) + '" aria-hidden="true"></i></div>';
         html += '<div class="toast-content">';
         if (title) html += '<p class="toast-title">' + esc(title) + '</p>';
         html += '<div class="toast-msg"><span>' + esc(message) + '</span>';
@@ -2136,7 +2455,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (opts.dismissible !== false) {
             html += '<button type="button" class="toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
         }
-        html += '<div class="toast-progress" aria-hidden="true"></div>';
+        if (opts.progress !== false) {
+            html += '<div class="toast-progress" aria-hidden="true"></div>';
+        }
 
         t.innerHTML = html;
         t.dataset.announce = (title ? title + '. ' : '') + (message || '');
@@ -2363,7 +2684,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 hide();
                 return;
             }
-            timer = setTimeout(function () { fetchSuggest(v); }, 220);
+            timer = setTimeout(function () { fetchSuggest(v); }, 300);
         });
 
         input.addEventListener('keydown', function (e) {
@@ -2480,92 +2801,91 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ---- Favorites (saved courts) toggle (optimistic UI) ---- */
-    document.querySelectorAll('.fav-toggle').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (btn.disabled) return;
-            const id = btn.getAttribute('data-ground-id');
-            const url = btn.getAttribute('data-url') || (document.body.getAttribute('data-base') || '') + 'ajax/favorite.php';
-            const csrf = btn.getAttribute('data-csrf') || document.body.getAttribute('data-csrf') || (document.querySelector('input[name="csrf_token"]') || {}).value;
-            const prevSaved = btn.getAttribute('data-saved') === '1' ? 1 : 0;
-            const nextSaved = prevSaved ? 0 : 1;
-            const icon = btn.querySelector('i');
-            btn.disabled = true;
-            btn.setAttribute('data-saved', String(nextSaved));
-            btn.classList.toggle('saved', nextSaved === 1);
-            if (icon) {
-                icon.classList.toggle('fa-solid', nextSaved === 1);
-                icon.classList.toggle('fa-regular', nextSaved !== 1);
-            }
-            const fd = new URLSearchParams();
-            fd.append('id', id);
-            fd.append('csrf_token', csrf || '');
-            fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.json(); })
-                .then(function (json) {
-                    btn.disabled = false;
-                    if (json && json.ok) {
-                        const saved = json.saved === 1 ? 1 : 0;
-                        btn.setAttribute('data-saved', String(saved));
-                        btn.classList.toggle('saved', saved === 1);
-                        if (icon) {
-                            icon.classList.toggle('fa-solid', saved === 1);
-                            icon.classList.toggle('fa-regular', saved !== 1);
-                        }
-                        const cardEl = btn.closest('.card, .ground-hero, .detail-box, .ground-title-row') || document;
-                        const courtTitleEl = cardEl.querySelector('.card-title, .ground-title, h1');
-                        const rawName = btn.getAttribute('data-ground-name') || (json && json.name) || (courtTitleEl ? courtTitleEl.textContent : '') || 'Court';
-                        const courtName = rawName.trim();
-
-                        if (saved === 1) {
-                            if (window.GoalSpace && window.GoalSpace.showToast) {
-                                window.GoalSpace.showToast({
-                                    type: 'success',
-                                    message: courtName + ' added to favorites',
-                                    duration: 3200
-                                });
-                            }
-                        } else {
-                            if (window.GoalSpace && window.GoalSpace.showToast) {
-                                window.GoalSpace.showToast({
-                                    type: 'info',
-                                    message: courtName + ' removed from favorites',
-                                    duration: 3000
-                                });
-                            }
-                        }
-                    } else {
-                        btn.setAttribute('data-saved', String(prevSaved));
-                        btn.classList.toggle('saved', prevSaved === 1);
-                        if (icon) {
-                            icon.classList.toggle('fa-solid', prevSaved === 1);
-                            icon.classList.toggle('fa-regular', prevSaved !== 1);
-                        }
-                        const errMsg = (json && json.error) ? json.error : 'Could not update saved courts.';
-                        if (window.GoalSpace && window.GoalSpace.toast) {
-                            window.GoalSpace.toast({ type: 'error', message: errMsg });
-                        } else if (typeof openErrorModal === 'function') {
-                            openErrorModal('Could not save', errMsg);
-                        }
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.fav-toggle');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const id = btn.getAttribute('data-ground-id');
+        const url = btn.getAttribute('data-url') || (document.body.getAttribute('data-base') || '') + 'ajax/favorite.php';
+        const csrf = btn.getAttribute('data-csrf') || document.body.getAttribute('data-csrf') || (document.querySelector('input[name="csrf_token"]') || {}).value;
+        const prevSaved = btn.getAttribute('data-saved') === '1' ? 1 : 0;
+        const nextSaved = prevSaved ? 0 : 1;
+        const icon = btn.querySelector('i');
+        btn.disabled = true;
+        btn.setAttribute('data-saved', String(nextSaved));
+        btn.classList.toggle('saved', nextSaved === 1);
+        if (icon) {
+            icon.classList.toggle('fa-solid', nextSaved === 1);
+            icon.classList.toggle('fa-regular', nextSaved !== 1);
+        }
+        const fd = new URLSearchParams();
+        fd.append('id', id);
+        fd.append('csrf_token', csrf || '');
+        fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (json) {
+                btn.disabled = false;
+                if (json && json.ok) {
+                    const saved = json.saved === 1 ? 1 : 0;
+                    btn.setAttribute('data-saved', String(saved));
+                    btn.classList.toggle('saved', saved === 1);
+                    if (icon) {
+                        icon.classList.toggle('fa-solid', saved === 1);
+                        icon.classList.toggle('fa-regular', saved !== 1);
                     }
-                })
-                .catch(function () {
-                    btn.disabled = false;
+                    const cardEl = btn.closest('.card, .ground-hero, .detail-box, .ground-title-row') || document;
+                    const courtTitleEl = cardEl.querySelector('.card-title, .ground-title, h1');
+                    const rawName = btn.getAttribute('data-ground-name') || (json && json.name) || (courtTitleEl ? courtTitleEl.textContent : '') || 'Court';
+                    const courtName = rawName.trim();
+
+                    const msgText = courtName + (saved === 1 ? ' added to favorites' : ' removed from favorites');
+                    const textLen = msgText.length;
+                    const duration = Math.min(4800, Math.max(2600, textLen * 50 + 1200));
+
+                    if (window.GoalSpace && window.GoalSpace.showToast) {
+                        window.GoalSpace.showToast({
+                            type: saved === 1 ? 'success' : 'info',
+                            message: msgText,
+                            position: 'top-right',
+                            className: 'toast-fav',
+                            icon: saved === 1 ? 'fa-solid fa-heart' : 'fa-regular fa-heart',
+                            dismissible: true,
+                            progress: true,
+                            duration: duration
+                        });
+                    }
+                } else {
                     btn.setAttribute('data-saved', String(prevSaved));
                     btn.classList.toggle('saved', prevSaved === 1);
                     if (icon) {
                         icon.classList.toggle('fa-solid', prevSaved === 1);
                         icon.classList.toggle('fa-regular', prevSaved !== 1);
                     }
-                    const netMsg = 'Network connection issue. Please try again.';
+                    const errMsg = (json && json.error) ? json.error : 'Could not update saved courts.';
                     if (window.GoalSpace && window.GoalSpace.toast) {
-                        window.GoalSpace.toast({ type: 'error', message: netMsg });
+                        window.GoalSpace.toast({ type: 'error', message: errMsg });
                     } else if (typeof openErrorModal === 'function') {
-                        openErrorModal('Could not save', netMsg);
+                        openErrorModal('Could not save', errMsg);
                     }
-                });
-        });
+                }
+            })
+            .catch(function () {
+                btn.disabled = false;
+                btn.setAttribute('data-saved', String(prevSaved));
+                btn.classList.toggle('saved', prevSaved === 1);
+                if (icon) {
+                    icon.classList.toggle('fa-solid', prevSaved === 1);
+                    icon.classList.toggle('fa-regular', prevSaved !== 1);
+                }
+                const netMsg = 'Network connection issue. Please try again.';
+                if (window.GoalSpace && window.GoalSpace.toast) {
+                    window.GoalSpace.toast({ type: 'error', message: netMsg });
+                } else if (typeof openErrorModal === 'function') {
+                    openErrorModal('Could not save', netMsg);
+                }
+            });
     });
 
     /* ======================================================================
@@ -2821,23 +3141,15 @@ document.addEventListener('DOMContentLoaded', function () {
             trigger.setAttribute('aria-expanded', 'true');
             setParentZIndex(true);
 
-            // Viewport boundary check (hero search drops up above the bar on desktop so it is never clipped/hidden)
-            const isHeroSelect = wrapper.classList.contains('gs-select-hqs') || wrapper.closest('.hero-quick-search');
+            // Viewport boundary check: open downwards if there is sufficient space below;
+            // only flip to dropup if bottom space is restricted (< 280px) and there is more space above.
             const rect = wrapper.getBoundingClientRect();
-            if (isHeroSelect) {
-                if (window.innerWidth > 768) {
-                    wrapper.classList.add('is-dropup');
-                } else {
-                    wrapper.classList.remove('is-dropup');
-                }
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const spaceAbove = rect.top;
+            if (spaceBelow < 280 && spaceAbove > spaceBelow) {
+                wrapper.classList.add('is-dropup');
             } else {
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const spaceAbove = rect.top;
-                if (spaceBelow < 280 && spaceAbove > spaceBelow) {
-                    wrapper.classList.add('is-dropup');
-                } else {
-                    wrapper.classList.remove('is-dropup');
-                }
+                wrapper.classList.remove('is-dropup');
             }
 
             // Right boundary check
@@ -3104,6 +3416,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
         });
+    });
+
+    // Clear persistent/sticky focus from buttons and interactive chips after mouse/touch click
+    document.addEventListener('pointerup', function (e) {
+        var el = e.target.closest('button, .btn, a.btn, .loc-pill, .date-chip, .slot, .view-tab');
+        if (el) {
+            setTimeout(function () {
+                if (document.activeElement === el) {
+                    el.blur();
+                }
+            }, 60);
+        }
     });
 });
 

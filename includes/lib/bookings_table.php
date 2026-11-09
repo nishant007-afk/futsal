@@ -82,7 +82,7 @@ function bookings_table_html(array $rows, array $opts = []): void
                         $payText = '';
                     } else {
                         $payClass = $b['payment_status'] === 'partial' ? 'partial' : 'unpaid';
-                        $payText = 'Due Rs ' . number_format($payDue, 0);
+                        $payText = 'Due Rs' . "\u{00A0}" . number_format($payDue, 0);
                     }
                     ?>
                     <tr>
@@ -122,12 +122,12 @@ function bookings_table_html(array $rows, array $opts = []): void
                                      <?php if ($payClass !== ''): ?><span class="badge <?php echo $payClass; ?> mb-pay-pill"><?php echo e($payText); ?></span><?php endif; ?>
                             */ ?>
                         </td>
-                        <td class="num strong" data-label="Total">
-                            Rs <?php echo number_format($netDue, 0); ?>
+                        <td class="num strong cell-total" data-label="Total">
+                            <span class="total-amount">Rs&nbsp;<?php echo number_format($netDue, 0); ?></span>
                             <?php if ((float)($b['discount'] ?? 0) > 0): ?>
-                                <span class="muted" style="font-size:12px;text-decoration:line-through;">Rs <?php echo number_format((float)$b['total_price'], 0); ?></span>
+                                <span class="muted total-orig" style="font-size:12px;text-decoration:line-through;">Rs&nbsp;<?php echo number_format((float)$b['total_price'], 0); ?></span>
                             <?php endif; ?>
-                            <?php if ($payClass !== ''): ?><span class="mb-pay-sub mb-pay-sub--<?php echo e($payClass); ?>"><?php echo e($payText); ?></span><?php endif; ?>
+                            <?php if ($payClass !== ''): ?><span class="mb-pay-sub mb-pay-sub--<?php echo e($payClass); ?>">Due&nbsp;Rs&nbsp;<?php echo number_format($payDue, 0); ?></span><?php endif; ?>
                         </td>
                         <td class="mbt-actions" data-label="">
                             <div class="mbt-actions-row">

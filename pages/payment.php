@@ -49,7 +49,11 @@ $durationHours = max(1, round(($endTs - $startTs) / 3600, 1));
 
 require __DIR__ . '/payment_actions.php';
 
-$page_title = 'Checkout & Payment';
+$promoError = $_SESSION['promo_error'] ?? '';
+$promoEntered = $_SESSION['promo_entered'] ?? '';
+unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
+
+$page_title = 'Checkout & payment';
 $page_description = 'Securely confirm and pay for your futsal booking on GoalSpace.';
 require __DIR__ . '/../includes/header.php';
 
@@ -59,9 +63,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 <div class="checkout-wrap reveal">
     <div class="title-back-row bd-title-row">
         <a href="<?php echo base_url('pages/booking_details.php?id=' . $booking_id); ?>" class="page-back-arrow" data-back aria-label="Back to booking"><i class="fa-solid fa-arrow-left"></i></a>
-        <div>
-            <h1><?php echo $isPartial ? 'Pay remaining balance' : 'Complete your booking'; ?></h1>
-        </div>
+        <h1 class="page-title"><?php echo $isPartial ? 'Pay remaining balance' : 'Complete your booking'; ?></h1>
     </div>
 
     <div class="checkout-grid">
@@ -75,10 +77,9 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             <div class="pm-icon" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></div>
                             <div class="pm-title-wrap">
                                 <h3>Pay with QR</h3>
-                                <p>Scan with Fonepay, eSewa, Khalti, or mobile banking</p>
+                                <p>Scan with any Nepal QR app</p>
                             </div>
                         </div>
-                        <span class="pm-badge pm-badge--popular">Instant</span>
                     </div>
 
                     <form method="post" action="" id="qrPayForm" novalidate>
@@ -87,29 +88,28 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         <input type="hidden" name="split_choice" id="splitChoiceInput" value="<?php echo $isPartial ? 'remaining' : 'advance'; ?>">
 
                         <div class="qr-payment-box">
-                            <?php $stepNo = 1; ?>
                             <?php if (!$isPartial): ?>
-                                <div class="pay-step" id="splitPillsLabel"><span class="pay-step-num">1</span> Choose an amount</div>
+                                <div class="pay-step" id="splitPillsLabel">Choose an amount</div>
                                 <div class="split-pills" role="radiogroup" aria-labelledby="splitPillsLabel">
                                     <button type="button" class="split-pill active" id="pillAdvance" role="radio" aria-checked="true" data-split="advance" data-amount="<?php echo $advance; ?>">
                                         <div class="sp-pill-head">
-                                            <span class="sp-tag">20% Advance</span>
+                                            <span class="sp-tag">20% advance</span>
                                         </div>
                                         <div class="sp-amount">Rs <?php echo number_format($advance, 0); ?></div>
-                                        <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> due at the court</span>
+                                        <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> due at court</span>
                                     </button>
                                     <button type="button" class="split-pill" id="pillFull" role="radio" aria-checked="false" data-split="full" data-amount="<?php echo $netTotal; ?>">
                                         <div class="sp-pill-head">
                                             <span class="sp-tag sp-tag--full">Full payment</span>
                                         </div>
                                         <div class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></div>
-                                        <span class="sp-sub">Nothing left to pay on match day</span>
+                                        <span class="sp-sub">Nothing due at court</span>
                                     </button>
                                 </div>
-                                <?php $stepNo = 2; ?>
                             <?php endif; ?>
 
-                            <div class="pay-step"><span class="pay-step-num"><?php echo $stepNo; ?></span> Scan &amp; pay</div>
+                            <div class="pay-step">Scan &amp; pay</div>
+
                             <?php if ($isPartial): ?>
                                 <div class="notice notice-info mb-14">
                                     <i class="fa-solid fa-circle-info"></i>
@@ -131,16 +131,14 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                 </div>
 
                                 <div class="qr-meta-side">
-                                    <div class="pay-step"><span class="pay-step-num"><?php echo $stepNo + 1; ?></span> Submit</div>
                                     <div class="tx-input-wrap">
                                         <label for="txRefInput">Transaction ID <span class="muted font-normal">(optional)</span></label>
                                         <input type="text" id="txRefInput" name="transaction_ref" placeholder="Enter after you pay" maxlength="60" autocomplete="off">
                                     </div>
 
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">
-                                        <i class="fa-solid fa-lock"></i> <span id="btnSubmitQrLabel">I paid  -  submit Rs <?php echo number_format($isPartial ? $remaining : $advance, 0); ?></span>
+                                        <i class="fa-solid fa-check"></i> <span id="btnSubmitQrLabel">I paid &ndash; submit Rs <?php echo number_format($isPartial ? $remaining : $advance, 0); ?></span>
                                     </button>
-                                    <p class="form-hint mt-8 mb-0"><i class="fa-solid fa-shield-halved"></i> Verified by the court after you pay.</p>
                                 </div>
                             </div>
                         </div>
@@ -159,22 +157,18 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                     <p>Pay on arrival</p>
                                 </div>
                             </div>
-                            <span class="pm-badge">On arrival</span>
                         </div>
 
                         <div id="courtPayBox" style="display:none;" class="court-pay-reveal">
                             <div class="court-pay-notice">
-                                <i class="fa-solid fa-clock"></i>
-                                <div>
-                                    <strong>Arrive 15 minutes before kickoff</strong> (<?php echo substr($booking['start_time'], 0, 5); ?>)
-                                    <span>Pay Rs <?php echo number_format($netTotal, 0); ?> at the ground desk.</span>
-                                </div>
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the ground desk before kickoff.</span>
                             </div>
                             <form method="post" action="" novalidate>
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="payment_action" value="pay_court">
-                                <button type="submit" class="btn btn-outline btn-block btn-lg">
-                                    <i class="fa-solid fa-check"></i> Reserve slot &middot; pay Rs <?php echo number_format($netTotal, 0); ?> at court
+                                <button type="submit" class="btn btn-primary btn-block court-pay-btn" id="btnPayAtCourt">
+                                    <i class="fa-solid fa-check"></i> <span>Reserve &middot; pay Rs <?php echo number_format($netTotal, 0); ?> at court</span>
                                 </button>
                             </form>
                         </div>
@@ -192,7 +186,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                 <div class="osc-venue-header">
                     <div class="osc-date-badge">
-                        <span class="odb-m"><?php echo e(strtoupper(date('M', strtotime($booking['booking_date'])))); ?></span>
+                        <span class="odb-m"><?php echo e(date('M', strtotime($booking['booking_date']))); ?></span>
                         <span class="odb-d"><?php echo (int)date('d', strtotime($booking['booking_date'])); ?></span>
                     </div>
                     <div class="osc-venue-info">
@@ -238,12 +232,21 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         </form>
                     </div>
                 <?php else: ?>
-                    <form method="post" action="" class="promo-form mb-14" novalidate>
+                    <form method="post" action="" class="promo-form mb-14" id="promoForm" novalidate data-booking-id="<?php echo (int)$booking_id; ?>">
                         <?php echo csrf_field(); ?>
-                        <div class="promo-input">
-                            <i class="fa-solid fa-tag"></i>
-                            <input type="text" id="promo_code" name="promo_code" aria-label="Promo code" placeholder="Promo code" maxlength="40" autocomplete="off">
-                            <button type="submit" name="apply_promo" value="1" class="btn btn-outline btn-sm">Apply</button>
+                        <div class="promo-input-group<?php echo $promoError !== '' ? ' has-error' : ''; ?>" id="promoInputGroup">
+                            <div class="promo-input">
+                                <i class="fa-solid fa-tag promo-tag-icon" aria-hidden="true"></i>
+                                <div class="promo-field-wrap">
+                                    <input type="text" id="promo_code" name="promo_code" aria-label="Promo code" placeholder="Promo code" maxlength="40" autocomplete="off" value="<?php echo e($promoEntered); ?>"<?php echo $promoError !== '' ? ' aria-invalid="true"' : ''; ?>>
+                                    <span class="field-status<?php echo $promoError !== '' ? ' bad' : ''; ?>" id="promoStatus" aria-hidden="true"><?php echo $promoError !== '' ? '<i class="fa-solid fa-xmark"></i>' : ''; ?></span>
+                                </div>
+                                <button type="submit" name="apply_promo" value="1" class="btn btn-outline btn-sm" id="btnApplyPromo">Apply</button>
+                            </div>
+                            <div class="field-error" id="promoError" role="alert"<?php echo $promoError === '' ? ' style="display:none;"' : ''; ?>>
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                                <span id="promoErrorText"><?php echo e($promoError !== '' ? $promoError : 'Wrong promo code'); ?></span>
+                            </div>
                         </div>
                     </form>
                 <?php endif; ?>

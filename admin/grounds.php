@@ -408,7 +408,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="dash-head-main">
         <h1 class="page-title"><?php
             if ($showWizard) {
-                echo $editing ? 'Edit Court: ' . e($editing['name']) : 'Add New Court';
+                echo $editing ? 'Edit court: ' . e($editing['name']) : 'Add new court';
             } else {
                 echo 'Courts';
             }
@@ -417,7 +417,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($showWizard): ?>
                 <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to list</a>
             <?php else: ?>
-                <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+                <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
                 <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
                 <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             <?php endif; ?>
@@ -434,10 +434,10 @@ require __DIR__ . '/../includes/header.php';
                     <i class="fa-solid fa-circle-info"></i> Details
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="pricing" role="tab" aria-selected="false" aria-controls="panel-pricing">
-                    <i class="fa-solid fa-tag"></i> Pricing &amp; Hours
+                    <i class="fa-solid fa-tag"></i> Pricing &amp; hours
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="location" role="tab" aria-selected="false" aria-controls="panel-location">
-                    <i class="fa-solid fa-map-location-dot"></i> Location &amp; Pin
+                    <i class="fa-solid fa-map-location-dot"></i> Location &amp; pin
                 </button>
                 <button type="button" class="editor-tab-btn" data-tab="media" role="tab" aria-selected="false" aria-controls="panel-media">
                     <i class="fa-solid fa-images"></i> Media &amp; QR
@@ -807,7 +807,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="courts-search-main courts-search-main--4">
                 <div class="search-field sf-grow">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="text" id="groundsSearch" name="g_search" placeholder="Search court, location or manager..." value="<?php echo e($f_g_search); ?>" autocomplete="off" aria-label="Search courts">
+                    <input type="text" id="groundsSearch" name="g_search" placeholder="Search court, location, or manager" value="<?php echo e($f_g_search); ?>" autocomplete="off" aria-label="Search courts">
                 </div>
                 <div class="search-field">
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>

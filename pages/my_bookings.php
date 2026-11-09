@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                                 'Time' => substr($target['start_time'], 0, 5),
                                 'Cancelled' => $stmt->affected_rows . ' bookings',
                             ],
-                            'Sorry to see you go. If you change your mind, the same slots may still be open for you to book again.',
+                            'Your series has been cancelled. The slots have been released.',
                             $cancelRow['name'] ?? ''
                         );
                     }
@@ -123,8 +123,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                             'Time' => substr($target['start_time'], 0, 5) . ' onwards',
                         ],
                         $policy['refund'] > 0
-                            ? 'If eligible, a refund of Rs ' . number_format($policy['refund'], 0) . ' will be returned to your original payment method after the court confirms the cancellation. We hope to see you on another court soon!'
-                            : 'The freed slot will show up as available again. We hope to see you on another court soon!',
+                            ? 'A refund of Rs ' . number_format($policy['refund'], 0) . ' will be returned to your original payment method once the venue processes it.'
+                            : 'Your booking has been cancelled and the slot has been released.',
                         $cancelRow['name'] ?? ''
                     );
                 }
@@ -206,7 +206,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-head bookings-head has-export reveal">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">My Bookings</h1>
+        <h1 class="page-title">My bookings</h1>
     </div>
     <div class="actions">
         <a href="<?php echo base_url('pages/my_bookings.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>

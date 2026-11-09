@@ -88,7 +88,7 @@ require __DIR__ . '/../includes/header.php';
  <div class="form-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h2>Confirm your new email</h2>
+        <h1>Confirm new email</h1>
     </div>
  </div>
 
@@ -116,7 +116,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'otp'); ?>
         </div>
-        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-circle-check"></i> Confirm & change email</button>
+        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-arrow-right"></i> Confirm &amp; update email</button>
     </form>
 
     <form method="post" action="" id="resendForm" class="mt-10" novalidate>

@@ -148,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             $stmt = $conn->prepare('INSERT INTO reviews (ground_id, user_id, rating, comment) VALUES (?, ?, ?, ?)');
             $stmt->bind_param('iiis', $ground['id'], $_SESSION['user_id'], $rating_val, $comment);
             $stmt->execute();
-            set_flash('success', 'Thanks! Your review has been posted.');
+            set_flash('success', 'Your review has been posted.');
         }
     }
     redirect('pages/ground.php?id=' . (int)$ground['id']);
@@ -181,7 +181,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="gallery-wrap reveal" id="galleryWrap"<?php if ($photos): ?> data-images="<?php echo e(json_encode(array_map(function ($p) { return base_url('uploads/grounds/' . rawurlencode($p['image'])); }, $photos))); ?>"<?php endif; ?>>
             <?php if ($photos): ?>
                 <div class="gallery-main">
-                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async">
+                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async" onerror="this.onerror=null;this.src='<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>';">
                     <span class="gallery-counter" aria-live="polite" aria-atomic="true"><span class="gallery-counter-current">1</span>&nbsp;/&nbsp;<span class="gallery-counter-total"><?php echo count($photos); ?></span></span>
                 </div>
                 <?php if (count($photos) > 1): ?>
@@ -192,8 +192,28 @@ require __DIR__ . '/../includes/header.php';
             <?php else: ?>
                 <div class="gallery pitch"></div>
             <?php endif; ?>
+            <?php if (is_logged_in()): ?>
+                <button type="button"
+                        class="fav-toggle card-fav gallery-fav"
+                        data-ground-id="<?php echo (int)$ground['id']; ?>"
+                        data-ground-name="<?php echo e($ground['name']); ?>"
+                        data-url="<?php echo base_url('ajax/favorite.php'); ?>"
+                        aria-label="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
+                        title="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
+                        data-saved="<?php echo favorite_exists((int)$ground['id']) ? '1' : '0'; ?>">
+                    <i class="fa-heart <?php echo favorite_exists((int)$ground['id']) ? 'fa-solid' : 'fa-regular'; ?>" aria-hidden="true"></i>
+                    <span class="fav-text"><?php echo favorite_exists((int)$ground['id']) ? 'Saved' : 'Save'; ?></span>
+                </button>
+            <?php else: ?>
+                <a href="<?php echo base_url('pages/login.php?redirect=' . urlencode('pages/ground.php?id=' . (int)$ground['id'])); ?>"
+                   class="fav-toggle card-fav gallery-fav"
+                   aria-label="Save this court"
+                   title="Log in to save this court">
+                    <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                </a>
+            <?php endif; ?>
         </div>
-    <div class="detail-box booking-panel">
+    <div class="detail-box booking-panel" id="bookingPanel">
         <span class="book-eyebrow">Book this court</span>
         <?php
         $discPrice = $ground['discount_price'] ?? null;
@@ -242,9 +262,8 @@ require __DIR__ . '/../includes/header.php';
                         <span class="chip-mon"><?php echo e(date('M', strtotime($selected_date))); ?></span>
                     </a>
                 <?php endif; ?>
-                <button type="button" class="date-chip date-chip-cal" id="calToggle" aria-expanded="false" aria-controls="bpDateField" title="Add a custom date">
-                    <i class="fa-solid fa-calendar-plus"></i>
-                    <span>Add custom date</span>
+                <button type="button" class="date-chip date-chip-cal" id="calToggle" aria-expanded="false" aria-controls="bpDateField" title="Choose date">
+                    <span>Choose date</span>
                 </button>
             </div>
         </div>
@@ -364,7 +383,7 @@ require __DIR__ . '/../includes/header.php';
                         <button type="button" class="slot-tab" data-filter="afternoon" role="tab" aria-selected="false">Afternoon <span class="st-count"><?php echo $periodFree['afternoon'] > 0 ? $periodFree['afternoon'] . ' free' : 'full'; ?></span></button>
                         <button type="button" class="slot-tab" data-filter="evening" role="tab" aria-selected="false">Evening <span class="st-count"><?php echo $periodFree['evening'] > 0 ? $periodFree['evening'] . ' free' : 'full'; ?></span></button>
                     </div>
-                    <div class="slot-grid" id="slotGrid" data-hourly="<?php echo (float)$price; ?>" data-date="<?php echo e($selected_date); ?>">
+                    <div class="slot-grid" id="slotGrid" data-hourly="<?php echo (float)$price; ?>" data-date="<?php echo e($selected_date); ?>" data-ground="<?php echo (int)$ground['id']; ?>">
                         <?php foreach ($slots as $slot): ?>
                             <?php
                             $isTaken = in_array($slot['start'], $taken, true);
@@ -455,20 +474,6 @@ require __DIR__ . '/../includes/header.php';
     <div class="detail-box ground-info ground-facts reveal">
         <div class="ground-title-row">
             <h1 class="ground-title"><?php echo e($ground['name']); ?></h1>
-            <?php if (is_logged_in()): ?>
-                <button type="button"
-                        class="fav-toggle ground-fav"
-                        data-ground-id="<?php echo (int)$ground['id']; ?>"
-                        data-ground-name="<?php echo e($ground['name']); ?>"
-                        data-url="<?php echo base_url('ajax/favorite.php'); ?>"
-                        aria-label="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
-                        title="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
-                        data-saved="<?php echo favorite_exists((int)$ground['id']) ? '1' : '0'; ?>">
-                    <i class="fa-heart <?php echo favorite_exists((int)$ground['id']) ? 'fa-solid' : 'fa-regular'; ?>" aria-hidden="true"></i>
-                    <span class="fav-text fav-text-save">Save</span>
-                    <span class="fav-text fav-text-saved">Saved</span>
-                </button>
-            <?php endif; ?>
         </div>
         <div class="rating-summary">
             <?php if ($rating['count'] > 0): ?>
@@ -494,7 +499,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="info-loc-text">
                 <span class="info-lbl">Location:</span> <span><?php echo e($courtLocation); ?></span>
             </div>
-            <a href="https://maps.google.com/?q=<?php echo e(rawurlencode($mapQuery)); ?>" target="_blank" rel="noopener" class="btn-view-location"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View Location</a>
+            <a href="https://maps.google.com/?q=<?php echo e(rawurlencode($mapQuery)); ?>" target="_blank" rel="noopener" class="btn-view-location"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View location</a>
         </div>
         <div class="info-row"><span class="info-lbl">Hours:</span> <span>Open <?php echo e(substr($ground['open_time'], 0, 5)); ?> – <?php echo e(substr($ground['close_time'], 0, 5)); ?> &middot; <?php echo $ground['slot_interval'] == 60 ? 'Hourly' : (int)$ground['slot_interval'] . '-minute'; ?> slots</span></div>
         <div class="info-row"><span class="info-lbl">Capacity:</span> <span>Up to <?php echo (int)$ground['capacity']; ?> players</span></div>
@@ -529,7 +534,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="reviews-horizon-head">
         <div class="rh-left">
             <div class="rh-title-row">
-                <h2 class="rh-title">Reviews &amp; Ratings</h2>
+                <h2 class="rh-title">Reviews &amp; ratings</h2>
                 <?php if ($rating['count'] > 0): ?>
                     <span class="rh-score-pill">
                         <i class="fa-solid fa-star"></i> <?php echo number_format((float)$rating['avg'], 1); ?>
@@ -541,7 +546,7 @@ require __DIR__ . '/../includes/header.php';
 
         <?php if (is_logged_in() && is_player() && $rating['count'] > 0): ?>
             <button type="button" class="btn btn-outline btn-sm rh-write-btn" id="toggleReviewFormBtn" onclick="toggleReviewForm()">
-                <i class="fa-solid fa-pen-to-square"></i> <?php echo $my_review ? 'Edit Review' : 'Write a Review'; ?>
+                <i class="fa-solid fa-pen-to-square"></i> <?php echo $my_review ? 'Edit review' : 'Write a review'; ?>
             </button>
         <?php endif; ?>
     </div>
@@ -557,7 +562,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="review_submit" value="1">
                 <div class="rfc-rating-group">
-                    <label id="ratingLabel">Your Score</label>
+                    <label id="ratingLabel">Your score</label>
                     <div class="star-input" role="radiogroup" aria-labelledby="ratingLabel">
                         <?php for ($i = 5; $i >= 1; $i--): ?>
                             <input type="radio" id="star<?php echo $i; ?>" name="rating" value="<?php echo $i; ?>" role="radio" aria-label="<?php echo $i; ?> star<?php echo $i === 1 ? '' : 's'; ?>" <?php echo ($my_review['rating'] ?? 0) == $i ? 'checked' : ''; ?>>
@@ -566,13 +571,11 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
                 <div class="form-group mb-12">
-                    <div class="input-group floating">
-                        <textarea id="reviewComment" name="comment" rows="3" placeholder=" "><?php echo e($my_review['comment'] ?? ''); ?></textarea>
-                        <label for="reviewComment">Your Feedback <span class="muted font-normal">(optional)</span></label>
-                    </div>
+                    <label for="reviewComment" class="form-label" style="display:block; font-weight:600; font-size:13.5px; margin-bottom:8px; color:var(--ink);">Your feedback <span class="muted font-normal">(optional)</span></label>
+                    <textarea id="reviewComment" name="comment" rows="4" placeholder="Share turf condition, lighting, parking, or match atmosphere"><?php echo e($my_review['comment'] ?? ''); ?></textarea>
                 </div>
                 <div class="rfc-actions">
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <?php echo $my_review ? 'Save Changes' : 'Publish Review'; ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <?php echo $my_review ? 'Save changes' : 'Publish review'; ?></button>
                     <button type="button" class="btn btn-ghost" onclick="toggleReviewForm()">Cancel</button>
                 </div>
             </form>
@@ -621,7 +624,7 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </div>
     <?php else: ?>
-        <div class="reviews-empty-state">
+        <div class="reviews-empty-state" id="reviewsEmptyState" <?php echo $my_review ? 'style="display:none;"' : ''; ?>>
             <i class="fa-regular fa-star"></i>
             <p class="res-title">No reviews yet</p>
             <?php if (is_logged_in() && is_player()): ?>
@@ -641,12 +644,16 @@ require __DIR__ . '/../includes/header.php';
 <script>
 function toggleReviewForm() {
     var drawer = document.getElementById('reviewFormDrawer');
+    var empty = document.getElementById('reviewsEmptyState');
     if (!drawer) return;
-    if (drawer.style.display === 'none' || drawer.style.display === '') {
+    var isOpen = drawer.style.display !== 'none' && drawer.style.display !== '';
+    if (!isOpen) {
         drawer.style.display = 'block';
+        if (empty) empty.style.display = 'none';
         drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
         drawer.style.display = 'none';
+        if (empty) empty.style.display = '';
     }
 }
 </script>

@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const grid = document.querySelector('.mbookings');
         if (!grid) return;
         const items = grid.querySelectorAll('.mbooking');
+        let filterTimer = null;
         function filter() {
             const q = (input.value || '').toLowerCase().trim();
             if (!q) { items.forEach(function (c) { c.style.display = ''; }); return; }
@@ -17,13 +18,70 @@ document.addEventListener('DOMContentLoaded', function () {
                 card.style.display = txt.indexOf(q) === -1 ? 'none' : '';
             });
         }
-        input.addEventListener('input', filter);
+        input.addEventListener('input', function () {
+            clearTimeout(filterTimer);
+            filterTimer = setTimeout(filter, 300);
+        });
         if (clearBtn) {
-            clearBtn.addEventListener('click', function () { input.value = ''; filter(); input.focus(); });
+            clearBtn.addEventListener('click', function () {
+                clearTimeout(filterTimer);
+                input.value = '';
+                filter();
+                input.focus();
+            });
         }
     }
     wireBookingsSearch('managerSearch', 'managerClear');
     wireBookingsSearch('adminSearch', 'adminClear');
+
+    /* Manager Bookings inline search clear & toolbar reset */
+    const mgrSearch = document.getElementById('managerSearch');
+    const mgrSearchClear = document.getElementById('managerSearchClear');
+    if (mgrSearch && mgrSearchClear) {
+        mgrSearch.addEventListener('input', function () {
+            mgrSearchClear.style.display = this.value.trim().length > 0 ? 'inline-flex' : 'none';
+        });
+        mgrSearchClear.addEventListener('click', function () {
+            mgrSearch.value = '';
+            mgrSearchClear.style.display = 'none';
+            mgrSearch.dispatchEvent(new Event('input', { bubbles: true }));
+            mgrSearch.focus();
+        });
+    }
+
+    const mgrResetLink = document.getElementById('managerClear');
+    if (mgrResetLink) {
+        mgrResetLink.addEventListener('click', function () {
+            const form = mgrResetLink.closest('form') || document.querySelector('.courts-search');
+            if (form) {
+                const s = document.getElementById('managerSearch');
+                if (s) { s.value = ''; }
+                const sc = document.getElementById('managerSearchClear');
+                if (sc) { sc.style.display = 'none'; }
+                const d = document.getElementById('fDate');
+                if (d) {
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    d.value = d.getAttribute('data-today') || (y + '-' + m + '-' + day);
+                }
+                const g = document.getElementById('fGround');
+                if (g) { g.selectedIndex = 0; }
+                const st = document.getElementById('fStatus');
+                if (st) { st.selectedIndex = 0; }
+                const p = document.getElementById('fPayment');
+                if (p) { p.selectedIndex = 0; }
+                form.querySelectorAll('.gs-select').forEach(function (gs) {
+                    const sel = gs.parentElement ? gs.parentElement.querySelector('select') : null;
+                    const lbl = gs.querySelector('.gs-select-label');
+                    if (sel && lbl && sel.options[0]) {
+                        lbl.textContent = sel.options[0].text;
+                    }
+                });
+            }
+        });
+    }
 
     /* Promo code badge copy-to-clipboard */
     document.querySelectorAll('.promo-code-badge').forEach(function (badge) {

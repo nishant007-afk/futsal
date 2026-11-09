@@ -1,14 +1,6 @@
 /* GoalSpace module: booking pages (free time pickers / reschedule slots, gallery, payment).
    Loaded only on ground/book/payment/reschedule pages. */
 document.addEventListener('DOMContentLoaded', function () {
-    const slotGrid = document.getElementById('slotGrid');
-    const selectedSlot = document.getElementById('selectedSlot');
-    const bookBtn = document.getElementById('bookBtn');
-    const startTime = document.getElementById('startTime');
-    const endTime = document.getElementById('endTime');
-    const priceHint = document.getElementById('priceHint');
-    const hourlyPrice = (priceHint && priceHint.dataset.hourly) ? Number(priceHint.dataset.hourly)
-        : (slotGrid && slotGrid.dataset.hourly ? Number(slotGrid.dataset.hourly) : null);
 
     function toHMS(hm) {
         if (!hm) return '';
@@ -20,12 +12,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const p = hm.split(':');
         return Number(p[0]) * 60 + Number(p[1]);
     }
-
-    /* Selection summary above the CTA (ground page booking panel) */
-    const bpSummary = document.getElementById('bpSummary');
-    const sumWhen = document.getElementById('sumWhen');
-    const sumNote = document.getElementById('sumNote');
-    const sumPrice = document.getElementById('sumPrice');
 
     function fmtDayLabel(iso) {
         if (!iso) return '';
@@ -45,295 +31,408 @@ document.addEventListener('DOMContentLoaded', function () {
         return h + ':' + min;
     }
 
-    function updateSummary(startHM, endHM) {
-        if (!bpSummary) return;
-        if (!startHM || !endHM || minutesOf(endHM) <= minutesOf(startHM)) {
-            bpSummary.hidden = true;
+    /* Seamless date loading without full-page refresh */
+    function loadBookingDate(targetUrl, pushState) {
+        if (typeof pushState === 'undefined') pushState = true;
+        const panel = document.getElementById('bookingPanel');
+        if (!panel) {
+            window.location.href = targetUrl;
             return;
         }
-        // Remember the pick so a login round-trip can hand the player back to this exact slot.
-        try { sessionStorage.setItem('gs_slot_time', startHM + '-' + endHM); } catch (err) {}
-        const gridDate = slotGrid && slotGrid.dataset.date ? slotGrid.dataset.date : '';
-        const hrs = (minutesOf(endHM) - minutesOf(startHM)) / 60;
-        bpSummary.hidden = false;
-        if (sumWhen) {
-            // Two lines: date, then the full time range. On a phone the old
-            // single line wrapped between the start and end time.
-            sumWhen.innerHTML =
-                '<span class="sum-date">' + fmtDayLabel(gridDate) + '</span>' +
-                '<span class="sum-time">' + fmtHM12(startHM) + ' – ' + fmtHM12(endHM) + '</span>';
-        }
-        if (sumNote) {
-            const hrsN = Math.round(hrs * 100) / 100;
-            sumNote.textContent = '(' + (hrsN % 1 === 0 ? hrsN : hrsN.toFixed(1)) + ' hr' + (hrsN > 1 ? 's' : '') + ')';
-        }
-        if (sumPrice) {
-            sumPrice.textContent = (hourlyPrice && Number.isFinite(hourlyPrice))
-                ? 'Rs ' + Math.round(hourlyPrice * hrs).toLocaleString()
-                : '';
-        }
-        syncStickyBar();
-    }
 
-    /* Mobile sticky bar: mirror the selection, route the CTA. */
-    const bsbSlot = document.getElementById('bsbSlot');
-    const bsbBook = document.getElementById('bsbBook');
+        panel.classList.add('is-loading');
 
-    function syncStickyBar() {
-        if (!bsbSlot || !bsbBook) return;
-        const sel = selectedSlot ? selectedSlot.value : '';
-        if (sel) {
-            const parts = sel.split('|');
-            bsbSlot.textContent = fmtHM12(parts[0].slice(0, 5)) + ' – ' + fmtHM12(parts[1].slice(0, 5));
-            bsbBook.textContent = 'Book Slot';
-        } else {
-            bsbSlot.textContent = 'Select a time';
-            bsbBook.textContent = 'Select Time';
-        }
-    }
-
-    if (bsbBook) {
-        bsbBook.addEventListener('click', function () {
-            if (selectedSlot && selectedSlot.value) {
-                if (bookBtn) bookBtn.click();
-                return;
-            }
-            const grid = document.getElementById('slotGrid');
-            if (grid) {
-                grid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                grid.classList.add('bp-flash');
-                setTimeout(function () { grid.classList.remove('bp-flash'); }, 1200);
-            }
-        });
-    }
-
-    function syncFreeTime() {
-        if (!startTime || !endTime || !selectedSlot) return;
-        const s = startTime.value;
-        const e = endTime.value;
-        if (!s || !e) {
-            selectedSlot.value = '';
-            if (bookBtn) bookBtn.disabled = true;
-            if (priceHint && !priceHint.dataset.hourly) priceHint.textContent = 'Choose any open hours';
-            return;
-        }
-        if (minutesOf(e) <= minutesOf(s)) {
-            selectedSlot.value = '';
-            if (bookBtn) bookBtn.disabled = true;
-            if (priceHint) priceHint.textContent = 'End must be after start';
-            return;
-        }
-        selectedSlot.value = toHMS(s) + '|' + toHMS(e);
-        if (bookBtn) {
-            bookBtn.disabled = false;
-            bookBtn.removeAttribute('aria-disabled');
-        }
-        if (priceHint) {
-            const mins = minutesOf(e) - minutesOf(s);
-            const hrs = mins / 60;
-            if (hourlyPrice && Number.isFinite(hourlyPrice)) {
-                const total = Math.round(hourlyPrice * hrs);
-                priceHint.textContent = hrs + ' h · Rs ' + total.toLocaleString();
-            } else {
-                priceHint.textContent = s + ' – ' + e;
-            }
-        }
-        updateSummary(s, e);
-    }
-
-    if (startTime && endTime) {
-        startTime.addEventListener('change', syncFreeTime);
-        endTime.addEventListener('change', syncFreeTime);
-        startTime.addEventListener('input', syncFreeTime);
-        endTime.addEventListener('input', syncFreeTime);
-        if (bookBtn) bookBtn.disabled = true;
-        if (!slotGrid) {
-            syncFreeTime();
-        }
-    }
-
-    /* Slot period filter tabs (All / Morning / Afternoon / Evening) */
-    const slotTabs = document.querySelectorAll('.slot-tab');
-    slotTabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            slotTabs.forEach(function (t) {
-                t.classList.toggle('active', t === tab);
-                t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (res) {
+                if (!res.ok) throw new Error('Network error');
+                return res.text();
+            })
+            .then(function (html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const newPanel = doc.getElementById('bookingPanel');
+                if (newPanel) {
+                    panel.innerHTML = newPanel.innerHTML;
+                    if (pushState) {
+                        try {
+                            history.pushState({ dateUrl: targetUrl }, '', targetUrl);
+                        } catch (e) {}
+                    }
+                    initBookingPanel();
+                } else {
+                    window.location.href = targetUrl;
+                }
+            })
+            .catch(function () {
+                window.location.href = targetUrl;
+            })
+            .finally(function () {
+                panel.classList.remove('is-loading');
             });
-            const f = tab.dataset.filter;
-            document.querySelectorAll('#slotGrid .slot').forEach(function (s) {
-                s.classList.toggle('is-hidden', f !== 'all' && s.dataset.period !== f);
-            });
-        });
+    }
+
+    window.addEventListener('popstate', function () {
+        if (document.getElementById('bookingPanel')) {
+            loadBookingDate(window.location.href, false);
+        }
     });
 
-    if (slotGrid && selectedSlot) {
-        if (bookBtn) bookBtn.disabled = true;
+    function initBookingPanel() {
+        const slotGrid = document.getElementById('slotGrid');
+        const selectedSlot = document.getElementById('selectedSlot');
+        const bookBtn = document.getElementById('bookBtn');
+        const startTime = document.getElementById('startTime');
+        const endTime = document.getElementById('endTime');
+        const priceHint = document.getElementById('priceHint');
+        const hourlyPrice = (priceHint && priceHint.dataset.hourly) ? Number(priceHint.dataset.hourly)
+            : (slotGrid && slotGrid.dataset.hourly ? Number(slotGrid.dataset.hourly) : null);
 
-        slotGrid.addEventListener('click', function (e) {
-            const slot = e.target.closest('.slot');
-            if (!slot || slot.classList.contains('taken')) return;
+        /* Selection summary above the CTA (ground page booking panel) */
+        const bpSummary = document.getElementById('bpSummary');
+        const sumWhen = document.getElementById('sumWhen');
+        const sumNote = document.getElementById('sumNote');
+        const sumPrice = document.getElementById('sumPrice');
 
-            document.querySelectorAll('.slot.selected').forEach(function (s) {
-                s.classList.remove('selected');
-                s.setAttribute('aria-pressed', 'false');
-            });
-            slot.classList.add('selected');
-            slot.setAttribute('aria-pressed', 'true');
-
-            selectedSlot.value = slot.dataset.start + '|' + slot.dataset.end;
-            if (startTime && slot.dataset.start) startTime.value = slot.dataset.start.slice(0, 5);
-            if (endTime && slot.dataset.end) endTime.value = slot.dataset.end.slice(0, 5);
-
-            if (priceHint && slot.dataset.label) {
-                priceHint.textContent = 'Selected: ' + slot.dataset.label + (slot.dataset.price ? ' · ' + slot.dataset.price : '');
+        function updateSummary(startHM, endHM) {
+            if (!bpSummary) return;
+            if (!startHM || !endHM || minutesOf(endHM) <= minutesOf(startHM)) {
+                bpSummary.hidden = true;
+                try {
+                    sessionStorage.removeItem('gs_slot_time');
+                    sessionStorage.removeItem('gs_auth_slot');
+                } catch (err) {}
+                return;
             }
-            updateSummary(slot.dataset.start.slice(0, 5), slot.dataset.end.slice(0, 5));
+            const currentGroundId = (slotGrid && slotGrid.dataset.ground) || new URLSearchParams(window.location.search).get('id') || '';
+            const gridDate = slotGrid && slotGrid.dataset.date ? slotGrid.dataset.date : '';
+            // Scoped strictly to THIS court so other futsals never auto-select this time
+            try {
+                if (currentGroundId) {
+                    sessionStorage.setItem('gs_auth_slot', JSON.stringify({
+                        ground: String(currentGroundId),
+                        date: gridDate,
+                        time: startHM + '-' + endHM
+                    }));
+                }
+                sessionStorage.removeItem('gs_slot_time');
+            } catch (err) {}
+            const hrs = (minutesOf(endHM) - minutesOf(startHM)) / 60;
+            bpSummary.hidden = false;
+            if (sumWhen) {
+                sumWhen.innerHTML =
+                    '<span class="sum-date">' + fmtDayLabel(gridDate) + '</span>' +
+                    '<span class="sum-time">' + fmtHM12(startHM) + ' – ' + fmtHM12(endHM) + '</span>';
+            }
+            if (sumNote) {
+                const hrsN = Math.round(hrs * 100) / 100;
+                sumNote.textContent = '(' + (hrsN % 1 === 0 ? hrsN : hrsN.toFixed(1)) + ' hr' + (hrsN > 1 ? 's' : '') + ')';
+            }
+            if (sumPrice) {
+                sumPrice.textContent = (hourlyPrice && Number.isFinite(hourlyPrice))
+                    ? 'Rs ' + Math.round(hourlyPrice * hrs).toLocaleString()
+                    : '';
+            }
+            syncStickyBar();
+        }
+
+        /* Mobile sticky bar: mirror the selection, route the CTA. */
+        const bsbSlot = document.getElementById('bsbSlot');
+        const bsbBook = document.getElementById('bsbBook');
+
+        function syncStickyBar() {
+            if (!bsbSlot || !bsbBook) return;
+            const sel = selectedSlot ? selectedSlot.value : '';
+            if (sel) {
+                const parts = sel.split('|');
+                bsbSlot.textContent = fmtHM12(parts[0].slice(0, 5)) + ' – ' + fmtHM12(parts[1].slice(0, 5));
+                bsbBook.textContent = 'Book Slot';
+            } else {
+                bsbSlot.textContent = 'Select a time';
+                bsbBook.textContent = 'Select Time';
+            }
+        }
+
+        if (bsbBook) {
+            bsbBook.addEventListener('click', function () {
+                if (selectedSlot && selectedSlot.value) {
+                    if (bookBtn) bookBtn.click();
+                    return;
+                }
+                const grid = document.getElementById('slotGrid');
+                if (grid) {
+                    grid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    grid.classList.add('bp-flash');
+                    setTimeout(function () { grid.classList.remove('bp-flash'); }, 1200);
+                }
+            });
+        }
+
+        function syncFreeTime() {
+            if (!startTime || !endTime || !selectedSlot) return;
+            const s = startTime.value;
+            const e = endTime.value;
+            if (!s || !e) {
+                selectedSlot.value = '';
+                if (bookBtn) bookBtn.disabled = true;
+                if (priceHint && !priceHint.dataset.hourly) priceHint.textContent = 'Choose any open hours';
+                return;
+            }
+            if (minutesOf(e) <= minutesOf(s)) {
+                selectedSlot.value = '';
+                if (bookBtn) bookBtn.disabled = true;
+                if (priceHint) priceHint.textContent = 'End must be after start';
+                return;
+            }
+            selectedSlot.value = toHMS(s) + '|' + toHMS(e);
             if (bookBtn) {
                 bookBtn.disabled = false;
                 bookBtn.removeAttribute('aria-disabled');
-                if (bpSummary) bookBtn.textContent = 'Reserve this slot';
             }
-        });
-    }
+            if (priceHint) {
+                const mins = minutesOf(e) - minutesOf(s);
+                const hrs = mins / 60;
+                if (hourlyPrice && Number.isFinite(hourlyPrice)) {
+                    const total = Math.round(hourlyPrice * hrs);
+                    priceHint.textContent = hrs + ' h · Rs ' + total.toLocaleString();
+                } else {
+                    priceHint.textContent = s + ' – ' + e;
+                }
+            }
+            updateSummary(s, e);
+        }
 
-    /* Returning from login (or landing on a ?time= deep link): re-select that exact slot. */
-    try {
-        const restoreTime = new URLSearchParams(window.location.search).get('time') || sessionStorage.getItem('gs_slot_time');
-        if (restoreTime && slotGrid) {
-            const rtParts = restoreTime.split('-');
-            if (rtParts.length === 2 && rtParts[0] && rtParts[1]) {
-                const restoreTarget = slotGrid.querySelector('.slot[data-start^="' + rtParts[0] + '"][data-end^="' + rtParts[1] + '"]:not(.taken)');
-                if (restoreTarget) restoreTarget.click();
+        if (startTime && endTime) {
+            startTime.addEventListener('change', syncFreeTime);
+            endTime.addEventListener('change', syncFreeTime);
+            startTime.addEventListener('input', syncFreeTime);
+            endTime.addEventListener('input', syncFreeTime);
+            if (bookBtn) bookBtn.disabled = true;
+            if (!slotGrid) {
+                syncFreeTime();
             }
         }
-        sessionStorage.removeItem('gs_slot_time');
-    } catch (err) {}
 
-    /* Compact calendar: chips first, native date picker behind the icon */
-    const calToggle = document.getElementById('calToggle');
-    const bpDateField = document.getElementById('bpDateField');
-    if (calToggle && bpDateField) {
-        calToggle.addEventListener('click', function () {
-            const show = bpDateField.hasAttribute('hidden');
-            if (show) {
-                bpDateField.removeAttribute('hidden');
-                calToggle.setAttribute('aria-expanded', 'true');
-                const inp = bpDateField.querySelector('input[type="date"]');
-                if (inp) {
-                    const r = calToggle.getBoundingClientRect();
-                    let cb = null;
-                    let el = inp.parentElement;
-                    while (el && el !== document.body) {
-                        const cs = getComputedStyle(el);
-                        if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || cs.contain !== 'none' || cs.willChange === 'transform' || cs.backdropFilter !== 'none') { cb = el; break; }
-                        el = el.parentElement;
-                    }
-                    const cbr = cb ? cb.getBoundingClientRect() : { left: 0, top: 0 };
-                    inp.style.position = 'fixed';
-                    inp.style.left = Math.max(8, r.left - cbr.left) + 'px';
-                    inp.style.top = (r.bottom + 6 - cbr.top) + 'px';
-                    inp.style.width = '1px';
-                    inp.style.height = '1px';
-                    inp.style.opacity = '0';
-                    inp.style.zIndex = '9999';
-                    inp.style.pointerEvents = 'none';
-                    if (typeof inp.showPicker === 'function') {
-                        try { inp.showPicker(); } catch (err) { inp.focus(); }
-                    } else {
-                        inp.focus();
+        /* Slot period filter tabs (All / Morning / Afternoon / Evening) */
+        const slotTabs = document.querySelectorAll('.slot-tab');
+        slotTabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                slotTabs.forEach(function (t) {
+                    t.classList.toggle('active', t === tab);
+                    t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+                });
+                const f = tab.dataset.filter;
+                document.querySelectorAll('#slotGrid .slot').forEach(function (s) {
+                    s.classList.toggle('is-hidden', f !== 'all' && s.dataset.period !== f);
+                });
+            });
+        });
+
+        if (slotGrid && selectedSlot) {
+            if (bookBtn) bookBtn.disabled = true;
+
+            slotGrid.addEventListener('click', function (e) {
+                const slot = e.target.closest('.slot');
+                if (!slot || slot.classList.contains('taken')) return;
+
+                document.querySelectorAll('.slot.selected').forEach(function (s) {
+                    s.classList.remove('selected');
+                    s.setAttribute('aria-pressed', 'false');
+                });
+                slot.classList.add('selected');
+                slot.setAttribute('aria-pressed', 'true');
+
+                selectedSlot.value = slot.dataset.start + '|' + slot.dataset.end;
+                if (startTime && slot.dataset.start) startTime.value = slot.dataset.start.slice(0, 5);
+                if (endTime && slot.dataset.end) endTime.value = slot.dataset.end.slice(0, 5);
+
+                if (priceHint && slot.dataset.label) {
+                    priceHint.textContent = 'Selected: ' + slot.dataset.label + (slot.dataset.price ? ' · ' + slot.dataset.price : '');
+                }
+                updateSummary(slot.dataset.start.slice(0, 5), slot.dataset.end.slice(0, 5));
+                if (bookBtn) {
+                    bookBtn.disabled = false;
+                    bookBtn.removeAttribute('aria-disabled');
+                    if (bpSummary) bookBtn.textContent = 'Reserve this slot';
+                }
+            });
+        }
+
+        /* Returning from login (or landing on a ?time= deep link): re-select that exact slot for THIS specific court only. */
+        try {
+            const currentGroundId = (slotGrid && slotGrid.dataset.ground) || new URLSearchParams(window.location.search).get('id') || '';
+            const currentGridDate = slotGrid && slotGrid.dataset.date ? slotGrid.dataset.date : '';
+            const urlTime = new URLSearchParams(window.location.search).get('time');
+            let restoreTime = urlTime;
+
+            if (!restoreTime) {
+                const raw = sessionStorage.getItem('gs_auth_slot');
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    // Strictly match ground ID so navigating to another futsal NEVER auto-selects a time
+                    if (data && String(data.ground) === String(currentGroundId) && (!data.date || data.date === currentGridDate)) {
+                        restoreTime = data.time;
                     }
                 }
-            } else {
-                bpDateField.setAttribute('hidden', '');
-                calToggle.setAttribute('aria-expanded', 'false');
             }
-        });
-        const dateInput = bpDateField.querySelector('input[type="date"]');
-        if (dateInput) {
+            // Always clean up after reading so other courts never inherit this slot
+            sessionStorage.removeItem('gs_slot_time');
+            sessionStorage.removeItem('gs_auth_slot');
+
+            if (restoreTime && slotGrid) {
+                const rtParts = restoreTime.split('-');
+                if (rtParts.length === 2 && rtParts[0] && rtParts[1]) {
+                    const restoreTarget = slotGrid.querySelector('.slot[data-start^="' + rtParts[0] + '"][data-end^="' + rtParts[1] + '"]:not(.taken)');
+                    if (restoreTarget) restoreTarget.click();
+                }
+            }
+        } catch (err) {
+            try {
+                sessionStorage.removeItem('gs_slot_time');
+                sessionStorage.removeItem('gs_auth_slot');
+            } catch (e) {}
+        }
+
+        /* Compact calendar: chips first, native date picker behind the icon */
+        const calToggle = document.getElementById('calToggle');
+        const bpDateField = document.getElementById('bpDateField');
+        if (calToggle && bpDateField) {
+            calToggle.addEventListener('click', function () {
+                const show = bpDateField.hasAttribute('hidden');
+                if (show) {
+                    bpDateField.removeAttribute('hidden');
+                    calToggle.setAttribute('aria-expanded', 'true');
+                    const inp = bpDateField.querySelector('input[type="date"]');
+                    if (inp) {
+                        const r = calToggle.getBoundingClientRect();
+                        let cb = null;
+                        let el = inp.parentElement;
+                        while (el && el !== document.body) {
+                            const cs = getComputedStyle(el);
+                            if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || cs.contain !== 'none' || cs.willChange === 'transform' || cs.backdropFilter !== 'none') { cb = el; break; }
+                            el = el.parentElement;
+                        }
+                        const cbr = cb ? cb.getBoundingClientRect() : { left: 0, top: 0 };
+                        inp.style.position = 'fixed';
+                        inp.style.left = Math.max(8, r.left - cbr.left) + 'px';
+                        inp.style.top = (r.bottom + 6 - cbr.top) + 'px';
+                        inp.style.width = '1px';
+                        inp.style.height = '1px';
+                        inp.style.opacity = '0';
+                        inp.style.zIndex = '9999';
+                        inp.style.pointerEvents = 'none';
+                        if (typeof inp.showPicker === 'function') {
+                            try { inp.showPicker(); } catch (err) { inp.focus(); }
+                        } else {
+                            inp.focus();
+                        }
+                    }
+                } else {
+                    bpDateField.setAttribute('hidden', '');
+                    calToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+            const calDateInput = bpDateField.querySelector('input[type="date"]');
+            if (calDateInput) {
+                calDateInput.addEventListener('change', function () {
+                    if (calDateInput.value) {
+                        const id = new URLSearchParams(window.location.search).get('id');
+                        if (id) {
+                            loadBookingDate('?id=' + encodeURIComponent(id) + '&date=' + encodeURIComponent(calDateInput.value));
+                        }
+                    }
+                });
+            }
+        }
+
+        /* Date chips: seamless AJAX click + scroll affordance */
+        const dateChips = document.getElementById('dateChips');
+        if (dateChips) {
+            dateChips.querySelectorAll('.date-chip:not(.date-chip-cal)').forEach(function (chip) {
+                chip.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (chip.href) {
+                        loadBookingDate(chip.href);
+                    }
+                });
+            });
+
+            const syncChips = function () {
+                const scrollable = dateChips.scrollWidth > dateChips.clientWidth + 4;
+                dateChips.classList.toggle('is-scrollable', scrollable);
+            };
+            dateChips.addEventListener('scroll', syncChips);
+            window.addEventListener('resize', syncChips);
+            syncChips();
+        }
+
+        // Guard: never POST without a chosen window (Enter key / stale disabled state).
+        const bookForm = document.getElementById('bookBtn') && document.getElementById('bookBtn').form;
+        if (bookForm) {
+            bookForm.addEventListener('submit', function (e) {
+                const slotVal = selectedSlot ? selectedSlot.value : '';
+                const hasFree = startTime && endTime && startTime.value && endTime.value;
+                if (!hasFree && (!slotVal || slotVal.indexOf('|') === -1)) {
+                    e.preventDefault();
+                    if (window.GoalSpace && window.GoalSpace.toast) {
+                        window.GoalSpace.toast({
+                            type: 'error',
+                            message: 'No time slot selected.',
+                            why: 'You tried to reserve without picking an open slot.',
+                            how: 'Tap an available hour above, then press Reserve.'
+                        });
+                    } else if (window.openErrorModal) {
+                        openErrorModal('Pick a From and To time in the booking panel, then press Reserve again.', 'No time selected');
+                    }
+                    return false;
+                }
+                if (hasFree && selectedSlot && selectedSlot.value.indexOf('|') === -1) {
+                    e.preventDefault();
+                    if (window.GoalSpace && window.GoalSpace.toast) {
+                        window.GoalSpace.toast({
+                            type: 'error',
+                            message: 'Invalid time selection.',
+                            why: 'The end time must be after the start time.',
+                            how: 'Choose an end time that gives at least 1 hour of play.'
+                        });
+                    } else if (window.openErrorModal) {
+                        openErrorModal('End time must be after start time.', 'Check times');
+                    }
+                    return false;
+                }
+                if (bookBtn) {
+                    bookBtn.disabled = true;
+                    bookBtn.classList.add('btn-loading');
+                }
+                return true;
+            });
+        }
+
+        const repeatToggle = document.getElementById('repeatToggle');
+        const repeatWeeksWrap = document.getElementById('repeatWeeksWrap');
+        if (repeatToggle && repeatWeeksWrap) {
+            repeatToggle.addEventListener('change', function () {
+                repeatWeeksWrap.style.display = repeatToggle.checked ? 'flex' : 'none';
+            });
+        }
+
+        const dateInput = document.getElementById('bookingDate');
+        if (dateInput && dateInput.closest('form')) {
+            const today = new Date();
+            const iso = today.getFullYear() + '-' +
+                String(today.getMonth() + 1).padStart(2, '0') + '-' +
+                String(today.getDate()).padStart(2, '0');
+            dateInput.min = iso;
+            if (!dateInput.value) dateInput.value = iso;
             dateInput.addEventListener('change', function () {
-                if (dateInput.value) bpDateField.submit();
+                const id = new URLSearchParams(window.location.search).get('id');
+                if (id && dateInput.value) {
+                    loadBookingDate('?id=' + encodeURIComponent(id) + '&date=' + encodeURIComponent(dateInput.value));
+                }
             });
         }
     }
 
-    /* Date chips: scroll affordance */
-    const dateChips = document.getElementById('dateChips');
-    if (dateChips) {
-        const syncChips = function () {
-            const scrollable = dateChips.scrollWidth > dateChips.clientWidth + 4;
-            dateChips.classList.toggle('is-scrollable', scrollable);
-        };
-        dateChips.addEventListener('scroll', syncChips);
-        window.addEventListener('resize', syncChips);
-        syncChips();
-    }
-
-    // Guard: never POST without a chosen window (Enter key / stale disabled state).
-    const bookForm = document.getElementById('bookBtn') && document.getElementById('bookBtn').form;
-    if (bookForm) {
-        bookForm.addEventListener('submit', function (e) {
-            const slotVal = selectedSlot ? selectedSlot.value : '';
-            const hasFree = startTime && endTime && startTime.value && endTime.value;
-            if (!hasFree && (!slotVal || slotVal.indexOf('|') === -1)) {
-                e.preventDefault();
-                if (window.GoalSpace && window.GoalSpace.toast) {
-                    window.GoalSpace.toast({
-                        type: 'error',
-                        message: 'No time slot selected.',
-                        why: 'You tried to reserve without picking an open slot.',
-                        how: 'Tap an available hour above, then press Reserve.'
-                    });
-                } else if (window.openErrorModal) {
-                    openErrorModal('Pick a From and To time in the booking panel, then press Reserve again.', 'No time selected');
-                }
-                return false;
-            }
-            if (hasFree && selectedSlot && selectedSlot.value.indexOf('|') === -1) {
-                e.preventDefault();
-                if (window.GoalSpace && window.GoalSpace.toast) {
-                    window.GoalSpace.toast({
-                        type: 'error',
-                        message: 'Invalid time selection.',
-                        why: 'The end time must be after the start time.',
-                        how: 'Choose an end time that gives at least 1 hour of play.'
-                    });
-                } else if (window.openErrorModal) {
-                    openErrorModal('End time must be after start time.', 'Check times');
-                }
-                return false;
-            }
-            if (bookBtn) {
-                bookBtn.disabled = true;
-                bookBtn.classList.add('btn-loading');
-            }
-            return true;
-        });
-    }
-
-    const repeatToggle = document.getElementById('repeatToggle');
-    const repeatWeeksWrap = document.getElementById('repeatWeeksWrap');
-    if (repeatToggle && repeatWeeksWrap) {
-        repeatToggle.addEventListener('change', function () {
-            repeatWeeksWrap.style.display = repeatToggle.checked ? 'flex' : 'none';
-        });
-    }
-
-    const dateInput = document.getElementById('bookingDate');
-    if (dateInput && dateInput.closest('form')) {
-        const today = new Date();
-        const iso = today.getFullYear() + '-' +
-            String(today.getMonth() + 1).padStart(2, '0') + '-' +
-            String(today.getDate()).padStart(2, '0');
-        dateInput.min = iso;
-        if (!dateInput.value) dateInput.value = iso;
-        dateInput.addEventListener('change', function () {
-            const id = new URLSearchParams(window.location.search).get('id');
-            if (id) {
-                window.location.search = '?id=' + id + '&date=' + dateInput.value;
-            }
-        });
-    }
+    // Initialize booking panel on load
+    initBookingPanel();
 
     const galleryMain = document.getElementById('galleryMain');
     const galleryWrap = document.getElementById('galleryWrap');
@@ -438,7 +537,7 @@ document.addEventListener('DOMContentLoaded', function () {
         /* Shared swipe engine (inline card + zoom overlay): axis is locked on the
            first real move, the photo follows the finger, and ONE decisive release
            flips the image - a full drag (40px+) or a quick short flick. */
-        function attachSwipe(el, getImg, onSwipe, getNeighborSrc) {
+        function attachSwipe(el, getImg, onSwipe, getNeighborSrc, canSwipe) {
             let x0 = 0, y0 = 0, t0 = 0, axis = '';
             let ghost = null, preview = null, previewDir = 0, previewW = 0, rafId = 0;
             function removePreview() {
@@ -460,6 +559,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             el.addEventListener('touchstart', function (e) {
+                if (canSwipe && !canSwipe()) return;
                 if (e.touches.length !== 1) return;
                 cleanup(); // interrupt any slide still running, never two at once
                 x0 = e.touches[0].clientX;
@@ -470,6 +570,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (img) img.style.transition = 'none';
             }, { passive: true });
             el.addEventListener('touchmove', function (e) {
+                if (canSwipe && !canSwipe()) return;
                 if (e.touches.length !== 1) return;
                 const dx = e.touches[0].clientX - x0;
                 const dy = e.touches[0].clientY - y0;
@@ -512,6 +613,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (preview) preview.style.transform = 'translateX(' + (dx + previewDir * previewW) + 'px)';
             }, { passive: true });
             el.addEventListener('touchend', function (e) {
+                if (canSwipe && !canSwipe()) return;
                 const usedAxis = axis;
                 axis = '';
                 const img = getImg();
@@ -612,6 +714,54 @@ document.addEventListener('DOMContentLoaded', function () {
             document.body.classList.add('modal-open');
             let i = index;
             const img = overlay.querySelector('.iz-img');
+            const stage = overlay.querySelector('.iz-stage');
+
+            let scale = 1;
+            let panX = 0;
+            let panY = 0;
+
+            function clampPan() {
+                if (scale <= 1) {
+                    panX = 0;
+                    panY = 0;
+                    return;
+                }
+                const stageW = stage.offsetWidth || window.innerWidth;
+                const stageH = stage.offsetHeight || window.innerHeight;
+                const curW = img.offsetWidth * scale;
+                const curH = img.offsetHeight * scale;
+                const maxPanX = Math.max(0, (curW - stageW) / 2);
+                const maxPanY = Math.max(0, (curH - stageH) / 2);
+                panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+                panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+            }
+
+            function applyZoom(animated) {
+                if (animated) {
+                    img.style.transition = 'transform .24s cubic-bezier(0.16, 1, 0.3, 1)';
+                } else {
+                    img.style.transition = 'none';
+                }
+                if (scale <= 1.02) {
+                    scale = 1;
+                    panX = 0;
+                    panY = 0;
+                    img.style.transform = '';
+                    img.classList.remove('is-zoomed');
+                } else {
+                    clampPan();
+                    img.style.transform = 'translate3d(' + panX + 'px, ' + panY + 'px, 0) scale(' + scale + ')';
+                    img.classList.add('is-zoomed');
+                }
+            }
+
+            function resetZoom(animated) {
+                scale = 1;
+                panX = 0;
+                panY = 0;
+                applyZoom(animated);
+            }
+
             function syncDots() {
                 overlay.querySelectorAll('.iz-dot').forEach(function (d, di) {
                     const on = di === i;
@@ -630,11 +780,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 zoomAnim = false;
             }
             function render(next, dir) {
+                resetZoom(false);
                 i = (next + srcs.length) % srcs.length;
                 current = i;
                 if (dir && !zoomAnim) {
                     zoomAnim = true;
-                    const stage = img.parentNode;
                     const W = stage.offsetWidth || img.offsetWidth;
                     const enterX = dir > 0 ? W : -W;
                     const exitX = dir > 0 ? -W : W;
@@ -671,6 +821,117 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateNav();
                 syncDots();
             }
+
+            // Pinch and Pan touch handling
+            let pinchD0 = 0;
+            let pinchScale0 = 1;
+            let touchX0 = 0;
+            let touchY0 = 0;
+            let panX0 = 0;
+            let panY0 = 0;
+            let isPinching = false;
+            let isPanning = false;
+            let lastTapTime = 0;
+
+            overlay.addEventListener('touchstart', function (e) {
+                if (e.touches.length === 2) {
+                    isPinching = true;
+                    isPanning = false;
+                    pinchD0 = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    pinchScale0 = scale;
+                } else if (e.touches.length === 1) {
+                    isPinching = false;
+                    touchX0 = e.touches[0].clientX;
+                    touchY0 = e.touches[0].clientY;
+                    panX0 = panX;
+                    panY0 = panY;
+                    if (scale > 1.02) {
+                        isPanning = true;
+                    }
+                }
+            }, { passive: false });
+
+            overlay.addEventListener('touchmove', function (e) {
+                if (isPinching && e.touches.length === 2) {
+                    e.preventDefault();
+                    const d = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    if (pinchD0 > 0) {
+                        scale = Math.min(4, Math.max(1, pinchScale0 * (d / pinchD0)));
+                        applyZoom(false);
+                    }
+                } else if (isPanning && e.touches.length === 1 && scale > 1.02) {
+                    e.preventDefault();
+                    panX = panX0 + (e.touches[0].clientX - touchX0);
+                    panY = panY0 + (e.touches[0].clientY - touchY0);
+                    applyZoom(false);
+                }
+            }, { passive: false });
+
+            overlay.addEventListener('touchend', function (e) {
+                if (isPinching && e.touches.length < 2) {
+                    isPinching = false;
+                    if (scale < 1.05) {
+                        resetZoom(true);
+                    } else {
+                        applyZoom(true);
+                    }
+                }
+                if (isPanning && e.touches.length === 0) {
+                    isPanning = false;
+                    applyZoom(true);
+                }
+
+                // Double-tap to zoom in / out
+                if (e.changedTouches.length === 1 && !isPinching) {
+                    const now = Date.now();
+                    const dt = now - lastTapTime;
+                    const touch = e.changedTouches[0];
+                    if (dt > 40 && dt < 320 && Math.abs(touch.clientX - touchX0) < 15 && Math.abs(touch.clientY - touchY0) < 15) {
+                        e.preventDefault();
+                        if (scale > 1.05) {
+                            resetZoom(true);
+                        } else {
+                            scale = 2.5;
+                            const rect = stage.getBoundingClientRect();
+                            panX = ((rect.left + rect.width / 2) - touch.clientX) * 1.5;
+                            panY = ((rect.top + rect.height / 2) - touch.clientY) * 1.5;
+                            applyZoom(true);
+                        }
+                        lastTapTime = 0;
+                        return;
+                    }
+                    lastTapTime = now;
+                }
+            }, { passive: false });
+
+            // Desktop wheel zoom
+            overlay.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.35 : -0.35;
+                scale = Math.min(4, Math.max(1, scale + delta));
+                applyZoom(true);
+            }, { passive: false });
+
+            // Desktop double-click zoom
+            img.addEventListener('dblclick', function (e) {
+                e.preventDefault();
+                if (scale > 1.05) {
+                    resetZoom(true);
+                } else {
+                    scale = 2.5;
+                    const rect = stage.getBoundingClientRect();
+                    panX = ((rect.left + rect.width / 2) - e.clientX) * 1.5;
+                    panY = ((rect.top + rect.height / 2) - e.clientY) * 1.5;
+                    applyZoom(true);
+                }
+            });
+
             overlay.addEventListener('click', function (e) {
                 const t = e.target;
                 if (t.closest('.iz-close')) { closeZoom(); return; }
@@ -683,7 +944,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (di > -1) render(di);
                     return;
                 }
-                if (t === overlay) closeZoom();
+                if (t === overlay && scale <= 1.05) closeZoom();
             });
             function closeZoom() {
                 overlay.remove();
@@ -692,8 +953,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             function onKey(e) {
                 if (e.key === 'Escape') closeZoom();
-                else if (e.key === 'ArrowLeft') render(i - 1, -1);
-                else if (e.key === 'ArrowRight') render(i + 1, 1);
+                else if (e.key === 'ArrowLeft' && scale <= 1.05) render(i - 1, -1);
+                else if (e.key === 'ArrowRight' && scale <= 1.05) render(i + 1, 1);
             }
             document.addEventListener('keydown', onKey);
 
@@ -703,6 +964,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const n = srcs.length;
                 if (n < 2) return null;
                 return srcs[(i + dir + n) % n];
+            }, function () {
+                return scale <= 1.05;
             });
         };
     }
@@ -794,7 +1057,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
         var formatted = 'Rs ' + Number(amount).toLocaleString();
-        if (btnLabel) btnLabel.textContent = 'I paid - submit ' + formatted;
+        if (btnLabel) btnLabel.textContent = 'I paid – submit ' + formatted;
     };
 
     var pmHeads = document.querySelectorAll('.pay-method-card .pm-head');
@@ -834,6 +1097,143 @@ document.addEventListener('DOMContentLoaded', function () {
                         sibling.focus();
                         sibling.click();
                     }
+                }
+            });
+        });
+    }
+
+    /* ============ LIVE PROMO CODE VALIDATION (payment.php) ============ */
+    var promoForm = document.getElementById('promoForm');
+    var promoInput = document.getElementById('promo_code');
+    var promoStatus = document.getElementById('promoStatus');
+    var promoGroup = document.getElementById('promoInputGroup');
+    var promoError = document.getElementById('promoError');
+    var promoErrorText = document.getElementById('promoErrorText');
+
+    if (promoForm && promoInput && promoStatus) {
+        var promoTimer = null;
+        var promoSeq = 0;
+        var bookingId = promoForm.getAttribute('data-booking-id') || '';
+        var csrfToken = (promoForm.querySelector('input[name="csrf_token"]') || {}).value || '';
+        var lastCheckedCode = '';
+        var isCodeValid = false;
+
+        function setPromoError(msg) {
+            if (msg) {
+                if (promoGroup) promoGroup.classList.add('has-error');
+                promoInput.setAttribute('aria-invalid', 'true');
+                if (promoErrorText) promoErrorText.textContent = msg;
+                if (promoError) promoError.style.display = 'flex';
+                promoStatus.className = 'field-status bad';
+                promoStatus.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                if (promoGroup) promoGroup.classList.remove('has-error');
+                promoInput.removeAttribute('aria-invalid');
+                if (promoError) promoError.style.display = 'none';
+            }
+        }
+
+        function setPromoStatus(state) {
+            promoStatus.className = 'field-status' + (state ? ' ' + state : '');
+            if (state === 'checking') {
+                promoStatus.innerHTML = '<span class="spinner-thin"></span>';
+                setPromoError(false);
+            } else if (state === 'ok') {
+                promoStatus.innerHTML = '<i class="fa-solid fa-check"></i>';
+                setPromoError(false);
+            } else if (state === 'bad') {
+                promoStatus.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                promoStatus.innerHTML = '';
+                setPromoError(false);
+            }
+        }
+
+        function checkPromoServer(code, onComplete) {
+            var seq = ++promoSeq;
+            var ajaxBase = (document.body.getAttribute('data-base') || '').replace(/\/$/, '');
+            var url = ajaxBase + '/ajax/check_promo.php?booking_id=' + encodeURIComponent(bookingId) +
+                      '&code=' + encodeURIComponent(code) +
+                      '&csrf=' + encodeURIComponent(csrfToken);
+
+            fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (seq !== promoSeq) return;
+                lastCheckedCode = code;
+                if (data && data.ok) {
+                    isCodeValid = true;
+                    setPromoStatus('ok');
+                    if (onComplete) onComplete(true);
+                } else {
+                    isCodeValid = false;
+                    var msg = (data && data.error === 'Empty promo code') ? 'Empty promo code' : 'Wrong promo code';
+                    setPromoError(msg);
+                    if (onComplete) onComplete(false);
+                }
+            })
+            .catch(function () {
+                if (seq !== promoSeq) return;
+                if (onComplete) onComplete(null);
+            });
+        }
+
+        promoInput.addEventListener('input', function () {
+            clearTimeout(promoTimer);
+            var val = promoInput.value.trim().toUpperCase();
+            if (val === '') {
+                lastCheckedCode = '';
+                isCodeValid = false;
+                setPromoStatus('');
+                return;
+            }
+            setPromoStatus('checking');
+            promoTimer = setTimeout(function () {
+                checkPromoServer(val);
+            }, 450);
+        });
+
+        promoInput.addEventListener('blur', function () {
+            clearTimeout(promoTimer);
+            var val = promoInput.value.trim().toUpperCase();
+            if (val === '') {
+                return;
+            }
+            if (val !== lastCheckedCode) {
+                setPromoStatus('checking');
+                checkPromoServer(val);
+            }
+        });
+
+        promoForm.addEventListener('submit', function (e) {
+            var val = promoInput.value.trim().toUpperCase();
+            if (val === '') {
+                e.preventDefault();
+                setPromoError('Empty promo code');
+                promoInput.focus();
+                return;
+            }
+            if (val === lastCheckedCode && isCodeValid) {
+                return;
+            }
+            if (val === lastCheckedCode && !isCodeValid) {
+                e.preventDefault();
+                setPromoError('Wrong promo code');
+                promoInput.focus();
+                return;
+            }
+            e.preventDefault();
+            setPromoStatus('checking');
+            checkPromoServer(val, function (valid) {
+                if (valid === true) {
+                    promoForm.submit();
+                } else if (valid === false) {
+                    setPromoError('Wrong promo code');
+                    promoInput.focus();
+                } else {
+                    promoForm.submit();
                 }
             });
         });

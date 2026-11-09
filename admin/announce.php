@@ -154,7 +154,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="content-hero">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1>Broadcasts &amp; Announcements</h1>
+        <h1>Broadcasts &amp; announcements</h1>
     </div>
     <p class="muted">Broadcast notification and email to platform users.</p>
 </div>
@@ -186,7 +186,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div class="form-group" role="radiogroup" aria-labelledby="scopeLabel">
-                <span id="scopeLabel"><strong>Target Audience</strong></span>
+                <span id="scopeLabel"><strong>Target audience</strong></span>
                 <div class="scope-options">
                     <label class="scope-row">
                         <input type="radio" name="scope" value="all" checked>
@@ -282,16 +282,15 @@ require __DIR__ . '/../includes/header.php';
                 <div class="email-header-bar">
                     <div class="email-dot"></div>
                     <div class="email-meta-info">
-                        <div><strong>From:</strong> Futsal Booking &lt;support@futsal.local&gt;</div>
+                        <div><strong>From:</strong> GoalSpace &lt;hello@goalspace.com&gt;</div>
                         <div><strong>Subject:</strong> <span id="emailSubjectPreview">Scheduled maintenance this weekend</span></div>
                     </div>
                 </div>
                 <div class="email-rendered-body">
-                    <div class="email-pill-tag">System Announcement</div>
                     <h3 id="emailHeadingPreview" class="email-heading">Scheduled maintenance this weekend</h3>
                     <div id="emailMessagePreview" class="email-text">Your announcement message will appear here in real time as you type...</div>
                     <div class="email-footer-note">
-                        This is an official announcement from Futsal Booking. You received this because of your account settings.
+                        If you have questions, our support team is here to help. &middot; GoalSpace
                     </div>
                 </div>
             </div>
@@ -439,11 +438,11 @@ require __DIR__ . '/../includes/header.php';
     padding: 0 4px;
 }
 .preview-panel-tag {
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--muted);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -551,20 +550,20 @@ require __DIR__ . '/../includes/header.php';
     border-color: var(--brand);
 }
 .email-header-bar {
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    background: #f6f8f6;
+    border-bottom: 1px solid #edf1ed;
     padding: 10px 14px;
     font-size: 0.82rem;
-    color: #475569;
+    color: #55685d;
     display: flex;
     gap: 8px;
     align-items: center;
 }
 .email-dot {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: #cbd5e1;
+    background: #059669;
     flex-shrink: 0;
 }
 .email-meta-info {
@@ -574,40 +573,28 @@ require __DIR__ . '/../includes/header.php';
 .email-rendered-body {
     padding: 16px;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    color: #1e293b;
-}
-.email-pill-tag {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: #ecfdf5;
-    color: #047857;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 10px;
+    color: #0a140f;
 }
 .email-heading {
     margin: 0 0 10px 0;
     font-size: 1.1rem;
-    color: #0f172a;
+    color: #0a140f;
     font-weight: 700;
     word-break: break-word;
 }
 .email-text {
     font-size: 0.88rem;
-    line-height: 1.55;
-    color: #334155;
+    line-height: 1.6;
+    color: #0a140f;
     white-space: pre-line;
     word-break: break-word;
     margin-bottom: 16px;
 }
 .email-footer-note {
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid #edf1ed;
     padding-top: 10px;
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #718579;
     line-height: 1.4;
 }
 

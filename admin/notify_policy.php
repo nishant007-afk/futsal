@@ -89,7 +89,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="content-hero">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1>Broadcasts &amp; Announcements</h1>
+        <h1>Broadcasts &amp; announcements</h1>
     </div>
     <div class="hero-subtext">
         <p class="muted"><strong>When to use:</strong> Run this after you update legal pages in <code>pages/page.php</code>.</p>

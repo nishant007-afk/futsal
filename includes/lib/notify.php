@@ -38,28 +38,28 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<body style="margin:0;padding:0;background-color:#f6f8f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 <!-- Hidden preview snippet for inbox list -->
-<div style="display:none;font-size:1px;color:#f8fafc;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
+<div style="display:none;font-size:1px;color:#f6f8f6;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
     ' . $esc($preview) . '
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-outer" style="background-color:#f8fafc;padding:36px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-outer" style="background-color:#f6f8f6;padding:36px 12px;">
 <tr>
 <td align="center">
-    <table role="presentation" width="520" cellpadding="0" cellspacing="0" class="email-container" style="max-width:520px;width:100%;background-color:#ffffff;border-radius:10px;border:1px solid #e2e8f0;overflow:hidden;">
+    <table role="presentation" width="520" cellpadding="0" cellspacing="0" class="email-container" style="max-width:520px;width:100%;background-color:#ffffff;border-radius:10px;border:1px solid #e5e9e5;overflow:hidden;">
         <!-- Header -->
         <tr>
-            <td class="email-header" style="padding:22px 32px 18px;border-bottom:1px solid #f1f5f9;">
+            <td class="email-header" style="padding:22px 32px 18px;border-bottom:1px solid #edf1ed;">
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">
                     <tr>
                         <td style="vertical-align:middle;padding-right:10px;line-height:0;">
                             <a href="' . $siteUrl . '" style="text-decoration:none;display:block;">
-                                <img src="' . $logoUrl . '" width="30" height="30" alt="GoalSpace" style="display:block;width:30px;height:30px;border:0;border-radius:50%;background-color:#16a34a;">
+                                <img src="' . $logoUrl . '" width="28" height="28" alt="GoalSpace" style="display:block;width:28px;height:28px;border:0;border-radius:50%;background-color:#059669;">
                             </a>
                         </td>
                         <td style="vertical-align:middle;line-height:1;">
                             <a href="' . $siteUrl . '" style="text-decoration:none;display:inline-block;">
-                                <span style="color:#0f172a;font-size:18px;font-weight:800;letter-spacing:-0.4px;vertical-align:middle;">GoalSpace</span><span style="display:inline-block;width:6px;height:6px;background-color:#10b981;border-radius:50%;margin-left:3px;vertical-align:middle;"></span>
+                                <span style="color:#0a140f;font-size:18px;font-weight:700;letter-spacing:-0.3px;vertical-align:middle;">GoalSpace</span>
                             </a>
                         </td>
                     </tr>
@@ -70,7 +70,7 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
         <!-- Main Body -->
         <tr>
             <td class="email-body" style="padding:28px 32px 24px;">
-                <p style="margin:0 0 14px;color:#475569;font-size:15px;font-weight:600;">' . $esc($greeting) . '</p>
+                <p style="margin:0 0 14px;color:#0a140f;font-size:15px;font-weight:600;">' . $esc($greeting) . '</p>
                 
                 ' . $bodyHtml . '
             </td>
@@ -78,12 +78,12 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
 
         <!-- Footer -->
         <tr>
-            <td class="email-footer" style="padding:18px 32px;background-color:#fafbfc;border-top:1px solid #f1f5f9;">
-                ' . ($footerNote !== '' ? '<p style="margin:0 0 8px;color:#64748b;font-size:12px;line-height:1.5;">' . $footerNote . '</p>' : '') . '
-                <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.5;">
+            <td class="email-footer" style="padding:18px 32px;background-color:#fafbfa;border-top:1px solid #edf1ed;">
+                ' . ($footerNote !== '' ? '<p style="margin:0 0 8px;color:#55685d;font-size:12.5px;line-height:1.5;">' . $footerNote . '</p>' : '') . '
+                <p style="margin:0;color:#718579;font-size:12px;line-height:1.5;">
                     GoalSpace &middot; Fast futsal reservations &middot; 
-                    <a href="' . $contactUrl . '" style="color:#10b981;text-decoration:none;font-weight:600;">Support</a> &middot; 
-                    <a href="' . $siteUrl . '" style="color:#10b981;text-decoration:none;font-weight:600;">Website</a>
+                    <a href="' . $contactUrl . '" style="color:#059669;text-decoration:none;font-weight:600;">Support</a> &middot; 
+                    <a href="' . $siteUrl . '" style="color:#059669;text-decoration:none;font-weight:600;">Website</a>
                 </p>
             </td>
         </tr>
@@ -110,28 +110,29 @@ function booking_email_html(string $heading, array $rows = [], string $note = ''
         foreach ($rows as $k => $v) {
             $valStr = (string)$v;
             if (filter_var($valStr, FILTER_VALIDATE_URL)) {
-                $valHtml = '<a href="' . $esc($valStr) . '" style="display:inline-block;padding:7px 16px;background-color:#10b981;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">' . ($esc($k) === 'Book now' ? 'Book slot now &rarr;' : 'Open &rarr;') . '</a>';
+                $btnLabel = stripos($k, 'pay') !== false ? 'Complete payment' : (stripos($k, 'book') !== false ? 'Book slot' : 'View booking');
+                $valHtml = '<a href="' . $esc($valStr) . '" style="display:inline-block;padding:8px 18px;background-color:#059669;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">' . $btnLabel . '</a>';
             } elseif (stripos($k, 'ref') !== false) {
-                $valHtml = '<code style="background-color:#f1f5f9;color:#0f172a;font-family:Consolas,monospace;font-size:13px;font-weight:700;padding:3px 7px;border-radius:4px;letter-spacing:0.5px;">' . $esc($valStr) . '</code>';
+                $valHtml = '<code style="background-color:#f0f4f1;color:#0a140f;font-family:\'Geist Mono\',SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:0.5px;border:1px solid #e1e7e1;">' . $esc($valStr) . '</code>';
             } else {
                 $valHtml = $esc($valStr);
             }
 
             $cells .= '<tr>'
-                . '<td style="padding:10px 14px;color:#64748b;width:140px;font-size:13.5px;border-bottom:1px solid #f1f5f9;vertical-align:middle;">' . $esc($k) . '</td>'
-                . '<td style="padding:10px 14px;color:#0f172a;font-size:14px;font-weight:600;border-bottom:1px solid #f1f5f9;vertical-align:middle;">' . $valHtml . '</td>'
+                . '<td style="padding:10px 14px;color:#55685d;width:140px;font-size:13.5px;border-bottom:1px solid #edf1ed;vertical-align:middle;">' . $esc($k) . '</td>'
+                . '<td style="padding:10px 14px;color:#0a140f;font-size:14px;font-weight:600;border-bottom:1px solid #edf1ed;vertical-align:middle;">' . $valHtml . '</td>'
                 . '</tr>';
             $i++;
         }
-        $table = '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">'
+        $table = '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:16px 0;border:1px solid #e5e9e5;border-radius:8px;overflow:hidden;">'
             . $cells
             . '</table>';
     }
 
-    $noteBlock = $note !== '' ? '<p style="margin:16px 0 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;color:#475569;font-size:13px;line-height:1.5;">'
+    $noteBlock = $note !== '' ? '<p style="margin:16px 0 0;padding:12px 14px;background:#f4f7f4;border:1px solid #e1e7e1;border-radius:6px;color:#2e3e34;font-size:13px;line-height:1.5;">'
         . $esc($note) . '</p>' : '';
 
-    $bodyHtml = '<h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;font-weight:700;">' . $esc($heading) . '</h2>'
+    $bodyHtml = '<h2 style="margin:0 0 12px;color:#0a140f;font-size:18px;font-weight:700;">' . $esc($heading) . '</h2>'
         . $table
         . $noteBlock;
 
@@ -217,16 +218,16 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
         
         $policyLinksHtml = '';
         foreach ($chosen as $slug => $label) {
-            $policyLinksHtml .= '<li style="margin-bottom:8px;"><a href="' . absolute_url('pages/page.php?slug=' . $slug) . '" style="color:#15803d;font-weight:700;text-decoration:none;">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></li>';
+            $policyLinksHtml .= '<li style="margin-bottom:8px;"><a href="' . absolute_url('pages/page.php?slug=' . $slug) . '" style="color:#059669;font-weight:600;text-decoration:none;">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></li>';
         }
 
-        $bodyHtml = '<p style="margin:0 0 14px;color:#2c3e34;font-size:15px;line-height:1.6;">GoalSpace has updated the following information:</p>'
-            . '<ul style="margin:0 0 18px;padding-left:20px;color:#15803d;font-size:14px;line-height:1.8;">'
+        $bodyHtml = '<p style="margin:0 0 14px;color:#0a140f;font-size:15px;line-height:1.6;">GoalSpace has updated the following documents:</p>'
+            . '<ul style="margin:0 0 18px;padding-left:20px;color:#059669;font-size:14px;line-height:1.8;">'
             . $policyLinksHtml
             . '</ul>'
-            . '<p style="margin:0 0 14px;color:#55685d;font-size:13.5px;line-height:1.6;">These updates take effect on <strong>' . htmlspecialchars($date, ENT_QUOTES, 'UTF-8') . '</strong>. We believe in being transparent about how our platform operates, so please take a moment to review them when you can.</p>';
+            . '<p style="margin:0 0 14px;color:#55685d;font-size:13.5px;line-height:1.6;">These updates take effect on <strong>' . htmlspecialchars($date, ENT_QUOTES, 'UTF-8') . '</strong>. Please review them when you have a moment.</p>';
 
-        $footerNote = 'If you have any questions, our support team is always here to help.';
+        $footerNote = 'If you have questions, our support team is here to help.';
         $htmlMsg = goalspace_email_html($subject, $greeting, $bodyHtml, $footerNote);
         queue_email($u['email'], $subject, $htmlMsg);
         $sent++;
@@ -252,10 +253,9 @@ function notify_announcement(string $subject, string $message, string $scope = '
     while ($u = $res->fetch_assoc()) {
         notify_user((int)$u['id'], $subject, $message, 'fa-bullhorn');
         if ($sendMail) {
-            $greeting = 'Hello, ' . ($u['name'] ?: 'valued member') . ',';
-            $bodyHtml = '<p style="margin:0 0 16px;color:#2c3e34;font-size:15px;line-height:1.65;">' . nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8')) . '</p>'
-                . '<p style="margin:0;color:#55685d;font-size:13.5px;line-height:1.6;">Thank you for being part of the GoalSpace community. We look forward to seeing you on the pitch soon.</p>';
-            $footerNote = 'If you have any questions, our support team is always here to help.';
+            $greeting = 'Hello ' . ($u['name'] ?: 'there') . ',';
+            $bodyHtml = '<p style="margin:0 0 16px;color:#0a140f;font-size:15px;line-height:1.65;">' . nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8')) . '</p>';
+            $footerNote = 'If you have questions, our support team is here to help.';
             $htmlBody = goalspace_email_html($subject, $greeting, $bodyHtml, $footerNote);
             queue_email($u['email'], $subject, $htmlBody);
         }

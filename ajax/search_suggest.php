@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../includes/lib/grounds.php';
 global $conn;
 
 header('Content-Type: application/json; charset=utf-8');
@@ -58,12 +59,16 @@ if ($rows) {
     }
 
     foreach ($rows as $g) {
+        $img = $firstImage[$g['id']] ?? '';
+        if ($img === '') {
+            $img = ground_cover((int)$g['id']) ?? '';
+        }
         $results[] = [
             'id' => (int)$g['id'],
             'name' => $g['name'],
             'location' => $g['location'],
             'price' => $g['price_per_hour'],
-            'img' => $firstImage[$g['id']] ?? '',
+            'img' => $img,
         ];
     }
 }

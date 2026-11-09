@@ -47,9 +47,10 @@ $admNav = [
         'label' => 'Operations', 'icon' => 'fa-solid fa-diagram-project',
         'items' => [
             ['label' => 'All Courts', 'href' => 'pages/courts.php', 'match' => ['courts.php']],
+            ['label' => 'Courts Management', 'href' => 'admin/grounds.php', 'match' => ['grounds.php']],
             ['label' => 'Bookings Management', 'href' => 'admin/bookings.php', 'match' => ['bookings.php']],
             ['label' => 'Court Reviews', 'href' => 'admin/reviews.php', 'match' => ['reviews.php']],
-            ['label' => 'Add New Court', 'href' => 'admin/grounds.php?new=1', 'match' => ['grounds.php']],
+            ['label' => 'Add New Court', 'href' => 'admin/grounds.php?new=1', 'match' => []],
         ],
     ],
     [
@@ -57,6 +58,7 @@ $admNav = [
         'items' => [
             ['label' => 'User Accounts', 'href' => 'admin/users.php', 'match' => ['users.php', 'edit_user.php']],
             ['label' => 'Manager Subscriptions', 'href' => 'admin/settlements.php', 'match' => ['settlements.php']],
+            ['label' => 'Platform Promo Codes', 'href' => 'admin/promos.php', 'match' => ['promos.php']],
         ],
     ],
     [
@@ -144,6 +146,7 @@ $pageBackUrl = base_url('index.php');
         }
     } catch (e) {}
     if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+    if (/[?&]page=\d+/.test(location.search)) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; }
     // The host's anti-bot challenge reloads the page with ?i=1; clean it from the
     // address bar so the URL always stays clean.
     try {
@@ -233,11 +236,12 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" crossorigin="anonymous">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>"></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url('assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css')); ?>">
+    <?php if ($active === 'index.php' && !$site_user): ?>
+    <link rel="preload" as="image" href="<?php echo base_url('assets/img/hero-futsal-play.webp'); ?>" type="image/webp" fetchpriority="high">
+    <?php endif; ?>
 </head>
 <body data-role="<?php echo e($body_role); ?>" data-base="<?php echo e(rtrim(base_url(), '/')); ?>" data-csrf="<?php echo e(csrf_token()); ?>" class="<?php echo e($body_class); ?>">
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -264,10 +268,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                 <a href="<?php echo base_url('manager/subscription.php'); ?>" class="dmn-link <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">Subscription</a>
                 <a href="<?php echo base_url('pages/faq.php'); ?>" class="dmn-link <?php echo $active === 'faq.php' ? 'active' : ''; ?>">FAQ</a>
             <?php elseif ($site_user && $site_user['role'] === 'admin'): ?>
-                <?php /* Admin console navigation. KEPT (removed per request): five flat
-                       links - Home, Users, Grounds, Bookings, FAQ - duplicated the sidebar
-                       and the mobile "More" panel. Replaced by the grouped dropdowns below,
-                       which give every admin page exactly one home. */ ?>
+                <?php /* Admin console navigation matching live domain grouped dropdown system. */ ?>
                 <nav class="adm-nav" aria-label="Admin navigation">
                     <ul class="adm-nav-list">
                         <?php foreach ($admNav as $admEntryIndex => $admEntry):
@@ -296,9 +297,6 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                                             $admItemActive = in_array($active, $admItem['match'], true);
                                         ?>
                                             <li>
-                                                <?php /* KEPT (removed per request): the per-item <i> glyph
-                                                       and the .adm-nav-link-sub description line. A dropdown
-                                                       item is now just its page name. */ ?>
                                                 <a class="adm-nav-link<?php echo $admItemActive ? ' is-active' : ''; ?>"
                                                    href="<?php echo base_url($admItem['href']); ?>"
                                                    <?php echo $admItemActive ? 'aria-current="page"' : ''; ?>>
@@ -352,7 +350,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                             <?php else: ?>
                                 <?php foreach ($bellNotifications as $n): ?>
                                     <a href="<?php echo base_url('pages/notification_details.php?id=' . $n['id']); ?>" class="bell-item <?php echo $n['is_read'] ? '' : 'unread'; ?>">
-                                        <span class="bell-icon c-<?php echo notification_icon_color($n['icon']); ?>"><i class="fa-solid <?php echo e($n['icon']); ?>"></i></span>
+                                        <span class="bell-icon"><i class="fa-solid <?php echo e($n['icon']); ?>"></i></span>
                                         <span class="bell-text">
                                             <span class="bell-row-top">
                                                 <span class="bell-title"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></span>
@@ -456,7 +454,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
     <?php
-    $bnMorePages = ['announce.php', 'settlements.php', 'contact_messages.php', 'pages.php', 'notify_policy.php'];
+    $bnMorePages = ['announce.php', 'settlements.php', 'contact_messages.php', 'pages.php', 'notify_policy.php', 'promos.php', 'reviews.php'];
     $bnMoreActive = in_array($active, $bnMorePages, true);
     ?>
     <?php if ($site_user && $site_user['role'] === 'user'): ?>
@@ -473,33 +471,118 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
         <a href="<?php echo base_url('manager/grounds.php'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="My Courts" aria-label="My Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
         <a href="<?php echo base_url('manager/bookings.php'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
         <button type="button" class="bn-more <?php echo $mgrMoreActive ? 'active' : ''; ?>" id="bnMoreBtn" aria-expanded="false" aria-haspopup="true" title="More" aria-label="More"><i class="fa-solid fa-ellipsis"></i><span class="bn-label" hidden>More</span></button>
-        <div class="bn-more-panel" id="bnMorePanel" hidden>
-            <a href="<?php echo base_url('manager/promos.php'); ?>" class="<?php echo $active === 'promos.php' ? 'active' : ''; ?>"><i class="fa-solid fa-tags"></i> Promos</a>
-            <a href="<?php echo base_url('manager/subscription.php'); ?>" class="<?php echo $active === 'subscription.php' ? 'active' : ''; ?>"><i class="fa-solid fa-credit-card"></i> Subscription</a>
-            <a href="<?php echo base_url('pages/faq.php'); ?>" class="<?php echo $active === 'faq.php' ? 'active' : ''; ?>"><i class="fa-solid fa-circle-question"></i> FAQ</a>
-        </div>
     <?php elseif ($site_user && $site_user['role'] === 'admin'): ?>
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
         <a href="<?php echo base_url('admin/users.php'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>" title="Users" aria-label="Users"><i class="fa-solid fa-users"></i><span class="bn-label" hidden>Users</span></a>
         <a href="<?php echo base_url('admin/grounds.php'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
         <a href="<?php echo base_url('admin/bookings.php'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
         <button type="button" class="bn-more <?php echo $bnMoreActive ? 'active' : ''; ?>" id="bnMoreBtn" aria-expanded="false" aria-haspopup="true" title="More" aria-label="More"><i class="fa-solid fa-ellipsis"></i><span class="bn-label" hidden>More</span></button>
-        <div class="bn-more-panel" id="bnMorePanel" hidden>
-            <?php /* KEPT (removed per request): "Announce" and "Announce update" were two
-                   separate entries here. Both broadcasts now live under one Broadcasts
-                   page with sub-tabs, so this is a single entry. */ ?>
-            <a href="<?php echo base_url('admin/announce.php'); ?>" class="<?php echo in_array($active, ['announce.php', 'notify_policy.php'], true) ? 'active' : ''; ?>"><i class="fa-solid fa-bullhorn"></i> Broadcasts</a>
-            <a href="<?php echo base_url('admin/settlements.php'); ?>" class="<?php echo $active === 'settlements.php' ? 'active' : ''; ?>"><i class="fa-solid fa-hand-holding-dollar"></i> Billing</a>
-            <a href="<?php echo base_url('admin/contact_messages.php'); ?>" class="<?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-inbox"></i> Messages</a>
-            <a href="<?php echo base_url('admin/pages.php'); ?>" class="<?php echo $active === 'pages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-file-pen"></i> Legal pages</a>
-            <a href="<?php echo base_url('pages/faq.php'); ?>" class="<?php echo $active === 'faq.php' ? 'active' : ''; ?>"><i class="fa-solid fa-circle-question"></i> FAQ</a>
-        </div>
     <?php else: ?>
         <a href="<?php echo base_url('index.php'); ?>" class="<?php echo $active === 'index.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
         <a href="<?php echo grounds_list_url(); ?>" class="<?php echo $activeSection === 'grounds' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-layer-group"></i><span class="bn-label" hidden>Courts</span></a>
         <a href="<?php echo base_url('pages/register.php?role=manager'); ?>" title="Become a Manager" aria-label="Become a Manager"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Join as manager</span></a>
     <?php endif; ?>
 </nav>
+
+<?php if ($site_user && ($site_user['role'] === 'manager' || $site_user['role'] === 'admin')): ?>
+<div class="bn-more-overlay" id="bnMoreOverlay" hidden>
+    <div class="bn-more-scrim" id="bnMoreScrim" aria-hidden="true"></div>
+    <div class="bn-more-sheet" id="bnMorePanel" role="dialog" aria-modal="true" aria-label="More options" hidden>
+        <div class="bn-more-handle-bar"><div class="bn-more-handle" aria-hidden="true"></div></div>
+        <div class="bn-more-header">
+            <h3 class="bn-more-title">More options</h3>
+            <button type="button" class="bn-more-close" id="bnMoreClose" aria-label="Close menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="bn-more-body">
+            <?php if ($site_user['role'] === 'manager'): ?>
+                <a href="<?php echo base_url('manager/promos.php'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-tags"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Promos</strong>
+                        <small>Discount codes &amp; special rates</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="bn-more-item <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-credit-card"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Subscription</strong>
+                        <small>Plan status, renewals &amp; billing</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('pages/faq.php'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-circle-question"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Help &amp; FAQ</strong>
+                        <small>Common questions &amp; guidelines</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+            <?php elseif ($site_user['role'] === 'admin'): ?>
+                <a href="<?php echo base_url('admin/promos.php'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-tags"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Promo Codes</strong>
+                        <small>Platform-wide discounts &amp; specials</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('admin/settlements.php'); ?>" class="bn-more-item <?php echo $active === 'settlements.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Billing &amp; Subs</strong>
+                        <small>Manager subscriptions &amp; settlements</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('admin/reviews.php'); ?>" class="bn-more-item <?php echo $active === 'reviews.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-star"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Reviews</strong>
+                        <small>Ratings, moderation &amp; player feedback</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('admin/announce.php'); ?>" class="bn-more-item <?php echo in_array($active, ['announce.php', 'notify_policy.php'], true) ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-bullhorn"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Broadcasts</strong>
+                        <small>System announcements &amp; user notifications</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('admin/contact_messages.php'); ?>" class="bn-more-item <?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-inbox"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Messages</strong>
+                        <small>Inquiries submitted via contact page</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('admin/pages.php'); ?>" class="bn-more-item <?php echo $active === 'pages.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-file-pen"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Legal Pages</strong>
+                        <small>Terms of service, privacy &amp; policies</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+                <a href="<?php echo base_url('pages/faq.php'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
+                    <span class="bn-more-icon"><i class="fa-solid fa-circle-question"></i></span>
+                    <span class="bn-more-text">
+                        <strong>Help &amp; FAQ</strong>
+                        <small>Frequently asked questions &amp; answers</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
+                </a>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <div id="ariaLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <main class="container page" id="mainContent" tabindex="-1">

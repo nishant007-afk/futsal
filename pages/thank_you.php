@@ -51,97 +51,61 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="container ty-container reveal">
     <div class="ty-card">
-        <div class="ty-header">
-            <div class="ty-icon-circle">
-                <i class="fa-solid fa-check"></i>
-            </div>
-            <span class="ty-kicker">Booking Confirmed</span>
-            <h1 class="ty-title">Thank You, <?php echo e(explode(' ', trim($b['user_name']))[0]); ?>!</h1>
-            <p class="ty-lead">Your kickoff slot at <strong><?php echo e($b['ground_name']); ?></strong> is locked in. We've notified the venue team.</p>
+        <div class="ty-check-wrap" aria-hidden="true">
+            <svg class="ty-check-svg" viewBox="0 0 52 52">
+                <circle class="ty-check-circle" cx="26" cy="26" r="23" fill="none" />
+                <path class="ty-check-path" fill="none" d="M15 27l8 8 14-14" />
+            </svg>
         </div>
 
-        <div class="ty-summary-box">
-            <div class="ty-summary-head">
-                <div class="ty-ref-wrap">
-                    <span class="ty-ref-label">Booking Reference</span>
-                    <strong class="ty-ref-value"><?php echo e($refCode); ?></strong>
-                </div>
-                <button type="button" class="btn btn-ghost btn-xs ty-copy-btn" id="tyCopyRefBtn" data-ref="<?php echo e($refCode); ?>" aria-label="Copy booking reference">
-                    <i class="fa-regular fa-copy"></i> <span>Copy</span>
-                </button>
-            </div>
+        <h1 class="ty-title">Booking confirmed</h1>
+        <p class="ty-booking-id">Booking ID: <strong class="ty-id-code"><?php echo e($refCode); ?></strong></p>
 
+        <div class="ty-details-flow">
             <div class="ty-grid">
                 <div class="ty-grid-item">
-                    <span class="ty-label"><i class="fa-solid fa-futbol"></i> Venue &amp; Pitch</span>
-                    <span class="ty-val"><strong><?php echo e($b['ground_name']); ?></strong></span>
-                    <span class="ty-sub"><?php echo e($courtName); ?> &middot; <?php echo e($b['location']); ?></span>
-                </div>
-
-                <div class="ty-grid-item">
-                    <span class="ty-label"><i class="fa-regular fa-calendar"></i> Date &amp; Kickoff</span>
-                    <span class="ty-val"><strong><?php echo date('l, M j, Y', strtotime($b['booking_date'])); ?></strong></span>
+                    <span class="ty-label">Date &amp; time</span>
+                    <span class="ty-val"><strong><?php echo date('D, M j, Y', strtotime($b['booking_date'])); ?></strong></span>
                     <span class="ty-sub"><?php echo substr($b['start_time'], 0, 5); ?> &ndash; <?php echo substr($b['end_time'], 0, 5); ?> (<?php echo $durationHours; ?> hr)</span>
                 </div>
 
                 <div class="ty-grid-item">
-                    <span class="ty-label"><i class="fa-solid fa-credit-card"></i> Payment Status</span>
-                    <?php if ($isPaid): ?>
-                        <span class="ty-val"><span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Paid in Full</span></span>
-                        <span class="ty-sub">Rs <?php echo number_format($netTotal, 0); ?> settled</span>
-                    <?php elseif ($isPartial): ?>
-                        <span class="ty-val"><span class="badge badge-info"><i class="fa-solid fa-clock"></i> 20% Advance Paid</span></span>
-                        <span class="ty-sub">Rs <?php echo number_format((float)$b['amount_paid'], 0); ?> paid &middot; Rs <?php echo number_format(max(0, $netTotal - (float)$b['amount_paid']), 0); ?> due at court</span>
-                    <?php elseif ($isQr): ?>
-                        <span class="ty-val"><span class="badge badge-warning"><i class="fa-solid fa-qrcode"></i> Verification Pending</span></span>
-                        <span class="ty-sub">Court will confirm QR transfer receipt shortly</span>
-                    <?php else: ?>
-                        <span class="ty-val"><span class="badge badge-info"><i class="fa-solid fa-hand-holding-dollar"></i> Pay at Court</span></span>
-                        <span class="ty-sub">Rs <?php echo number_format($netTotal, 0); ?> payable at the counter</span>
-                    <?php endif; ?>
+                    <span class="ty-label">Pitch &amp; reference</span>
+                    <span class="ty-val"><strong><?php echo e($courtName); ?></strong></span>
+                    <span class="ty-sub ty-ref-sub">ID: <strong><?php echo e($refCode); ?></strong></span>
                 </div>
 
                 <div class="ty-grid-item">
-                    <span class="ty-label"><i class="fa-solid fa-receipt"></i> Total Amount</span>
+                    <span class="ty-label">Venue location</span>
+                    <span class="ty-val"><strong><?php echo e($b['ground_name']); ?></strong></span>
+                    <span class="ty-sub"><?php echo e($b['location']); ?></span>
+                </div>
+
+                <div class="ty-grid-item">
+                    <span class="ty-label">Total amount</span>
                     <span class="ty-val ty-price">Rs <?php echo number_format($netTotal, 0); ?></span>
-                    <?php if ((float)$b['discount'] > 0): ?>
-                        <span class="ty-sub text-success"><i class="fa-solid fa-tag"></i> Includes Rs <?php echo number_format((float)$b['discount'], 0); ?> discount</span>
-                    <?php else: ?>
-                        <span class="ty-sub">Standard court rate</span>
-                    <?php endif; ?>
+                    <span class="ty-sub">
+                        <?php if ($isPaid): ?>
+                            Paid in full
+                        <?php elseif ($isPartial): ?>
+                            20% advance paid
+                        <?php elseif ($isQr): ?>
+                            Verification pending
+                        <?php else: ?>
+                            Pay at counter
+                        <?php endif; ?>
+                    </span>
                 </div>
             </div>
         </div>
 
         <div class="ty-actions">
-            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="btn btn-primary btn-lg ty-btn-primary">
-                <i class="fa-solid fa-ticket"></i> View Match Pass &amp; QR
+            <button type="button" class="btn btn-outline ty-btn-share" id="tyShareMatchBtn" data-url="<?php echo e($matchUrl); ?>">
+                <i class="fa-solid fa-share-nodes"></i> Share with team
+            </button>
+            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="btn btn-primary ty-btn-primary">
+                <i class="fa-regular fa-file-lines"></i> View booking details
             </a>
-            <div class="ty-secondary-actions">
-                <a href="<?php echo base_url('pages/booking_ics.php?id=' . (int)$b['id']); ?>" class="btn btn-outline btn-sm">
-                    <i class="fa-regular fa-calendar-plus"></i> Add to Calendar
-                </a>
-                <button type="button" class="btn btn-outline btn-sm" id="tyShareMatchBtn" data-url="<?php echo e($matchUrl); ?>">
-                    <i class="fa-solid fa-share-nodes"></i> Share with Team
-                </button>
-            </div>
-        </div>
-
-        <div class="ty-tips">
-            <div class="ty-tip">
-                <i class="fa-solid fa-stopwatch ty-tip-ico"></i>
-                <div class="ty-tip-text">
-                    <strong>Arrive 10 minutes early</strong>
-                    <span>Allows time for warm-ups, gear checks, and smooth pitch handoff.</span>
-                </div>
-            </div>
-            <div class="ty-tip">
-                <i class="fa-solid fa-shoe-prints ty-tip-ico"></i>
-                <div class="ty-tip-text">
-                    <strong>Proper footwear required</strong>
-                    <span>Rubberized futsal boots or flat turf soles. Metal studs are strictly forbidden.</span>
-                </div>
-            </div>
         </div>
 
         <div class="ty-foot">
@@ -149,7 +113,7 @@ require __DIR__ . '/../includes/header.php';
                 <i class="fa-solid fa-arrow-left"></i> Book another court
             </a>
             <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="ty-foot-link">
-                My Bookings <i class="fa-solid fa-arrow-right"></i>
+                My bookings <i class="fa-solid fa-arrow-right"></i>
             </a>
         </div>
     </div>
@@ -157,36 +121,21 @@ require __DIR__ . '/../includes/header.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    var copyBtn = document.getElementById('tyCopyRefBtn');
-    if (copyBtn) {
-        copyBtn.addEventListener('click', function() {
-            var ref = this.getAttribute('data-ref');
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(ref).then(function() {
-                    copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-                    setTimeout(function() {
-                        copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i> <span>Copy</span>';
-                    }, 2000);
-                });
-            }
-        });
-    }
-
     var shareBtn = document.getElementById('tyShareMatchBtn');
     if (shareBtn) {
         shareBtn.addEventListener('click', function() {
             var url = this.getAttribute('data-url');
             if (navigator.share) {
                 navigator.share({
-                    title: 'Futsal Match at <?php echo e($b['ground_name']); ?>',
-                    text: 'Join our futsal match at <?php echo e($b['ground_name']); ?> on <?php echo date('M j', strtotime($b['booking_date'])); ?>!',
+                    title: 'Futsal match at <?php echo e(addslashes($b['ground_name'])); ?>',
+                    text: 'Join our futsal match at <?php echo e(addslashes($b['ground_name'])); ?> on <?php echo date('M j', strtotime($b['booking_date'])); ?>!',
                     url: url
                 }).catch(function() {});
             } else if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(function() {
-                    shareBtn.innerHTML = '<i class="fa-solid fa-check"></i> Link Copied!';
+                    shareBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Link copied</span>';
                     setTimeout(function() {
-                        shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share with Team';
+                        shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> <span>Share with team</span>';
                     }, 2000);
                 });
             }

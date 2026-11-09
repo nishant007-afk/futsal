@@ -49,7 +49,7 @@ foreach ($bookings as $b) {
             'Date'        => date('D, M j, Y', strtotime($b['booking_date'])),
             'Time'        => substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5),
         ],
-        'Everything is set for your game. Arrive a few minutes early, warm up well, and enjoy the match!',
+        'Please arrive 10 minutes before kickoff to check in at the ground desk.',
         $b['user_name'] ?? ''
     );
     if ($success) {

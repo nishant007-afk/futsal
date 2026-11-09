@@ -98,36 +98,34 @@ $attentionUnpaid = $conn->query(
      LIMIT 5"
 )->fetch_all(MYSQLI_ASSOC);
 
-$page_title = 'Manager Dashboard';
+$page_title = 'Manager dashboard';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
     <div>
-        <h1 class="page-title">Manager Dashboard</h1>
+        <h1 class="page-title">Manager dashboard</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in Booking</a>
-        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm">+ Add Ground</a>
-        <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo Codes</a>
+        <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
+        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm">+ Add court</a>
+        <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
     </div>
 </div>
 
 <?php if (!$subStatus['active']): ?>
-    <!-- KEPT (removed per request): the banner was reusing the fixed-position toast component,
-         so its orange accent read as a detached bracket floating beside the card.
-    <div class="toast toast-warning toast-inline reveal" role="status">
-        <div class="toast-content">
-            <div class="toast-msg"><strong>Subscription Alert:</strong> <?php echo e($subStatus['label']); ?> &ndash; your courts are hidden from players. Pay the setup fee or renew your monthly service charge to go live again.</div>
-        </div>
-    </div>
-    -->
     <div class="notice-alert reveal" role="status">
         <i class="fa-solid fa-triangle-exclamation notice-alert-icon" aria-hidden="true"></i>
         <div class="notice-alert-body">
-            <strong>Subscription Alert:</strong> <?php echo e($subStatus['label']); ?> &ndash; your courts are hidden from players. Pay the setup fee or renew your monthly service charge to go live again.
+            <?php if ($subStatus['key'] === 'setup_pending'): ?>
+                <strong>Setup fee pending:</strong> Courts are hidden until your setup fee is paid.
+            <?php elseif ($subStatus['key'] === 'overdue'): ?>
+                <strong>Subscription overdue:</strong> Courts are hidden until your plan is renewed.
+            <?php else: ?>
+                <strong>Subscription inactive:</strong> Courts are hidden until your plan is active.
+            <?php endif; ?>
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Fix it</a>
+        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay now</a>
     </div>
 <?php endif; ?>
 
@@ -143,40 +141,41 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="stat-grid">
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds.php'); ?>">
-        <h3>My Grounds</h3>
+        <h3>My courts</h3>
         <p><?php echo $totalGrounds; ?></p>
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php?quick=today'); ?>">
-        <h3>Bookings Today</h3>
+        <h3>Bookings today</h3>
         <p><?php echo $todayBookings; ?></p>
         <?php if ($paidCount > 0 || $todayBookings > 0): ?>
             <span class="dash-stat-sub"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo (int)$paidCount; ?> paid</span>
         <?php endif; ?>
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php'); ?>">
-        <h3>Net Revenue</h3>
+        <h3>Net revenue</h3>
         <p class="stat-amount"><?php echo format_price($revenue); ?></p>
-        <span class="dash-stat-sub">all-time, across your courts</span>
+        <span class="dash-stat-sub">All-time, across your courts</span>
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription.php'); ?>">
         <h3>Subscription</h3>
-        <p class="stat-amount" style="font-size:20px;"><?php echo e($subStatus['label']); ?><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?> <span style="font-size: 13px; font-weight: 500; color: var(--muted);">(Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?>)</span><?php endif; ?></p>
+        <p class="stat-amount"><?php echo e($subStatus['label']); ?></p>
+        <span class="dash-stat-sub"><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?><?php else: ?>Plan details &amp; renewal<?php endif; ?></span>
     </a>
 </div>
 
 <style>
 /* Clickable stat cards: keep the .stat layout, only add link affordances. */
-a.dash-stat-link { text-decoration: none; color: inherit; display: block; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
-a.dash-stat-link:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: var(--s2); }
+a.dash-stat-link { text-decoration: none; color: inherit; display: block; transition: border-color .15s ease, box-shadow .15s ease; }
+a.dash-stat-link:hover { border-color: var(--line-2); box-shadow: var(--s2); }
 a.dash-stat-link:hover h3 { color: var(--brand-700); }
-.dash-stat-sub { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.dash-stat-sub { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 </style>
 
 <div class="<?php echo empty($todayList) ? 'dash-bookings-empty' : ''; ?>">
     <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayList) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
-        <h3 class="dash-section" style="margin:0;">Today's Bookings</h3>
+        <h3 class="dash-section" style="margin:0;">Today's bookings</h3>
         <?php if (!empty($todayList)): ?>
-            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="btn btn-outline btn-sm">View in Bookings<?php echo $todayHidden > 0 ? ' (' . (int)$todayBookings . ')' : ''; ?></a>
+            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="btn btn-outline btn-sm">View in bookings<?php echo $todayHidden > 0 ? ' (' . (int)$todayBookings . ')' : ''; ?></a>
         <?php endif; ?>
     </div>
     <?php bookings_table_html($todayList, [
@@ -196,7 +195,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
 
 
 
-<h3 class="reveal dash-section">Booking Activity &amp; Revenue</h3>
+<h3 class="reveal dash-section">Booking activity &amp; revenue</h3>
 <div class="chart-wrap reveal" id="dashChart"
      data-endpoint="<?php echo base_url('manager/dashboard_chart.php'); ?>">
     <div class="chart-legend">
@@ -240,9 +239,13 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
             <?php endforeach; ?>
         </div>
         <div class="bar-chart" id="dashChartBars" role="img"
+             data-days="<?php echo $days; ?>"
              aria-label="Bookings per day for the last <?php echo $days; ?> days">
             <?php foreach ($weekDays as $wd): ?>
-                <?php $pct = $weekMax > 0 ? (int)round(($wd['count'] / $weekMax) * 100) : 0; ?>
+                <?php
+                    $pct = $weekMax > 0 ? (int)round(($wd['count'] / $weekMax) * 100) : 0;
+                    $fillPct = $wd['count'] > 0 ? max($pct, 8) : 0;
+                ?>
                 <div class="bar-group"
                      tabindex="0"
                      data-date="<?php echo e($wd['date']); ?>"
@@ -250,8 +253,8 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
                      data-count="<?php echo (int)$wd['count']; ?>"
                      data-rev="<?php echo e(number_format($wd['rev'], 2, '.', '')); ?>"
                      aria-label="<?php echo e($wd['dow'] . ', ' . $wd['short'] . ': ' . (int)$wd['count'] . ' bookings, ' . format_price($wd['rev']) . ' net revenue'); ?>">
-                    <div class="bar-track"><div class="bar-fill" style="height:<?php echo max($pct, 6); ?>%;"></div></div>
-                    <div class="bar-value"><?php echo (int)$wd['count']; ?></div>
+                    <div class="bar-value<?php echo $wd['count'] === 0 ? ' is-zero' : ''; ?>"><?php echo (int)$wd['count']; ?></div>
+                    <div class="bar-track"><div class="bar-fill" style="height:<?php echo $fillPct; ?>%;"></div></div>
                     <div class="bar-label"><?php echo e($wd['short']); ?></div>
                 </div>
             <?php endforeach; ?>
@@ -291,9 +294,10 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
 
     function renderBars(data) {
         barsEl.innerHTML = '';
+        barsEl.setAttribute('data-days', data.days);
         data.points.forEach(function (p) {
             var pct = data.max > 0 ? Math.round((p.count / data.max) * 100) : 0;
-            if (pct < 6) pct = 6;
+            var fillPct = (p.count > 0) ? Math.max(pct, 8) : 0;
 
             var group = document.createElement('div');
             group.className = 'bar-group';
@@ -304,23 +308,23 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
             group.setAttribute('aria-label',
                 p.label + ': ' + p.count + ' bookings, ' + money(p.rev) + ' net revenue');
 
+            var value = document.createElement('div');
+            value.className = 'bar-value' + (p.count === 0 ? ' is-zero' : '');
+            value.textContent = p.count;
+
             var track = document.createElement('div');
             track.className = 'bar-track';
             var fill = document.createElement('div');
             fill.className = 'bar-fill';
-            fill.style.height = pct + '%';
+            fill.style.height = fillPct + '%';
             track.appendChild(fill);
-
-            var value = document.createElement('div');
-            value.className = 'bar-value';
-            value.textContent = p.count;
 
             var label = document.createElement('div');
             label.className = 'bar-label';
             label.textContent = p.short;
 
-            group.appendChild(track);
             group.appendChild(value);
+            group.appendChild(track);
             group.appendChild(label);
             barsEl.appendChild(group);
         });

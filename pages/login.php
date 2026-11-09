@@ -79,14 +79,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Clear login failures on successful password authentication
                 clear_login_attempts($key);
 
-                // --- 2FA CHECK: Admin always requires 2FA; non-admin periodic check (every 6th login: 6, 12, 18...) ---
-                $requires_2fa = ($user['role'] === 'admin');
+                // --- 2FA CHECK: Admin 2FA temporarily disabled per request; non-admin periodic check (every 6th login: 6, 12, 18...) ---
+                $requires_2fa = false; // Admin 2FA temporarily disabled
                 $needs_otp_verify = false;
 
                 if ($requires_2fa) {
-                    // Admin: always require OTP verification
                     $needs_otp_verify = true;
-                } elseif ($newCount > 1 && $newCount % 6 === 0) {
+                } elseif ($newCount > 1 && $newCount % 6 === 0 && $user['role'] !== 'admin') {
                     // Non-admin: OTP every 6 logins
                     $needs_otp_verify = true;
                 }
@@ -158,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Log In';
+$page_title = 'Log in';
 $page_description = 'Log in to your GoalSpace account to manage bookings, view open slots, and get back on the court.';
 require __DIR__ . '/../includes/header.php';
 $active_auth_tab = 'login';

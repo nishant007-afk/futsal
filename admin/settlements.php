@@ -48,6 +48,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reminder'])) {
     redirect_self();
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_month_paid'])) {
+    verify_csrf();
+    $target_manager_id = (int)($_POST['manager_id'] ?? 0);
+    $admin_message = trim((string)($_POST['message'] ?? ''));
+    $channel = trim((string)($_POST['pay_channel'] ?? 'bank'));
+    if (!in_array($channel, subscription_payment_channels(), true)) {
+        $channel = 'bank';
+    }
+    $txnRef = trim((string)($_POST['pay_txn_ref'] ?? ''));
+    if ($txnRef === '') {
+        $txnRef = 'ADMIN-GRANT-' . date('YmdHis');
+    }
+
+    $mStmt = $conn->prepare('SELECT id, name, email FROM users WHERE id = ? AND role = "manager"');
+    $mStmt->bind_param('i', $target_manager_id);
+    $mStmt->execute();
+    $mgrInfo = $mStmt->get_result()->fetch_assoc();
+    $mStmt->close();
+
+    if (!$mgrInfo) {
+        set_flash_error('Manager not found.', 'Could not find that manager account.', 'Please refresh and try again.', 'admin/settlements.php');
+        redirect('admin/settlements.php');
+    }
+
+    $sub = manager_subscription($target_manager_id);
+    $mFee = isset($_POST['amount']) && (float)$_POST['amount'] > 0
+        ? round((float)$_POST['amount'], 2)
+        : ($sub ? (float)$sub['monthly_fee'] : manager_monthly_fee());
+
+    if ($admin_message === '') {
+        $admin_message = 'Congratulations! Admin has confirmed 1 month of your GoalSpace subscription (' . format_price($mFee) . '). Thank you for your partnership.';
+    }
+
+    $curEnd = $sub ? $sub['period_end'] : null;
+    $newPeriodStart = ($curEnd && $curEnd >= date('Y-m-d')) ? $curEnd : date('Y-m-d');
+    $newPeriodEnd = date('Y-m-d', strtotime($newPeriodStart . ' +1 month'));
+
+    if (!$sub) {
+        $setupFee = manager_setup_fee();
+        $initStmt = $conn->prepare('INSERT INTO manager_subscriptions (manager_id, setup_fee, monthly_fee, period_start, period_end, setup_paid_at, last_paid_at) VALUES (?, ?, ?, ?, ?, CURDATE(), CURDATE())');
+        $initStmt->bind_param('iddss', $target_manager_id, $setupFee, $mFee, $newPeriodStart, $newPeriodEnd);
+        $initStmt->execute();
+        $initStmt->close();
+    } else {
+        $upStmt = $conn->prepare('UPDATE manager_subscriptions SET period_start = ?, period_end = ?, setup_paid_at = COALESCE(setup_paid_at, CURDATE()), last_paid_at = CURDATE() WHERE manager_id = ?');
+        $upStmt->bind_param('ssi', $newPeriodStart, $newPeriodEnd, $target_manager_id);
+        $upStmt->execute();
+        $upStmt->close();
+    }
+
+    $invoice = record_subscription_payment($target_manager_id, 'renewal', $mFee, $channel, $txnRef, $newPeriodStart, $newPeriodEnd);
+
+    notify_user(
+        $target_manager_id,
+        'Subscription payment confirmed',
+        $admin_message,
+        'fa-calendar-check',
+        'manager/subscription.php'
+    );
+
+    $receiptMsg = $invoice['ok'] ? ' (Invoice ' . $invoice['receipt_no'] . ' issued)' : '';
+    set_flash('success', 'Marked 1 month subscription as paid for ' . $mgrInfo['name'] . ' (' . format_price($mFee) . ', valid through ' . date('M j, Y', strtotime($newPeriodEnd)) . ')' . $receiptMsg . '.');
+    redirect_self();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
     verify_csrf();
     $manager_id = (int)$_POST['manager_id'];
@@ -315,14 +380,275 @@ if ($showHistory) {
     $historyRows = $hSel->get_result()->fetch_all(MYSQLI_ASSOC);
 }
 
-$page_title = $showHistory ? 'Payment History' : 'Manager Billing';
+$page_title = $showHistory ? 'Payment history' : 'Manager billing';
 require __DIR__ . '/../includes/header.php';
 ?>
+
+<style>
+/* Clean, robust settlements table styling with strict zero word-wrapping */
+.table-wrap.settlements-table-wrap {
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--r-md) !important;
+    background: var(--bg) !important;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: none !important;
+    margin-bottom: 24px;
+}
+.settlements-table {
+    width: 100%;
+    min-width: 960px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    table-layout: auto;
+}
+.settlements-table thead {
+    background: var(--bg-soft);
+    display: table-header-group !important;
+}
+.settlements-table tbody {
+    display: table-row-group !important;
+}
+.settlements-table tr {
+    display: table-row;
+}
+.settlements-table tr.is-hidden,
+.settlements-table tr[hidden],
+#settlementsEmptyRow.is-hidden,
+#settlementsEmptyRow[hidden] {
+    display: none !important;
+}
+.settlements-table th,
+.settlements-table td {
+    display: table-cell !important;
+    padding: 13px 18px !important;
+    border-bottom: 1px solid var(--line) !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    text-align: left;
+}
+.settlements-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0;
+    background: var(--bg-soft);
+}
+.settlements-table th.num,
+.settlements-table td.num {
+    text-align: right;
+}
+.settlements-table tr:last-child td {
+    border-bottom: none !important;
+}
+.settlements-table tr:hover td {
+    background: var(--bg-soft) !important;
+}
+
+.sm-manager-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap !important;
+}
+.sm-manager-name {
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    white-space: nowrap !important;
+}
+.sm-manager-email {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.3;
+    white-space: nowrap !important;
+}
+
+.sm-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7.5px !important;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    padding: 3.5px 9px;
+    white-space: nowrap !important;
+}
+.sm-count-badge i {
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-right: 0 !important;
+}
+
+.sm-fee-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap !important;
+}
+.sm-fee-val {
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap !important;
+}
+.sm-fee-status {
+    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6.5px !important;
+    line-height: 1.2;
+    white-space: nowrap !important;
+}
+.sm-fee-status i {
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-right: 0 !important;
+}
+.sm-fee-status--paid {
+    color: #10b981;
+}
+.sm-fee-status--due {
+    color: #f59e0b;
+}
+.sm-fee-status--muted {
+    color: var(--muted);
+}
+
+.sm-period-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap !important;
+}
+.sm-period-range {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap !important;
+}
+.sm-period-note {
+    font-size: 11.5px;
+    line-height: 1.2;
+    white-space: nowrap !important;
+}
+.sm-period-note--overdue {
+    color: #ef4444;
+    font-weight: 500;
+}
+.sm-period-note--active {
+    color: var(--muted);
+}
+
+.sm-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+    white-space: nowrap !important;
+}
+.sm-row-actions .btn {
+    white-space: nowrap !important;
+}
+.badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7.5px !important;
+    white-space: nowrap !important;
+}
+.badge i, .badge svg {
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* History table items */
+.sm-invoice-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap !important;
+}
+.sm-invoice-no {
+    font-size: 13px;
+    color: var(--ink);
+    white-space: nowrap !important;
+}
+.sm-invoice-txn {
+    font-size: 11.5px;
+    white-space: nowrap !important;
+}
+.sm-channel-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7.5px !important;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    white-space: nowrap !important;
+}
+.sm-channel-tag i {
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-right: 0 !important;
+}
+
+/* Override any mobile grid disruptions specifically for settlements table */
+@media (max-width: 720px) {
+    .table-wrap.settlements-table-wrap {
+        overflow-x: auto !important;
+        display: block !important;
+        border: 1px solid var(--line) !important;
+        background: var(--bg) !important;
+        border-radius: var(--r-md) !important;
+    }
+    .settlements-table {
+        min-width: 920px !important;
+        width: 100% !important;
+    }
+    .settlements-table thead {
+        display: table-header-group !important;
+    }
+    .settlements-table tbody tr:not(.is-hidden):not([hidden]) {
+        display: table-row !important;
+        grid-template-columns: none !important;
+        gap: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: transparent !important;
+    }
+    .settlements-table tbody tr.is-hidden,
+    .settlements-table tbody tr[hidden] {
+        display: none !important;
+    }
+    .settlements-table td {
+        display: table-cell !important;
+        padding: 12px 16px !important;
+        border-bottom: 1px solid var(--line) !important;
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+        overflow-wrap: normal !important;
+    }
+    .settlements-table td::before {
+        display: none !important;
+    }
+}
+</style>
 
 <div class="page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title"><?php echo $showHistory ? 'Payment history' : 'Manager Billing'; ?></h1>
+        <h1 class="page-title"><?php echo $showHistory ? 'Payment history' : 'Manager billing'; ?></h1>
     </div>
     <div class="actions">
         <?php if ($showHistory): ?>
@@ -330,7 +656,7 @@ require __DIR__ . '/../includes/header.php';
             <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to billing</a>
         <?php else: ?>
             <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '1', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Payment history</a>
-            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit Fees</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit fees</button>
             <a href="<?php echo e($exportUrl(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
             <a href="<?php echo e($exportUrl(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         <?php endif; ?>
@@ -340,7 +666,7 @@ require __DIR__ . '/../includes/header.php';
 <div id="feeConfigModal" class="modal-wrap" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal" role="dialog" aria-labelledby="feeModalTitle" style="max-width:440px;">
         <div class="modal-head">
-            <h2 id="feeModalTitle"><i class="fa-solid fa-sliders"></i> Platform Subscription Fees</h2>
+            <h2 id="feeModalTitle"><i class="fa-solid fa-sliders"></i> Platform subscription fees</h2>
             <button type="button" class="modal-close" onclick="document.getElementById('feeConfigModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
@@ -348,17 +674,17 @@ require __DIR__ . '/../includes/header.php';
             <div class="modal-body" style="padding:16px 20px;">
                 <p class="muted" style="margin-bottom:14px; font-size:13px;">Configure the default setup and monthly subscription fees charged to managers.</p>
                 <div class="form-group">
-                    <label for="setupFeeInput" style="display:block; font-weight:600; margin-bottom:4px; font-size:13px;">Setup Fee (Rs)</label>
+                    <label for="setupFeeInput" style="display:block; font-weight:600; margin-bottom:4px; font-size:13px;">Setup fee (Rs)</label>
                     <input type="number" id="setupFeeInput" name="setup_fee" value="<?php echo e($setupFee); ?>" min="0" step="50" required class="input" style="width:100%;">
                 </div>
                 <div class="form-group" style="margin-top:14px;">
-                    <label for="monthlyFeeInput" style="display:block; font-weight:600; margin-bottom:4px; font-size:13px;">Monthly Subscription Fee (Rs)</label>
+                    <label for="monthlyFeeInput" style="display:block; font-weight:600; margin-bottom:4px; font-size:13px;">Monthly subscription fee (Rs)</label>
                     <input type="number" id="monthlyFeeInput" name="monthly_fee" value="<?php echo e($monthlyFee); ?>" min="0" step="50" required class="input" style="width:100%;">
                 </div>
             </div>
             <div class="modal-foot" style="padding:12px 20px; display:flex; justify-content:flex-end; gap:8px;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('feeConfigModal').style.display='none'">Cancel</button>
-                <button type="submit" name="update_fees" value="1" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Save Pricing</button>
+                <button type="submit" name="update_fees" value="1" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Save pricing</button>
             </div>
         </form>
     </div>
@@ -380,79 +706,55 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<div class="court-location-pills" role="tablist" aria-label="Filter accounts" style="margin-bottom: 20px;">
-    <a class="loc-pill<?php echo $billingFilter === '' ? ' active' : ''; ?>" href="<?php echo $billingFilterUrl(''); ?>"
-       data-filter="" role="tab" <?php echo $billingFilter === '' ? 'aria-selected="true" aria-current="page"' : 'aria-selected="false"'; ?>>
-        <span>All</span>
-        <span class="loc-pill-count"><?php echo count($managerRows); ?></span>
-    </a>
-    <a class="loc-pill<?php echo $billingFilter === 'overdue' ? ' active' : ''; ?>" href="<?php echo $billingFilterUrl('overdue'); ?>"
-       data-filter="overdue" role="tab" <?php echo $billingFilter === 'overdue' ? 'aria-selected="true" aria-current="page"' : 'aria-selected="false"'; ?>>
-        <span>Overdue</span>
-        <span class="loc-pill-count"><?php echo $overdueTotal; ?></span>
-    </a>
-    <a class="loc-pill<?php echo $billingFilter === 'setup_pending' ? ' active' : ''; ?>" href="<?php echo $billingFilterUrl('setup_pending'); ?>"
-       data-filter="setup_pending" role="tab" <?php echo $billingFilter === 'setup_pending' ? 'aria-selected="true" aria-current="page"' : 'aria-selected="false"'; ?>>
-        <span>Setup unpaid</span>
-        <span class="loc-pill-count"><?php echo $pendingTotal; ?></span>
-    </a>
-    <a class="loc-pill<?php echo $billingFilter === 'active' ? ' active' : ''; ?>" href="<?php echo $billingFilterUrl('active'); ?>"
-       data-filter="active" role="tab" <?php echo $billingFilter === 'active' ? 'aria-selected="true" aria-current="page"' : 'aria-selected="false"'; ?>>
-        <span>Active</span>
-        <span class="loc-pill-count"><?php echo $activeTotal; ?></span>
-    </a>
-</div>
-
-<div class="courts-toolbar reveal">
+<div class="courts-toolbar reveal" style="margin-top: 18px; margin-bottom: 20px;">
     <form method="get" action="<?php echo e(base_url('admin/settlements.php')); ?>" class="courts-search">
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" id="mSearch" name="search" placeholder="Search manager name or email..." value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search manager name or email">
+                <input type="text" id="mSearch" name="search" placeholder="Search manager name or email" value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search manager name or email">
             </div>
-            <?php if ($billingFilter !== ''): ?>
-                <input type="hidden" name="filter" value="<?php echo e($billingFilter); ?>">
-            <?php endif; ?>
+            <div class="search-field">
+                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                <select id="billingFilterSelect" name="filter" aria-label="Filter accounts by status">
+                    <option value="">All statuses (<?php echo count($managerRows); ?>)</option>
+                    <option value="active" <?php echo $billingFilter === 'active' ? 'selected' : ''; ?>>Active (<?php echo $activeTotal; ?>)</option>
+                    <option value="overdue" <?php echo $billingFilter === 'overdue' ? 'selected' : ''; ?>>Overdue (<?php echo $overdueTotal; ?>)</option>
+                    <option value="setup_pending" <?php echo $billingFilter === 'setup_pending' ? 'selected' : ''; ?>>Setup unpaid (<?php echo $pendingTotal; ?>)</option>
+                </select>
+            </div>
             <div class="toolbar-actions">
-                <span class="courts-count-pill" id="shownCount" data-total="<?php echo count($managerRows); ?>">
-                    <?php if (count($filteredRows) < count($managerRows)): ?>
-                        Showing <?php echo count($filteredRows); ?> of <?php echo count($managerRows); ?> manager<?php echo count($managerRows) === 1 ? '' : 's'; ?>
-                    <?php else: ?>
-                        <?php echo count($managerRows); ?> manager<?php echo count($managerRows) === 1 ? '' : 's'; ?>
-                    <?php endif; ?>
-                </span>
-                <?php if ($search !== ''): ?>
-                    <a href="<?php echo e(qs_url('admin/settlements.php', ['search' => ''])); ?>" class="btn btn-outline btn-sm">Clear</a>
-                <?php endif; ?>
                 <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                <?php if ($search !== '' || $billingFilter !== ''): ?>
+                    <a href="<?php echo e(base_url('admin/settlements.php')); ?>" class="btn btn-outline btn-sm">Clear</a>
+                <?php endif; ?>
             </div>
         </div>
     </form>
 </div>
 
-<div class="table-wrap reveal">
-    <table>
+<div class="table-wrap settlements-table-wrap reveal">
+    <table class="settlements-table">
         <thead>
             <tr>
-                <th>Manager</th>
-                <th class="num">Grounds</th>
-                <th class="num">Setup fee</th>
-                <th class="num">Monthly charge</th>
-                <th>Period</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th style="min-width: 190px;">Manager</th>
+                <th style="min-width: 90px;">Courts</th>
+                <th style="min-width: 130px;">Setup fee</th>
+                <th style="min-width: 130px;">Monthly fee</th>
+                <th style="min-width: 170px;">Billing period</th>
+                <th style="min-width: 110px;">Status</th>
+                <th style="min-width: 160px; text-align: right;">Actions</th>
             </tr>
         </thead>
         <tbody>
-            <tr id="settlementsEmptyRow" style="<?php echo empty($filteredRows) ? '' : 'display:none;'; ?>">
-                <td colspan="7" class="muted table-empty" id="settlementsEmptyMsg">
+            <tr id="settlementsEmptyRow" class="<?php echo empty($filteredRows) ? '' : 'is-hidden'; ?>" <?php echo empty($filteredRows) ? '' : 'hidden'; ?> style="<?php echo empty($filteredRows) ? '' : 'display:none !important;'; ?>">
+                <td colspan="7" class="muted table-empty" id="settlementsEmptyMsg" style="text-align:center; padding:32px 16px;">
                     <?php echo $search !== ''
                         ? 'No managers match your search.'
                         : ($billingFilter === 'overdue'
-                            ? 'No overdue accounts - every subscription is current.'
+                            ? 'No overdue accounts — all subscriptions are current.'
                             : ($billingFilter === 'setup_pending'
                                 ? 'No managers are awaiting a setup fee.'
-                                : ($billingFilter === 'active' ? 'No active subscriptions.' : 'No managers yet.'))); ?>
+                                : ($billingFilter === 'active' ? 'No active subscriptions found.' : 'No managers yet.'))); ?>
                 </td>
             </tr>
             <?php foreach ($searchRows as $m): ?>
@@ -467,178 +769,138 @@ require __DIR__ . '/../includes/header.php';
                 }
                 $isRowHidden = ($billingFilter !== '' && $status !== $billingFilter);
                 ?>
-                <tr class="settlement-row" data-billing-status="<?php echo e($status); ?>" style="<?php echo $isRowHidden ? 'display:none;' : ''; ?>">
-                        <td class="strong" data-label="Manager"><?php echo e($m['name']); ?><br><span class="muted"><?php echo e($m['email']); ?></span></td>
-                        <td class="num" data-label="Grounds"><?php echo (int)$m['ground_count']; ?></td>
-                        <td class="num" data-label="Setup fee">
-                            Rs <?php echo number_format((float)$m['setup_fee'], 0); ?>
-                            <?php if ($m['setup_paid_at']): ?><span class="badge badge-confirmed ml-4">Paid <?php echo e(date('M j', strtotime($m['setup_paid_at']))); ?></span><?php endif; ?>
-                        </td>
-                        <td class="num" data-label="Monthly charge">Rs <?php echo number_format((float)$m['monthly_fee'], 0); ?>/mo</td>
-                        <td data-label="Period">
-                            <?php if (!empty($m['period_end']) && !empty($m['period_start'])): ?>
-                                <?php echo e(date('M j', strtotime($m['period_start']))); ?> &rarr; <?php echo e(date('M j, Y', strtotime($m['period_end']))); ?>
+                <tr class="settlement-row<?php echo $isRowHidden ? ' is-hidden' : ''; ?>" data-billing-status="<?php echo e($status); ?>" <?php echo $isRowHidden ? 'hidden' : ''; ?> style="<?php echo $isRowHidden ? 'display:none !important;' : ''; ?>">
+                    <td data-label="Manager">
+                        <div class="sm-manager-cell">
+                            <span class="sm-manager-name"><?php echo e($m['name']); ?></span>
+                            <span class="sm-manager-email"><?php echo e($m['email']); ?></span>
+                        </div>
+                    </td>
+                    <td data-label="Courts">
+                        <span class="sm-count-badge">
+                            <i class="fa-solid fa-store" aria-hidden="true"></i>
+                            <span><?php echo (int)$m['ground_count']; ?> <?php echo (int)$m['ground_count'] === 1 ? 'court' : 'courts'; ?></span>
+                        </span>
+                    </td>
+                    <td data-label="Setup fee">
+                        <div class="sm-fee-cell">
+                            <span class="sm-fee-val">Rs <?php echo number_format((float)$m['setup_fee'], 0); ?></span>
+                            <?php if ($m['setup_paid_at']): ?>
+                                <span class="sm-fee-status sm-fee-status--paid"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paid <?php echo e(date('M j, Y', strtotime($m['setup_paid_at']))); ?></span>
                             <?php else: ?>
-                                -
+                                <span class="sm-fee-status sm-fee-status--due"><i class="fa-solid fa-clock" aria-hidden="true"></i> Unpaid</span>
                             <?php endif; ?>
-                        </td>
-                        <td data-label="Status">
-                            <?php if ($status === 'active'): ?>
-                                <span class="badge badge-confirmed">Active</span>
-                            <?php elseif ($status === 'overdue'): ?>
-                                <span class="badge badge-cancelled">Overdue &middot; grounds hidden</span>
-                            <?php elseif ($status === 'setup_pending'): ?>
-                                <span class="badge badge-pending">Setup fee due</span>
-                            <?php else: ?>
-                                <span class="badge badge-pending">No subscription</span>
-                            <?php endif; ?>
-                        </td>
-                        <td data-label="">
-                            <div class="row-actions">
-                                <?php /* Nudge only where money is actually owed. */ ?>
-                                <?php if ($status === 'overdue' || $status === 'setup_pending'): ?>
-                                    <?php echo post_action_form('', 'send_reminder', (string)$m['id'], '<i class="fa-solid fa-bell"></i> Send reminder', 'btn btn-outline btn-xs'); ?>
-                                <?php endif; ?>
-                                <!-- KEPT (removed per request): both actions were bare submit buttons,
-                                     so confirming a payment recorded no channel and no transaction
-                                     reference and no invoice could ever be produced. The fields are now
-                                     captured inline before the subscription is updated.
-                                <?php if ($status === 'setup_pending'): ?>
-                                    <form method="post" action="" novalidate>
-                                        <?php echo csrf_field(); ?>
-                                        <input type="hidden" name="manager_id" value="<?php echo (int)$m['id']; ?>">
-                                        <button type="submit" name="mark_setup" value="1" class="btn btn-primary btn-xs"><i class="fa-solid fa-file-invoice-dollar"></i> Mark setup paid</button>
-                                    </form>
-                                <?php endif; ?>
-                                <?php if ($status !== 'setup_pending' && $m['setup_paid_at']): ?>
-                                    <form method="post" action="" novalidate>
-                                        <?php echo csrf_field(); ?>
-                                        <input type="hidden" name="manager_id" value="<?php echo (int)$m['id']; ?>">
-                                        <button type="submit" name="renew" value="1" class="btn btn-outline btn-xs"><i class="fa-solid fa-calendar-plus"></i> Record monthly charge</button>
-                                    </form>
-                                <?php endif; ?>
-                                -->
-
-                                <?php if ($status === 'setup_pending'): ?>
-                                    <details class="pay-capture">
-                                        <summary class="btn btn-primary btn-xs"><i class="fa-solid fa-file-invoice-dollar"></i> Mark setup paid</summary>
-                                        <form method="post" action="" class="pay-capture-form" novalidate>
-                                            <?php echo csrf_field(); ?>
-                                            <input type="hidden" name="manager_id" value="<?php echo (int)$m['id']; ?>">
-
-                                            <label class="pay-capture-label" for="ch-<?php echo (int)$m['id']; ?>">Channel</label>
-                                            <select class="gs-select" name="pay_channel" id="ch-<?php echo (int)$m['id']; ?>" required>
-                                                <option value="">Select…</option>
-                                                <?php foreach (subscription_payment_channels() as $ch): ?>
-                                                    <option value="<?php echo e($ch); ?>"><?php echo e(subscription_channel_label($ch)); ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-
-                                            <label class="pay-capture-label" for="tx-<?php echo (int)$m['id']; ?>">Transaction reference</label>
-                                            <input class="gs-input" type="text" name="pay_txn_ref" id="tx-<?php echo (int)$m['id']; ?>"
-                                                   maxlength="80" required placeholder="e.g. 240310001234">
-
-                                            <p class="pay-capture-hint">Amount: <?php echo format_price((float)$m['setup_fee']); ?></p>
-                                            <button type="submit" name="mark_setup" value="1" class="btn btn-primary btn-xs"
-                                                    data-confirm="Record this payment and issue an invoice to <?php echo e($m['name']); ?>? This notifies the manager.">
-                                                <i class="fa-solid fa-check"></i> Confirm &amp; issue invoice
-                                            </button>
-                                        </form>
-                                    </details>
-                                <?php endif; ?>
-
-                                <?php if ($status !== 'setup_pending' && $m['setup_paid_at']): ?>
-                                    <details class="pay-capture">
-                                        <summary class="btn btn-outline btn-xs"><i class="fa-solid fa-calendar-plus"></i> Record monthly charge</summary>
-                                        <form method="post" action="" class="pay-capture-form" novalidate>
-                                            <?php echo csrf_field(); ?>
-                                            <input type="hidden" name="manager_id" value="<?php echo (int)$m['id']; ?>">
-
-                                            <label class="pay-capture-label" for="rch-<?php echo (int)$m['id']; ?>">Channel</label>
-                                            <select class="gs-select" name="pay_channel" id="rch-<?php echo (int)$m['id']; ?>" required>
-                                                <option value="">Select…</option>
-                                                <?php foreach (subscription_payment_channels() as $ch): ?>
-                                                    <option value="<?php echo e($ch); ?>"><?php echo e(subscription_channel_label($ch)); ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-
-                                            <label class="pay-capture-label" for="rtx-<?php echo (int)$m['id']; ?>">Transaction reference</label>
-                                            <input class="gs-input" type="text" name="pay_txn_ref" id="rtx-<?php echo (int)$m['id']; ?>"
-                                                   maxlength="80" required placeholder="e.g. 240310001234">
-
-                                            <p class="pay-capture-hint">Amount: <?php echo format_price((float)$m['monthly_fee']); ?>/mo</p>
-                                            <button type="submit" name="renew" value="1" class="btn btn-outline btn-xs"
-                                                    data-confirm="Record this payment and issue an invoice to <?php echo e($m['name']); ?>? This notifies the manager.">
-                                                <i class="fa-solid fa-check"></i> Confirm &amp; issue invoice
-                                            </button>
-                                        </form>
-                                    </details>
+                        </div>
+                    </td>
+                    <td data-label="Monthly fee">
+                        <div class="sm-fee-cell">
+                            <span class="sm-fee-val">Rs <?php echo number_format((float)$m['monthly_fee'], 0); ?></span>
+                            <span class="sm-fee-status sm-fee-status--muted">per month</span>
+                        </div>
+                    </td>
+                    <td data-label="Billing period">
+                        <?php if (!empty($m['period_end']) && !empty($m['period_start'])): ?>
+                            <div class="sm-period-cell">
+                                <span class="sm-period-range"><?php echo e(date('M j', strtotime($m['period_start']))); ?> &ndash; <?php echo e(date('M j, Y', strtotime($m['period_end']))); ?></span>
+                                <?php if ($status === 'overdue'): ?>
+                                    <span class="sm-period-note sm-period-note--overdue"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Overdue since <?php echo e(date('M j', strtotime($m['period_end']))); ?></span>
+                                <?php else: ?>
+                                    <span class="sm-period-note sm-period-note--active">Valid thru <?php echo e(date('M j, Y', strtotime($m['period_end']))); ?></span>
                                 <?php endif; ?>
                             </div>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
+                        <?php else: ?>
+                            <span class="muted">&mdash;</span>
+                        <?php endif; ?>
+                    </td>
+                    <td data-label="Status">
+                        <?php if ($status === 'active'): ?>
+                            <span class="badge badge-confirmed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Active</span>
+                        <?php elseif ($status === 'overdue'): ?>
+                            <span class="badge badge-cancelled"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Overdue</span>
+                        <?php elseif ($status === 'setup_pending'): ?>
+                            <span class="badge badge-pending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Setup due</span>
+                        <?php else: ?>
+                            <span class="badge badge-pending"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> No sub</span>
+                        <?php endif; ?>
+                    </td>
+                    <td data-label="Actions" class="sm-actions-col">
+                        <div class="row-actions sm-row-actions">
+                            <?php if ($status === 'setup_pending' || !$m['setup_paid_at']): ?>
+                                <button type="button" class="btn btn-primary btn-xs"
+                                        onclick="openSetupPaidModal(<?php echo (int)$m['id']; ?>, '<?php echo e(addslashes($m['name'])); ?>', <?php echo (float)$m['setup_fee']; ?>)"
+                                        title="Record setup fee payment and issue invoice">
+                                    <i class="fa-solid fa-receipt" aria-hidden="true"></i> Mark setup paid
+                                </button>
+                            <?php else: ?>
+                                <button type="button" class="btn btn-outline btn-xs"
+                                        onclick="openMarkPaidModal(<?php echo (int)$m['id']; ?>, '<?php echo e(addslashes($m['name'])); ?>', <?php echo (float)$m['monthly_fee']; ?>)"
+                                        title="Record monthly subscription payment and issue invoice">
+                                    <i class="fa-solid fa-credit-card" aria-hidden="true"></i> Record payment
+                                </button>
+                            <?php endif; ?>
+
+                            <?php if ($status === 'overdue' || $status === 'setup_pending'): ?>
+                                <?php echo post_action_form('', 'send_reminder', (string)$m['id'], '<i class="fa-solid fa-bell" aria-hidden="true"></i> Remind', 'btn btn-outline btn-xs'); ?>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
         </tbody>
     </table>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    var filterPills = document.querySelectorAll('.court-location-pills .loc-pill[data-filter]');
+    var filterSelect = document.getElementById('billingFilterSelect');
+    var searchInput = document.getElementById('mSearch');
     var rows = document.querySelectorAll('.settlement-row');
     var emptyRow = document.getElementById('settlementsEmptyRow');
     var emptyMsg = document.getElementById('settlementsEmptyMsg');
-    var searchActive = <?php echo $search !== '' ? 'true' : 'false'; ?>;
 
     var emptyMessages = {
-        '': 'No managers yet.',
-        'overdue': 'No overdue accounts - every subscription is current.',
+        '': 'No managers found.',
+        'overdue': 'No overdue accounts — all subscriptions are current.',
         'setup_pending': 'No managers are awaiting a setup fee.',
-        'active': 'No active subscriptions.'
+        'active': 'No active subscriptions found.'
     };
 
-    function applyFilter(filter, updateHistory) {
-        filterPills.forEach(function (p) {
-            var pFilter = p.getAttribute('data-filter') || '';
-            var isCurrent = (pFilter === filter);
-            p.classList.toggle('active', isCurrent);
-            p.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
-            if (isCurrent) {
-                p.setAttribute('aria-current', 'page');
-            } else {
-                p.removeAttribute('aria-current');
-            }
-        });
-
+    function applyFilters(updateHistory) {
+        var filter = filterSelect ? filterSelect.value : '';
+        var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
         var visibleCount = 0;
+
         rows.forEach(function (row) {
             var status = row.getAttribute('data-billing-status');
-            if (!filter || status === filter) {
-                row.style.display = '';
+            var text = row.textContent.toLowerCase();
+            var matchesStatus = !filter || status === filter;
+            var matchesSearch = !query || text.indexOf(query) !== -1;
+
+            if (matchesStatus && matchesSearch) {
+                row.classList.remove('is-hidden');
+                row.hidden = false;
+                row.style.setProperty('display', '', '');
                 visibleCount++;
             } else {
-                row.style.display = 'none';
+                row.classList.add('is-hidden');
+                row.hidden = true;
+                row.style.setProperty('display', 'none', 'important');
             }
         });
 
         if (emptyRow && emptyMsg) {
             if (visibleCount === 0) {
-                emptyMsg.textContent = searchActive
-                    ? 'No managers match your search.'
+                emptyMsg.textContent = query !== ''
+                    ? 'No managers match "' + query + '".'
                     : (emptyMessages[filter] || 'No accounts found.');
-                emptyRow.style.display = '';
+                emptyRow.classList.remove('is-hidden');
+                emptyRow.hidden = false;
+                emptyRow.style.setProperty('display', '', '');
             } else {
-                emptyRow.style.display = 'none';
+                emptyRow.classList.add('is-hidden');
+                emptyRow.hidden = true;
+                emptyRow.style.setProperty('display', 'none', 'important');
             }
-        }
-
-        // Keep the "shown" pill honest when a pill is toggled without a reload.
-        var shownPill = document.getElementById('shownCount');
-        if (shownPill) {
-            var total = parseInt(shownPill.getAttribute('data-total'), 10) || 0;
-            shownPill.textContent = (visibleCount < total)
-                ? 'Showing ' + visibleCount + ' of ' + total + ' managers'
-                : total + ' managers';
         }
 
         if (updateHistory) {
@@ -648,22 +910,36 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 url.searchParams.delete('filter');
             }
+            if (query) {
+                url.searchParams.set('search', query);
+            } else {
+                url.searchParams.delete('search');
+            }
             window.history.replaceState({}, '', url.toString());
         }
     }
 
-    filterPills.forEach(function (pill) {
-        pill.addEventListener('click', function (e) {
-            e.preventDefault();
-            var filter = this.getAttribute('data-filter') || '';
-            applyFilter(filter, true);
+    if (filterSelect) {
+        filterSelect.addEventListener('change', function () {
+            applyFilters(true);
         });
-    });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            applyFilters(true);
+        });
+    }
 
     window.addEventListener('popstate', function () {
         var params = new URLSearchParams(window.location.search);
-        var filter = params.get('filter') || '';
-        applyFilter(filter, false);
+        if (filterSelect) {
+            filterSelect.value = params.get('filter') || '';
+        }
+        if (searchInput) {
+            searchInput.value = params.get('search') || '';
+        }
+        applyFilters(false);
     });
 });
 </script>
@@ -673,50 +949,61 @@ document.addEventListener('DOMContentLoaded', function () {
     return qs_url('admin/settlements.php', $over);
 }, $drFrom, $drTo, $drRange); ?>
 
-<div class="table-wrap reveal">
-    <table>
+<div class="table-wrap settlements-table-wrap reveal">
+    <table class="settlements-table">
         <thead>
             <tr>
-                <th>Invoice</th>
-                <th>Manager</th>
-                <th>Type</th>
-                <th class="num">Amount</th>
-                <th>Channel</th>
-                <th>Period</th>
-                <th>Paid on</th>
+                <th style="min-width: 140px;">Invoice</th>
+                <th style="min-width: 180px;">Manager</th>
+                <th style="min-width: 100px;">Kind</th>
+                <th style="min-width: 110px;" class="num">Amount</th>
+                <th style="min-width: 120px;">Channel</th>
+                <th style="min-width: 170px;">Billing period</th>
+                <th style="min-width: 120px;">Date paid</th>
             </tr>
         </thead>
         <tbody>
             <?php if (!$historyRows): ?>
                 <tr>
-                    <td colspan="7" class="muted table-empty">
+                    <td colspan="7" class="muted table-empty" style="text-align:center; padding:32px 16px;">
+                        <i class="fa-solid fa-file-invoice muted" style="font-size:28px; display:block; margin-bottom:8px;"></i>
                         <?php echo ($drFrom !== '' || $drTo !== '')
                             ? 'No payments recorded in this date range.'
-                            : 'No payments recorded yet - open a manager\'s "Mark setup paid" or "Record monthly charge" action on the billing tab to issue one.'; ?>
+                            : 'No payments recorded yet.'; ?>
                     </td>
                 </tr>
             <?php endif; ?>
             <?php foreach ($historyRows as $p): ?>
                 <tr>
-                    <td data-label="Invoice" class="strong">
-                        <?php echo e($p['receipt_no']); ?><br>
-                        <span class="muted">Txn <?php echo e($p['txn_ref']); ?></span>
+                    <td data-label="Invoice">
+                        <div class="sm-invoice-cell">
+                            <span class="sm-invoice-no font-mono strong"><?php echo e($p['receipt_no']); ?></span>
+                            <span class="sm-invoice-txn muted">Ref <?php echo e($p['txn_ref']); ?></span>
+                        </div>
                     </td>
                     <td data-label="Manager">
-                        <?php echo e($p['manager_name']); ?><br>
-                        <span class="muted"><?php echo e($p['manager_email']); ?></span>
+                        <div class="sm-manager-cell">
+                            <span class="sm-manager-name"><?php echo e($p['manager_name']); ?></span>
+                            <span class="sm-manager-email muted"><?php echo e($p['manager_email']); ?></span>
+                        </div>
                     </td>
-                    <td data-label="Type"><?php echo e(subscription_kind_label($p['kind'])); ?></td>
-                    <td class="num" data-label="Amount"><?php echo format_price((float)$p['amount']); ?></td>
-                    <td data-label="Channel"><?php echo e(subscription_channel_label($p['channel'])); ?></td>
-                    <td data-label="Period">
+                    <td data-label="Kind">
+                        <span class="badge <?php echo $p['kind'] === 'setup' ? 'badge-info' : 'badge-confirmed'; ?>">
+                            <?php echo e(subscription_kind_label($p['kind'])); ?>
+                        </span>
+                    </td>
+                    <td class="num font-mono strong" data-label="Amount"><?php echo format_price((float)$p['amount']); ?></td>
+                    <td data-label="Channel">
+                        <span class="sm-channel-tag"><i class="fa-solid fa-building-columns"></i> <?php echo e(subscription_channel_label($p['channel'])); ?></span>
+                    </td>
+                    <td data-label="Billing period">
                         <?php if ($p['period_start']): ?>
-                            <?php echo e(date('M j', strtotime($p['period_start']))); ?> &rarr; <?php echo e(date('M j, Y', strtotime($p['period_end']))); ?>
+                            <span class="sm-period-range"><?php echo e(date('M j', strtotime($p['period_start']))); ?> &ndash; <?php echo e(date('M j, Y', strtotime($p['period_end']))); ?></span>
                         <?php else: ?>
-                            -
+                            <span class="muted">&mdash;</span>
                         <?php endif; ?>
                     </td>
-                    <td data-label="Paid on"><?php echo e(date('M j, Y', strtotime($p['paid_at']))); ?></td>
+                    <td data-label="Date paid"><?php echo e(date('M j, Y', strtotime($p['paid_at']))); ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
@@ -732,5 +1019,112 @@ document.addEventListener('DOMContentLoaded', function () {
     ); ?>
 </div>
 <?php endif; ?>
+
+<!-- Modal: Mark Setup Fee Paid -->
+<div id="markSetupModal" class="modal-wrap" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal" role="dialog" aria-labelledby="markSetupTitle" style="max-width:500px;">
+        <div class="modal-head">
+            <h2 id="markSetupTitle"><i class="fa-solid fa-receipt"></i> Mark setup fee paid</h2>
+            <button type="button" class="modal-close" onclick="document.getElementById('markSetupModal').style.display='none'" aria-label="Close">&times;</button>
+        </div>
+        <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="manager_id" id="setupManagerId" value="">
+            <div class="modal-body" style="padding:20px 24px; display:flex; flex-direction:column; gap:16px;">
+                <p style="font-size:13px; color:var(--ink-2); margin:0;">
+                    Record setup fee payment for <strong id="setupManagerName" style="color:var(--ink);"></strong>. Once recorded, an invoice will be issued and their courts will go live immediately.
+                </p>
+                <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Setup fee</label>
+                        <div class="input" style="width:100%; font-weight:600; font-variant-numeric:tabular-nums; background:var(--bg-soft); display:flex; align-items:center;" id="setupFeeDisplay">
+                            Rs <?php echo number_format($setupFee, 0); ?>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="setupPayChannel" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Payment channel</label>
+                        <select id="setupPayChannel" name="pay_channel" class="input" style="width:100%;" required>
+                            <?php foreach (subscription_payment_channels() as $ch): ?>
+                                <option value="<?php echo e($ch); ?>"><?php echo e(subscription_channel_label($ch)); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="setupTxnRef" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Transaction reference</label>
+                    <input type="text" id="setupTxnRef" name="pay_txn_ref" class="input" style="width:100%;" placeholder="e.g. 240310001234 or bank slip #" required>
+                </div>
+            </div>
+            <div class="modal-foot" style="padding:16px 24px; display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('markSetupModal').style.display='none'">Cancel</button>
+                <button type="submit" name="mark_setup" value="1" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Confirm &amp; issue invoice</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Mark 1-Month Subscription Paid + Write Message -->
+<div id="markPaidModal" class="modal-wrap" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal" role="dialog" aria-labelledby="markPaidTitle" style="max-width:520px;">
+        <div class="modal-head">
+            <h2 id="markPaidTitle"><i class="fa-solid fa-gift"></i> Mark 1-month subscription paid</h2>
+            <button type="button" class="modal-close" onclick="document.getElementById('markPaidModal').style.display='none'" aria-label="Close">&times;</button>
+        </div>
+        <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="manager_id" id="paidManagerId" value="">
+            <div class="modal-body" style="padding:20px 24px; display:flex; flex-direction:column; gap:16px;">
+                <p style="font-size:13px; color:var(--ink-2); margin:0;">
+                    Record 1 month of subscription payment for <strong id="paidManagerName" style="color:var(--ink);"></strong>. An invoice will be generated and a notification sent to the manager.
+                </p>
+                <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label for="paidAmount" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Amount (Rs)</label>
+                        <input type="number" step="1" min="1" id="paidAmount" name="amount" class="input" style="width:100%; font-variant-numeric:tabular-nums;" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="paidChannel" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Payment channel</label>
+                        <select id="paidChannel" name="pay_channel" class="input" style="width:100%;">
+                            <?php foreach (subscription_payment_channels() as $ch): ?>
+                                <option value="<?php echo e($ch); ?>"><?php echo e(subscription_channel_label($ch)); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="paidTxnRef" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Transaction reference</label>
+                    <input type="text" id="paidTxnRef" name="pay_txn_ref" class="input" style="width:100%;" placeholder="Leave blank to generate an admin reference">
+                </div>
+                <div class="form-group">
+                    <label for="adminPaidMsg" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">Message to manager</label>
+                    <textarea id="adminPaidMsg" name="message" rows="3" class="input" style="width:100%; font-family:inherit; font-size:13px; line-height:1.5;" required placeholder="Write a note to the manager..."></textarea>
+                    <span class="muted" style="font-size:12px;">The manager will see this notification in their portal and receive the invoice.</span>
+                </div>
+            </div>
+            <div class="modal-foot" style="padding:16px 24px; display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('markPaidModal').style.display='none'">Cancel</button>
+                <button type="submit" name="mark_month_paid" value="1" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Confirm &amp; issue invoice</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openSetupPaidModal(id, name, fee) {
+    document.getElementById('setupManagerId').value = id;
+    document.getElementById('setupManagerName').textContent = name;
+    document.getElementById('setupFeeDisplay').textContent = 'Rs ' + Number(fee || <?php echo (float)$setupFee; ?>).toLocaleString();
+    document.getElementById('setupTxnRef').value = '';
+    document.getElementById('markSetupModal').style.display = 'flex';
+}
+function openMarkPaidModal(id, name, fee) {
+    document.getElementById('paidManagerId').value = id;
+    document.getElementById('paidManagerName').textContent = name;
+    document.getElementById('paidAmount').value = fee || <?php echo (float)$monthlyFee; ?>;
+    document.getElementById('paidTxnRef').value = '';
+    document.getElementById('adminPaidMsg').value = 'We have marked 1 month of your GoalSpace subscription as paid. Thank you for your partnership.';
+    document.getElementById('markPaidModal').style.display = 'flex';
+}
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

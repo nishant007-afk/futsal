@@ -115,35 +115,37 @@ $page_title = 'Notifications';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="notif-page-head reveal" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+<div class="page-head reveal">
     <div class="title-back-row">
         <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1>Notifications</h1>
+        <h1 class="page-title">Notifications</h1>
     </div>
+    <?php if ($totalAll > 0): ?>
+        <div class="actions notif-head-actions">
+            <?php if ($unreadTotal > 0): ?>
+                <form method="post" action="" novalidate style="margin:0; display:inline-flex;">
+                    <?php echo csrf_field(); ?>
+                    <button type="submit" name="mark_read" value="1" class="btn btn-outline btn-sm"><i class="fa-solid fa-check-double"></i> Mark all read</button>
+                </form>
+            <?php endif; ?>
+            <form method="post" action="" novalidate style="margin:0; display:inline-flex;">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="delete_all" value="1">
+                <button type="submit" class="btn btn-outline btn-sm notif-clear-btn" data-confirm="Delete all notifications?" data-confirm-title="Clear notifications"><i class="fa-solid fa-trash-can"></i> Clear all</button>
+            </form>
+        </div>
+    <?php endif; ?>
 </div>
 
 <div id="notificationsResults">
     <?php if ($totalAll === 0): ?>
         <?php empty_state('fa-regular fa-bell', "You're all caught up", 'When something happens with your bookings, updates land here.', grounds_list_url(), 'Browse courts'); ?>
     <?php else: ?>
-        <div class="notif-toolbar reveal" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-            <div class="notif-tabs" id="notifFilterTabs" style="margin-top:0; margin-bottom:0;" data-ajax-link="notificationsResults">
-                <a href="<?php echo notif_url(['filter' => 'all', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'all' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">All (<?php echo $totalAll; ?>)</a>
-                <a href="<?php echo notif_url(['filter' => 'unread', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'unread' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Unread <?php echo $unreadTotal > 0 ? '<span class="notif-tab-count">' . $unreadTotal . '</span>' : ''; ?></a>
-                <a href="<?php echo notif_url(['filter' => 'read', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'read' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Read (<?php echo $readTotal; ?>)</a>
-            </div>
-            <div class="notif-actions" style="display:flex; gap:8px; align-items:center; margin-left:auto;">
-                <?php if ($unreadTotal > 0): ?>
-                    <form method="post" action="" novalidate style="margin:0;">
-                        <?php echo csrf_field(); ?>
-                        <button type="submit" name="mark_read" value="1" class="btn btn-outline btn-sm"><i class="fa-solid fa-check-double"></i> Mark all read</button>
-                    </form>
-                <?php endif; ?>
-                <form method="post" action="" novalidate style="margin:0;">
-                    <?php echo csrf_field(); ?>
-                    <input type="hidden" name="delete_all" value="1">
-                    <button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete all notifications?" data-confirm-title="Clear notifications"><i class="fa-solid fa-trash-can"></i> Clear all</button>
-                </form>
+        <div class="notif-toolbar reveal" style="margin-bottom:16px;">
+            <div class="notif-tabs" id="notifFilterTabs" data-ajax-link="notificationsResults">
+                <a href="<?php echo notif_url(['filter' => 'all', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'all' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">All <span class="notif-tab-num"><?php echo $totalAll; ?></span></a>
+                <a href="<?php echo notif_url(['filter' => 'unread', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'unread' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Unread <span class="notif-tab-num"><?php echo $unreadTotal; ?></span></a>
+                <a href="<?php echo notif_url(['filter' => 'read', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'read' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Read <span class="notif-tab-num"><?php echo $readTotal; ?></span></a>
             </div>
         </div>
 
@@ -167,7 +169,7 @@ require __DIR__ . '/../includes/header.php';
                             $shortTitle = (mb_strlen($n['title']) > 50) ? (mb_substr($n['title'], 0, 47) . '…') : $n['title'];
                             ?>
                             <div class="notif-item <?php echo $n['is_read'] ? '' : 'notif-unread'; ?>" data-status="<?php echo $n['is_read'] ? 'read' : 'unread'; ?>">
-                                <div class="notif-thumb c-<?php echo notification_icon_color($n['icon']); ?>">
+                                <div class="notif-thumb">
                                     <i class="fa-solid <?php echo e($n['icon']); ?>"></i>
                                 </div>
                                 <a href="<?php echo $targetUrl; ?>" class="notif-main-link" aria-label="View <?php echo e($shortTitle); ?>">
@@ -175,7 +177,7 @@ require __DIR__ . '/../includes/header.php';
                                         <div class="notif-head-line">
                                             <h3 class="notif-title-text"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></h3>
                                             <?php if (!$n['is_read']): ?>
-                                                <span class="notif-badge unread">New</span>
+                                                <span class="notif-unread-dot" title="Unread" aria-label="Unread"></span>
                                             <?php endif; ?>
                                         </div>
 
@@ -191,7 +193,6 @@ require __DIR__ . '/../includes/header.php';
                                         <input type="hidden" name="delete_notification" value="<?php echo (int)$n['id']; ?>">
                                         <button type="submit" class="notif-del-btn" data-confirm="Delete &ldquo;<?php echo e($shortTitle); ?>&rdquo;?" data-confirm-title="Delete notification" title="Delete notification" aria-label="Delete notification"><i class="fa-solid fa-trash-can"></i></button>
                                     </form>
-                                    <a href="<?php echo $targetUrl; ?>" class="notif-arrow-link" aria-label="View notification"><i class="fa-solid fa-chevron-right"></i></a>
                                 </div>
                             </div>
                         <?php endforeach; ?>

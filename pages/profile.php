@@ -5,35 +5,22 @@ require_login();
 
 $user = current_user();
 $errors = [];
-
 $uid = (int)$_SESSION['user_id'];
-$statStmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE user_id = ? AND status != 'cancelled'");
-$statStmt->bind_param('i', $uid);
-$statStmt->execute();
-$totalBookings = (int)$statStmt->get_result()->fetch_assoc()['c'];
-$statStmt->close();
-$statStmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE user_id = ? AND status != 'cancelled' AND booking_date >= CURDATE()");
-$statStmt->bind_param('i', $uid);
-$statStmt->execute();
-$upcomingBookings = (int)$statStmt->get_result()->fetch_assoc()['c'];
-$statStmt->close();
-$statStmt = $conn->prepare("SELECT COALESCE(SUM(amount_paid), 0) s FROM bookings WHERE user_id = ? AND status != 'cancelled'");
-$statStmt->bind_param('i', $uid);
-$statStmt->execute();
-$totalSpent = (float)$statStmt->get_result()->fetch_assoc()['s'];
-$statStmt->close();
-$statStmt = $conn->prepare("SELECT COUNT(*) c FROM favorites WHERE user_id = ?");
-$statStmt->bind_param('i', $uid);
-$statStmt->execute();
-$favoriteCount = (int)$statStmt->get_result()->fetch_assoc()['c'];
-$statStmt->close();
+$userRole = $user['role'] ?? 'user';
+$today = date('Y-m-d');
+
+$backUrl = 'index.php';
+if ($userRole === 'admin') {
+    $backUrl = 'admin/dashboard.php';
+} elseif ($userRole === 'manager') {
+    $backUrl = 'manager/dashboard.php';
+}
 
 $maxBytes = 2 * 1024 * 1024;
 $avatarDir = __DIR__ . '/../uploads/avatars/';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'upload_avatar') {
     verify_csrf();
-    // Rate limit: 5 avatar uploads per user per hour
     if (rate_limit_exceeded('avatar:' . $_SESSION['user_id'], 5, 3600)) {
         set_flash_error(
             'Upload limit reached.',
@@ -89,32 +76,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     redirect('pages/profile.php');
 }
 
-$today = date('Y-m-d');
-$upStmt = $conn->prepare(
-    'SELECT b.id, b.booking_date, b.start_time, b.end_time, b.status, g.name AS ground_name, g.location
-     FROM bookings b JOIN grounds g ON g.id = b.ground_id
-     WHERE b.user_id = ? AND b.booking_date >= ? AND b.status != \'cancelled\'
-     ORDER BY b.booking_date ASC, b.start_time ASC LIMIT 18'
-);
-$upStmt->bind_param('is', $_SESSION['user_id'], $today);
-$upStmt->execute();
-$upcoming = $upStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$upStmt->close();
+// Role-tailored data fetching
+if ($userRole === 'manager') {
+    $groundCount = (int)$conn->query('SELECT COUNT(*) c FROM grounds WHERE manager_id = ' . $uid)->fetch_assoc()['c'];
+    $todayBookings = (int)$conn->query("SELECT COUNT(*) c FROM bookings b JOIN grounds g ON g.id = b.ground_id WHERE g.manager_id = $uid AND b.booking_date = '$today' AND b.status != 'cancelled'")->fetch_assoc()['c'];
+    $mgrSub = subscription_status($uid);
+} elseif ($userRole === 'admin') {
+    $platformGrounds = (int)$conn->query('SELECT COUNT(*) c FROM grounds')->fetch_assoc()['c'];
+    $platformManagers = (int)$conn->query('SELECT COUNT(*) c FROM users WHERE role = "manager"')->fetch_assoc()['c'];
+    $todayPlatform = (int)$conn->query("SELECT COUNT(*) c FROM bookings WHERE booking_date = '$today' AND status != 'cancelled'")->fetch_assoc()['c'];
+} else {
+    $statStmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE user_id = ? AND status != 'cancelled'");
+    $statStmt->bind_param('i', $uid);
+    $statStmt->execute();
+    $totalBookings = (int)$statStmt->get_result()->fetch_assoc()['c'];
+    $statStmt->close();
 
-$pastStmt = $conn->prepare(
-    'SELECT b.id, b.booking_date, b.start_time, b.end_time, b.status, g.name AS ground_name, g.location
-     FROM bookings b JOIN grounds g ON g.id = b.ground_id
-     WHERE b.user_id = ? AND b.booking_date < ? AND b.status != \'cancelled\'
-     ORDER BY b.booking_date DESC, b.start_time DESC LIMIT 18'
-);
-$pastStmt->bind_param('is', $_SESSION['user_id'], $today);
-$pastStmt->execute();
-$past = $pastStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$pastStmt->close();
+    $statStmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE user_id = ? AND status != 'cancelled' AND booking_date >= CURDATE()");
+    $statStmt->bind_param('i', $uid);
+    $statStmt->execute();
+    $upcomingBookings = (int)$statStmt->get_result()->fetch_assoc()['c'];
+    $statStmt->close();
 
-$page_title = 'My Profile';
+    $statStmt = $conn->prepare("SELECT COUNT(*) c FROM favorites WHERE user_id = ?");
+    $statStmt->bind_param('i', $uid);
+    $statStmt->execute();
+    $favoriteCount = (int)$statStmt->get_result()->fetch_assoc()['c'];
+    $statStmt->close();
+
+    $upStmt = $conn->prepare(
+        'SELECT b.id, b.booking_date, b.start_time, b.end_time, b.status, g.name AS ground_name, g.location
+         FROM bookings b JOIN grounds g ON g.id = b.ground_id
+         WHERE b.user_id = ? AND b.booking_date >= ? AND b.status != \'cancelled\'
+         ORDER BY b.booking_date ASC, b.start_time ASC LIMIT 18'
+    );
+    $upStmt->bind_param('is', $_SESSION['user_id'], $today);
+    $upStmt->execute();
+    $upcoming = $upStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $upStmt->close();
+
+    $pastStmt = $conn->prepare(
+        'SELECT b.id, b.booking_date, b.start_time, b.end_time, b.status, g.name AS ground_name, g.location
+         FROM bookings b JOIN grounds g ON g.id = b.ground_id
+         WHERE b.user_id = ? AND b.booking_date < ? AND b.status != \'cancelled\'
+         ORDER BY b.booking_date DESC, b.start_time DESC LIMIT 18'
+    );
+    $pastStmt->bind_param('is', $_SESSION['user_id'], $today);
+    $pastStmt->execute();
+    $past = $pastStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $pastStmt->close();
+}
+
+$page_title = 'Profile';
 require __DIR__ . '/../includes/header.php';
 ?>
+
+<div class="page-head reveal">
+    <div class="title-back-row">
+        <a href="<?php echo base_url($backUrl); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <h1 class="page-title">Profile</h1>
+    </div>
+</div>
 
 <div class="pfl">
     <!-- Header card -->
@@ -134,25 +156,65 @@ require __DIR__ . '/../includes/header.php';
                         data-confirm-ok="Yes, remove"><i class="fa-solid fa-trash-can"></i> Remove photo</button>
             <?php endif; ?>
         </div>
-        <h1 class="pfl-name"><?php echo e($user['name']); ?></h1>
+        <h2 class="pfl-name"><?php echo e($user['name']); ?></h2>
         <p class="pfl-meta"><?php echo e($user['email']); ?></p>
-        <span class="pfl-role-badge"><?php echo e(ucfirst($user['role'])); ?></span>
+        <?php
+        $roleLabel = 'Player';
+        if ($userRole === 'manager') {
+            $roleLabel = 'Venue partner';
+        } elseif ($userRole === 'admin') {
+            $roleLabel = 'Platform administrator';
+        }
+        ?>
+        <span class="pfl-role-badge"><?php echo e($roleLabel); ?></span>
 
         <div class="pfl-stats">
-            <div class="pfl-stat">
-                <span class="pfl-stat-num"><?php echo $totalBookings; ?></span>
-                <span class="pfl-stat-label">Bookings</span>
-            </div>
-            <div class="pfl-stat-divider"></div>
-            <div class="pfl-stat">
-                <span class="pfl-stat-num"><?php echo $upcomingBookings; ?></span>
-                <span class="pfl-stat-label">Upcoming</span>
-            </div>
-            <div class="pfl-stat-divider"></div>
-            <div class="pfl-stat">
-                <span class="pfl-stat-num"><?php echo $favoriteCount; ?></span>
-                <span class="pfl-stat-label">Saved</span>
-            </div>
+            <?php if ($userRole === 'manager'): ?>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$groundCount; ?></span>
+                    <span class="pfl-stat-label">Courts</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$todayBookings; ?></span>
+                    <span class="pfl-stat-label">Today</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num" style="font-size:15px; font-weight:600; color:<?php echo $mgrSub['active'] ? 'var(--brand-700)' : 'var(--warn)'; ?>;"><?php echo e($mgrSub['label']); ?></span>
+                    <span class="pfl-stat-label">Subscription</span>
+                </div>
+            <?php elseif ($userRole === 'admin'): ?>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$platformGrounds; ?></span>
+                    <span class="pfl-stat-label">Courts</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$platformManagers; ?></span>
+                    <span class="pfl-stat-label">Managers</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$todayPlatform; ?></span>
+                    <span class="pfl-stat-label">Matches today</span>
+                </div>
+            <?php else: ?>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$totalBookings; ?></span>
+                    <span class="pfl-stat-label">Bookings</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$upcomingBookings; ?></span>
+                    <span class="pfl-stat-label">Upcoming</span>
+                </div>
+                <div class="pfl-stat-divider"></div>
+                <div class="pfl-stat">
+                    <span class="pfl-stat-num"><?php echo (int)$favoriteCount; ?></span>
+                    <span class="pfl-stat-label">Saved</span>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -176,16 +238,50 @@ require __DIR__ . '/../includes/header.php';
             <span class="pfl-link-text">Edit profile</span>
             <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
         </a>
-        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="pfl-link">
-            <span class="pfl-link-icon"><i class="fa-solid fa-calendar-check"></i></span>
-            <span class="pfl-link-text">My bookings</span>
-            <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
-        </a>
-        <a href="<?php echo base_url('pages/favorites.php'); ?>" class="pfl-link">
-            <span class="pfl-link-icon"><i class="fa-solid fa-heart"></i></span>
-            <span class="pfl-link-text">Saved courts</span>
-            <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
-        </a>
+        <?php if ($userRole === 'manager'): ?>
+            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-store"></i></span>
+                <span class="pfl-link-text">My courts</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+            <a href="<?php echo base_url('manager/bookings.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-list-check"></i></span>
+                <span class="pfl-link-text">Bookings console</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+            <a href="<?php echo base_url('manager/subscription.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-credit-card"></i></span>
+                <span class="pfl-link-text">Subscription &amp; billing</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+        <?php elseif ($userRole === 'admin'): ?>
+            <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-chart-line"></i></span>
+                <span class="pfl-link-text">Admin dashboard</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+            <a href="<?php echo base_url('admin/grounds.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-store"></i></span>
+                <span class="pfl-link-text">Platform courts</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+            <a href="<?php echo base_url('admin/settlements.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                <span class="pfl-link-text">Billing &amp; settlements</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+        <?php else: ?>
+            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-calendar-check"></i></span>
+                <span class="pfl-link-text">My bookings</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+            <a href="<?php echo base_url('pages/favorites.php'); ?>" class="pfl-link">
+                <span class="pfl-link-icon"><i class="fa-solid fa-heart"></i></span>
+                <span class="pfl-link-text">Saved courts</span>
+                <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
+            </a>
+        <?php endif; ?>
         <a href="<?php echo base_url('pages/settings.php'); ?>" class="pfl-link">
             <span class="pfl-link-icon"><i class="fa-solid fa-gear"></i></span>
             <span class="pfl-link-text">Settings</span>
@@ -193,70 +289,95 @@ require __DIR__ . '/../includes/header.php';
         </a>
     </div>
 
-    <!-- Booking history -->
-    <div class="pfl-card">
-        <div class="pfl-tabs" role="tablist" aria-label="Booking history">
-            <button type="button" class="pfl-tab active" data-tab="upcoming" role="tab" aria-selected="true" aria-controls="pane-upcoming">
-                Upcoming
-            </button>
-            <button type="button" class="pfl-tab" data-tab="past" role="tab" aria-selected="false" aria-controls="pane-past">
-                Past
-            </button>
+    <!-- Role-specific lower card -->
+    <?php if ($userRole === 'manager'): ?>
+        <div class="pfl-card pfl-role-panel">
+            <div class="pfl-panel-head">
+                <h3>Venue overview</h3>
+                <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="btn btn-outline btn-sm">Manager dashboard <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <p class="muted text-sm" style="margin:0 0 16px;">Manage your venue listings, schedules, walk-ins, and direct player settlements.</p>
+            <div class="pfl-mini-actions">
+                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
+                <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> Add court</a>
+            </div>
         </div>
+    <?php elseif ($userRole === 'admin'): ?>
+        <div class="pfl-card pfl-role-panel">
+            <div class="pfl-panel-head">
+                <h3>Platform administration</h3>
+                <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="btn btn-outline btn-sm">Admin console <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <p class="muted text-sm" style="margin:0 0 16px;">Full platform privileges: verify venues, reconcile manager fees, and publish system broadcasts.</p>
+            <div class="pfl-mini-actions">
+                <a href="<?php echo base_url('admin/announce.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-bullhorn"></i> New broadcast</a>
+                <a href="<?php echo base_url('admin/settlements.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-hand-holding-dollar"></i> Review settlements</a>
+            </div>
+        </div>
+    <?php else: ?>
+        <!-- Booking history for players -->
+        <div class="pfl-card">
+            <div class="pfl-tabs" role="tablist" aria-label="Booking history">
+                <button type="button" class="pfl-tab active" data-tab="upcoming" role="tab" aria-selected="true" aria-controls="pane-upcoming">
+                    Upcoming
+                </button>
+                <button type="button" class="pfl-tab" data-tab="past" role="tab" aria-selected="false" aria-controls="pane-past">
+                    Past
+                </button>
+            </div>
 
-        <!-- Upcoming list -->
-        <div class="pfl-tab-pane active" id="pane-upcoming" role="tabpanel">
-            <?php if ($upcoming): ?>
-                <div class="pfl-booking-list">
-                    <?php foreach ($upcoming as $b): ?>
-                        <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
-                            <div class="pfl-booking-date">
-                                <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
-                                <span class="pfl-booking-month"><?php echo e(strtoupper(date('M', strtotime($b['booking_date'])))); ?></span>
-                            </div>
-                            <div class="pfl-booking-info">
-                                <span class="pfl-booking-name"><?php echo e($b['ground_name']); ?></span>
-                                <span class="pfl-booking-time"><?php echo e(substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5)); ?></span>
-                            </div>
-                            <i class="fa-solid fa-chevron-right pfl-booking-chevr"></i>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            <?php else: ?>
-                <div class="pfl-empty">
-                    <i class="fa-regular fa-calendar-xmark"></i>
-                    <p>No upcoming bookings</p>
-                    <a href="<?php echo base_url('pages/courts.php'); ?>" class="btn btn-primary btn-sm">Find a court</a>
-                </div>
-            <?php endif; ?>
-        </div>
+            <div class="pfl-tab-pane active" id="pane-upcoming" role="tabpanel">
+                <?php if (!empty($upcoming)): ?>
+                    <div class="pfl-booking-list">
+                        <?php foreach ($upcoming as $b): ?>
+                            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
+                                <div class="pfl-booking-date">
+                                    <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
+                                    <span class="pfl-booking-month"><?php echo e(date('M', strtotime($b['booking_date']))); ?></span>
+                                </div>
+                                <div class="pfl-booking-info">
+                                    <span class="pfl-booking-name"><?php echo e($b['ground_name']); ?></span>
+                                    <span class="pfl-booking-time"><?php echo e(substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5)); ?></span>
+                                </div>
+                                <i class="fa-solid fa-chevron-right pfl-booking-chevr"></i>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="pfl-empty">
+                        <i class="fa-regular fa-calendar-xmark"></i>
+                        <p>No upcoming bookings</p>
+                        <a href="<?php echo base_url('pages/courts.php'); ?>" class="btn btn-primary btn-sm">Find a court</a>
+                    </div>
+                <?php endif; ?>
+            </div>
 
-        <!-- Past list -->
-        <div class="pfl-tab-pane" id="pane-past" role="tabpanel">
-            <?php if ($past): ?>
-                <div class="pfl-booking-list">
-                    <?php foreach ($past as $b): ?>
-                        <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
-                            <div class="pfl-booking-date">
-                                <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
-                                <span class="pfl-booking-month"><?php echo e(strtoupper(date('M', strtotime($b['booking_date'])))); ?></span>
-                            </div>
-                            <div class="pfl-booking-info">
-                                <span class="pfl-booking-name"><?php echo e($b['ground_name']); ?></span>
-                                <span class="pfl-booking-time"><?php echo e(substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5)); ?></span>
-                            </div>
-                            <i class="fa-solid fa-chevron-right pfl-booking-chevr"></i>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            <?php else: ?>
-                <div class="pfl-empty">
-                    <i class="fa-regular fa-clock"></i>
-                    <p>No past bookings yet</p>
-                </div>
-            <?php endif; ?>
+            <div class="pfl-tab-pane" id="pane-past" role="tabpanel">
+                <?php if (!empty($past)): ?>
+                    <div class="pfl-booking-list">
+                        <?php foreach ($past as $b): ?>
+                            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
+                                <div class="pfl-booking-date">
+                                    <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
+                                    <span class="pfl-booking-month"><?php echo e(date('M', strtotime($b['booking_date']))); ?></span>
+                                </div>
+                                <div class="pfl-booking-info">
+                                    <span class="pfl-booking-name"><?php echo e($b['ground_name']); ?></span>
+                                    <span class="pfl-booking-time"><?php echo e(substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5)); ?></span>
+                                </div>
+                                <i class="fa-solid fa-chevron-right pfl-booking-chevr"></i>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="pfl-empty">
+                        <i class="fa-regular fa-clock"></i>
+                        <p>No past bookings yet</p>
+                    </div>
+                <?php endif; ?>
+            </div>
         </div>
-    </div>
+    <?php endif; ?>
 </div>
 
 <script>
@@ -269,7 +390,8 @@ document.querySelectorAll('.pfl-tab').forEach(function(btn){
         document.querySelectorAll('.pfl-tab-pane').forEach(function(p){ p.classList.remove('active'); });
         btn.classList.add('active');
         btn.setAttribute('aria-selected', 'true');
-        document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+        var pane = document.getElementById('pane-' + btn.dataset.tab);
+        if (pane) { pane.classList.add('active'); }
     });
 });
 </script>

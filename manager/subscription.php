@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$page_title = 'Subscription & Billing';
+$page_title = 'Subscription & billing';
 require __DIR__ . '/../includes/header.php';
 
 // Calculate days remaining in period if active
@@ -105,10 +105,10 @@ if ($sub && !empty($sub['period_end'])) {
     <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <div>
-            <h1 class="page-title">Subscription & Billing</h1>
+            <h1 class="page-title">Subscription &amp; billing</h1>
         </div>
         <div class="actions">
-            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> My Courts</a>
+            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> My courts</a>
             <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-list-check"></i> Bookings</a>
         </div>
     </div>
@@ -140,7 +140,7 @@ if ($subNudgeDays >= 0):
         <div class="sub-hero-card">
             <div class="shc-header">
                 <div class="shc-badge-group">
-                    <span class="shc-plan-name"><i class="fa-solid fa-crown text-amber"></i> Venue Partner Tier</span>
+                    <span class="shc-plan-name"><i class="fa-solid fa-crown text-amber"></i> Venue partner tier</span>
                     <span class="badge <?php echo $status['active'] ? 'badge-confirmed' : 'badge-cancelled'; ?>">
                         <i class="fa-solid <?php echo $status['active'] ? 'fa-circle-check' : 'fa-circle-exclamation'; ?>"></i>
                         <?php echo e($status['label']); ?>
@@ -155,22 +155,22 @@ if ($subNudgeDays >= 0):
             <!-- Key Subscription Metrics -->
             <div class="sub-metrics-grid">
                 <div class="sub-metric-box">
-                    <span class="smb-label">Monthly Rate</span>
+                    <span class="smb-label">Monthly rate</span>
                     <strong class="smb-value"><?php echo format_price((float)$sub['monthly_fee']); ?></strong>
                     <span class="smb-hint">Flat subscription fee</span>
                 </div>
                 <div class="sub-metric-box">
-                    <span class="smb-label">Setup Fee</span>
+                    <span class="smb-label">Setup fee</span>
                     <strong class="smb-value"><?php echo $sub['setup_paid_at'] ? '<span class="text-green"><i class="fa-solid fa-check"></i> Paid</span>' : '<span class="text-red">Unpaid</span>'; ?></strong>
                     <span class="smb-hint"><?php echo $sub['setup_paid_at'] ? date('M j, Y', strtotime($sub['setup_paid_at'])) : format_price((float)$sub['setup_fee']) . ' one-time'; ?></span>
                 </div>
                 <div class="sub-metric-box">
-                    <span class="smb-label">Current Period</span>
+                    <span class="smb-label">Current period</span>
                     <strong class="smb-value"><?php echo $sub['period_start'] ? date('M j', strtotime($sub['period_start'])) : '-'; ?> &ndash; <?php echo $sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : '-'; ?></strong>
                     <span class="smb-hint">Active billing cycle</span>
                 </div>
                 <div class="sub-metric-box">
-                    <span class="smb-label">Status & Expiry</span>
+                    <span class="smb-label">Status &amp; expiry</span>
                     <strong class="smb-value <?php echo $status['active'] ? 'text-green' : 'text-red'; ?>">
                         <?php if ($status['active']): ?>
                             <?php echo $daysRemaining > 0 ? $daysRemaining . ' days left' : 'Renews today'; ?>
@@ -185,12 +185,12 @@ if ($subNudgeDays >= 0):
             <?php if ($status['key'] === 'setup_pending'): ?>
                 <div class="notice notice-warning mt-14 mb-14">
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    <span><strong>Setup fee required:</strong> Transfer the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to platform admin to publish your courts to players.</span>
+                    <span><strong>Setup fee required:</strong> Pay the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to activate court bookings.</span>
                 </div>
             <?php elseif ($status['key'] === 'overdue'): ?>
                 <div class="notice notice-error mt-14 mb-14">
                     <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span><strong>Subscription Overdue:</strong> Your courts are temporarily hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to restore live player bookings.</span>
+                    <span><strong>Subscription overdue:</strong> Courts are hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to resume live bookings.</span>
                 </div>
             <?php endif; ?>
 
@@ -216,13 +216,13 @@ if ($subNudgeDays >= 0):
             -->
             <div class="sub-actions-bar">
                 <button type="button" class="btn btn-primary" id="btnToggleRenew">
-                    <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / Renew Subscription' : 'Pay & Reactivate Account'; ?>
+                    <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / renew subscription' : 'Pay & reactivate account'; ?>
                 </button>
                 <button type="button" class="btn btn-outline" data-open-dialog="dlgPayInfo">
-                    <i class="fa-solid fa-building-columns"></i> Platform Payment Details
+                    <i class="fa-solid fa-building-columns"></i> Platform payment details
                 </button>
                 <button type="button" class="btn btn-outline" data-open-dialog="dlgQr">
-                    <i class="fa-solid fa-qrcode"></i> Venue Checkout QR
+                    <i class="fa-solid fa-qrcode"></i> Venue checkout QR
                 </button>
                 <a href="<?php echo base_url('pages/faq.php#cat-subscription'); ?>" class="btn btn-ghost">
                     <i class="fa-solid fa-circle-question"></i> Billing FAQ
@@ -232,7 +232,7 @@ if ($subNudgeDays >= 0):
             <!-- Collapsible: Renewal & Payment Request Form -->
             <div class="sub-expand-panel" id="panelRenew" <?php echo ($status['key'] === 'overdue' || $status['key'] === 'setup_pending' || $subPayErrors) ? '' : 'hidden'; ?>>
                 <div class="sep-header">
-                    <h4><i class="fa-solid fa-receipt"></i> Submit Payment Notification</h4>
+                    <h4><i class="fa-solid fa-receipt"></i> Submit payment notification</h4>
                     <p>Transfer the fee via eSewa, Khalti, or Bank, then confirm below for admin verification.</p>
                 </div>
                 <form method="post" action="" class="sep-form" novalidate>
@@ -264,7 +264,7 @@ if ($subNudgeDays >= 0):
                             <input type="text" value="<?php echo format_price((float)$sub['setup_fee']); ?> (One-time Setup Fee)" disabled>
                         </div>
                         <button type="submit" name="request_setup_payment" value="1" class="btn btn-primary">
-                            <i class="fa-solid fa-file-invoice-dollar"></i> I Have Paid Setup Fee  -  Activate Courts
+                            <i class="fa-solid fa-file-invoice-dollar"></i> Submit setup fee notification
                         </button>
                     <?php else: ?>
                         <div class="form-group mb-12">
@@ -272,7 +272,7 @@ if ($subNudgeDays >= 0):
                             <input type="text" value="<?php echo format_price((float)$sub['monthly_fee']); ?> (1 Month Extension)" disabled>
                         </div>
                         <button type="submit" name="request_renew" value="1" class="btn btn-primary">
-                            <i class="fa-solid fa-calendar-check"></i> I Have Transferred Monthly Fee  -  Confirm Renewal
+                            <i class="fa-solid fa-calendar-check"></i> Submit renewal notification
                         </button>
                     <?php endif; ?>
                 </form>
@@ -340,7 +340,7 @@ if ($subNudgeDays >= 0):
         -->
         <div class="sub-invoices-section">
             <div class="sub-invoices-head">
-                <h3 class="section-title">Recent Invoices</h3>
+                <h3 class="section-title">Recent invoices</h3>
                 <div class="sub-invoices-meta">
                     <span class="muted"><?php echo (int)$invoiceSummary['count']; ?> invoice<?php echo $invoiceSummary['count'] === 1 ? '' : 's'; ?></span>
                     <span class="strong"><?php echo format_price($invoiceSummary['total']); ?> paid</span>
@@ -356,8 +356,8 @@ if ($subNudgeDays >= 0):
                         <tr>
                             <th>Invoice</th>
                             <th>Date</th>
-                            <th>Coverage Period</th>
-                            <th>Payment Method</th>
+                            <th>Coverage period</th>
+                            <th>Payment method</th>
                             <th class="num">Amount</th>
                             <th style="text-align:right;">Receipt</th>
                         </tr>
@@ -467,10 +467,10 @@ if ($subNudgeDays >= 0):
     flex-wrap: wrap;
 }
 .shc-plan-name {
-    font-size: 1.35rem;
-    font-weight: 800;
+    font-size: 1.25rem;
+    font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -481,43 +481,45 @@ if ($subNudgeDays >= 0):
     gap: 4px;
 }
 .shc-price-val {
-    font-size: 1.8rem;
-    font-weight: 800;
+    font-size: 1.75rem;
+    font-weight: 600;
     color: var(--brand-700);
-    letter-spacing: -0.03em;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
 }
 .shc-price-period {
     font-size: 0.88rem;
     color: var(--ink-3);
-    font-weight: 600;
+    font-weight: 500;
 }
 .sub-metrics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 16px;
-    margin-top: 22px;
-    margin-bottom: 22px;
+    margin-top: 20px;
+    margin-bottom: 20px;
 }
 .sub-metric-box {
     background: var(--bg-soft);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    padding: 16px 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 .smb-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--muted);
 }
 .smb-value {
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-size: 1.125rem;
+    font-weight: 600;
     color: var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 .smb-hint {
     font-size: 0.76rem;
@@ -652,16 +654,16 @@ if ($subNudgeDays >= 0):
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: 22px 20px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     box-shadow: var(--s1);
-    transition: transform 0.15s ease, border-color 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .sub-feature-card:hover {
-    transform: translateY(-2px);
     border-color: var(--line-2);
+    box-shadow: var(--s2);
 }
 .sfc-icon {
     width: 38px;
@@ -688,12 +690,123 @@ if ($subNudgeDays >= 0):
     line-height: 1.5;
 }
 @media (max-width: 600px) {
+    .sub-layout {
+        gap: 20px;
+        margin-top: 10px;
+        margin-bottom: 28px;
+    }
     .sub-hero-card {
-        padding: 18px 16px;
+        padding: 18px 14px;
+        border-radius: var(--r-lg);
+    }
+    .shc-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding-bottom: 14px;
+    }
+    .shc-badge-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .shc-plan-name {
+        font-size: 1.15rem;
+    }
+    .shc-pricing {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+    }
+    .shc-price-val {
+        font-size: 1.6rem;
+    }
+    .sub-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        margin-top: 14px !important;
+        margin-bottom: 14px !important;
+    }
+    .sub-metric-box {
+        padding: 12px 10px !important;
+        gap: 2px !important;
+        min-width: 0 !important;
+    }
+    .smb-label {
+        font-size: 0.75rem !important;
+    }
+    .smb-value {
+        font-size: 0.95rem !important;
+        line-height: 1.3 !important;
+        word-break: break-word !important;
+        white-space: normal !important;
+    }
+    .smb-hint {
+        font-size: 0.72rem !important;
+        line-height: 1.25 !important;
+    }
+    .sub-actions-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 14px;
     }
     .sub-actions-bar .btn {
+        width: 100% !important;
+        text-align: center !important;
+        justify-content: center !important;
+        padding: 10px 14px !important;
+        font-size: 13.5px !important;
+        min-height: 42px !important;
+        box-sizing: border-box !important;
+    }
+    .sub-expand-panel {
+        padding: 16px 14px !important;
+        margin-top: 14px !important;
+    }
+    .sep-header h4 {
+        font-size: 0.98rem !important;
+    }
+    .sep-header p {
+        font-size: 0.8rem !important;
+        margin-bottom: 12px !important;
+    }
+    .sep-form {
+        max-width: 100% !important;
+    }
+    .sep-form .btn {
+        width: 100% !important;
+        white-space: normal !important;
+        text-align: center !important;
+        line-height: 1.35 !important;
+        padding: 12px 14px !important;
+        min-height: 44px !important;
+        box-sizing: border-box !important;
+    }
+    .sub-invoices-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .sub-invoices-meta {
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.82rem;
+    }
+    .sub-expiry-nudge {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .sub-expiry-nudge .notice-action {
         width: 100%;
-        text-align: center;
+    }
+    .sub-expiry-nudge .notice-action .btn {
+        width: 100%;
         justify-content: center;
     }
 }
@@ -822,7 +935,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php /* ---------- Modal: Platform Payment Details ---------- */ ?>
 <dialog class="gs-dialog gs-dialog--compact" id="dlgPayInfo" aria-labelledby="dlgPayInfoTitle">
     <div class="gs-dialog-head">
-        <h3 id="dlgPayInfoTitle"><i class="fa-solid fa-wallet"></i> Platform Payment Details</h3>
+        <h3 id="dlgPayInfoTitle"><i class="fa-solid fa-wallet"></i> Platform payment details</h3>
     </div>
     <div class="gs-dialog-body">
         <p class="sep-header-p" style="margin-bottom:12px;">Use any of the official methods below and mention your Ground / Manager name in the remarks.</p>
@@ -835,14 +948,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 <p class="pm-note">Name: GoalSpace Sports Pvt. Ltd.</p>
             </div>
             <div class="pay-method-card">
-                <div class="pm-head"><i class="fa-solid fa-building-columns text-emerald"></i> <strong>Bank Transfer</strong></div>
+                <div class="pm-head"><i class="fa-solid fa-building-columns text-emerald"></i> <strong>Bank transfer</strong></div>
                 <p class="pm-data">Global IME Bank &middot; Current A/C</p>
                 <p class="pm-note">A/C: <code>01201010009988</code>
                     <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="01201010009988" aria-label="Copy bank account number"><i class="fa-solid fa-copy"></i> Copy</button>
  &middot; Kathmandu Branch</p>
             </div>
             <div class="pay-method-card">
-                <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification Timeline</strong></div>
+                <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification timeline</strong></div>
                 <p class="pm-data">Confirmed within 2 hours</p>
                 <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('pages/page.php?slug=contact'); ?>">Support</a></p>
             </div>
@@ -856,7 +969,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php /* ---------- Modal: Venue Checkout QR ---------- */ ?>
 <dialog class="gs-dialog gs-dialog--compact" id="dlgQr" aria-labelledby="dlgQrTitle">
     <div class="gs-dialog-head">
-        <h3 id="dlgQrTitle"><i class="fa-solid fa-qrcode"></i> Venue Checkout QR</h3>
+        <h3 id="dlgQrTitle"><i class="fa-solid fa-qrcode"></i> Venue checkout QR</h3>
     </div>
     <div class="gs-dialog-body" style="text-align:center;">
         <?php if (!$qrGrounds): ?>
@@ -864,7 +977,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <span class="big"><i class="fa-solid fa-qrcode"></i></span>
                 <h3>No checkout QR uploaded</h3>
                 <p>Upload the payment QR players should scan for each of your courts.</p>
-                <a href="<?php echo e($editQrUrl); ?>" class="btn btn-primary btn-sm mt-12">Upload Court QR Code</a>
+                <a href="<?php echo e($editQrUrl); ?>" class="btn btn-primary btn-sm mt-12">Upload court QR code</a>
             </div>
         <?php else: ?>
             <p class="sep-header-p" style="margin-bottom:14px;">Players scan the code for the court they are booking.</p>

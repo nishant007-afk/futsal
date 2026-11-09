@@ -6,7 +6,7 @@ require_player();
 $booking_id = (int)($_GET['booking_id'] ?? 0);
 
 $stmt = $conn->prepare(
-    'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
+    'SELECT b.id, b.user_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
             b.payment_status, b.payment_type, b.amount_paid, b.paid_at, b.discount, b.promo_code, b.created_at,
             b.ground_id,
             g.name AS ground_name, g.location, g.address, g.price_per_hour, g.slug AS slug, u.name AS owner_name
@@ -36,7 +36,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="receipt-wrap reveal">
     <div class="receipt-card match-pass-card">
         <div class="match-pass-top">
-            <span class="match-pass-kicker"><i class="fa-solid fa-futbol"></i> OFFICIAL MATCH PASS &amp; RECEIPT</span>
+            <span class="match-pass-kicker"><i class="fa-solid fa-futbol"></i> Match pass &amp; receipt</span>
             <h1><?php echo e($booking['ground_name']); ?></h1>
             <p class="match-pass-ref">Reference: <strong><?php echo e($booking['booking_ref']); ?></strong></p>
         </div>
@@ -105,14 +105,14 @@ require __DIR__ . '/../includes/header.php';
             $matchUrl = absolute_url('pages/match.php?' . (!empty($booking['booking_ref']) ? ('ref=' . urlencode($booking['booking_ref'])) : ('id=' . (int)$booking['id'])));
             $destQuery = !empty($booking['address']) ? ($booking['ground_name'] . ', ' . $booking['address']) : ($booking['ground_name'] . ', ' . $booking['location']);
             $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
-            $shareText = "⚽ Futsal Match Invitation!\n"
-                . "🏟️ " . $booking['ground_name'] . "\n"
-                . "📅 " . date('D, M j, Y', strtotime($booking['booking_date'])) . "\n"
-                . "⏰ " . substr($booking['start_time'], 0, 5) . " - " . substr($booking['end_time'], 0, 5) . "\n"
-                . "📍 " . $booking['location'] . (!empty($booking['address']) ? " (" . $booking['address'] . ")" : "") . "\n"
-                . "🗺️ Directions: " . $mapsDirUrl . "\n"
-                . "🔗 Match Pass: " . $matchUrl . "\n\n"
-                . "See you on the pitch!";
+            $shareText = "Futsal Match Invitation\n"
+                . "Venue: " . $booking['ground_name'] . "\n"
+                . "Date: " . date('D, M j, Y', strtotime($booking['booking_date'])) . "\n"
+                . "Time: " . substr($booking['start_time'], 0, 5) . " - " . substr($booking['end_time'], 0, 5) . "\n"
+                . "Location: " . $booking['location'] . (!empty($booking['address']) ? " (" . $booking['address'] . ")" : "") . "\n"
+                . "Directions: " . $mapsDirUrl . "\n"
+                . "Match Pass: " . $matchUrl . "\n\n"
+                . "See you on the pitch.";
             $whatsappUrl = 'https://api.whatsapp.com/send?text=' . rawurlencode($shareText);
             $viberUrl = 'viber://forward?text=' . rawurlencode($shareText);
             $netPrice = max(0, (float)$booking['total_price'] - (float)($booking['discount'] ?? 0));

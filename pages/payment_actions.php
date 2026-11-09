@@ -25,16 +25,20 @@ if (isset($_POST['apply_promo'])) {
         set_flash('info', 'A promo is already applied to this booking.');
         redirect('pages/payment.php?booking_id=' . $booking_id);
     }
-    $result = validate_promo_code($code, $total, $booking['ground_id'], (int)$_SESSION['user_id']);
-    if (isset($result['error'])) {
-        set_flash_error(
-            'That promo code can\'t be applied.',
-            $result['error'],
-            'Double-check the code, or continue without a promo.',
-            'pages/payment.php?booking_id=' . $booking_id
-        );
+    if ($code === '') {
+        // No toast notification: inline error only
+        $_SESSION['promo_error'] = 'Empty promo code';
+        $_SESSION['promo_entered'] = '';
         redirect('pages/payment.php?booking_id=' . $booking_id);
     }
+    $result = validate_promo_code($code, $total, $booking['ground_id'], (int)$_SESSION['user_id']);
+    if (isset($result['error'])) {
+        // No toast notification: inline error only
+        $_SESSION['promo_error'] = 'Wrong promo code';
+        $_SESSION['promo_entered'] = $code;
+        redirect('pages/payment.php?booking_id=' . $booking_id);
+    }
+    unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
     $discount = $result['discount'];
     $promoId = (int)$result['promo']['id'];
     $stmt = $conn->prepare('UPDATE bookings SET discount = ?, promo_code = ?, promo_id = ? WHERE id = ? AND user_id = ?');

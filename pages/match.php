@@ -207,43 +207,42 @@ require __DIR__ . '/../includes/header.php';
     display: flex;
     gap: 10px;
     width: 100%;
-    margin-top: 16px;
+    margin-top: 14px;
 }
 .mfx-quick-btn {
     flex: 1;
-    height: 38px;
+    min-height: 40px;
     font-size: 13px;
-    font-weight: 600;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    background: #fff;
-    color: #334155;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--bg);
+    color: var(--ink-2);
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
+    transition: border-color 0.15s ease, background 0.15s ease;
 }
 .mfx-quick-btn:hover {
-    background: #f8fafc;
+    background: var(--bg-soft);
+    border-color: var(--line-2);
+    color: var(--ink);
 }
 
 /* 2. STYLE THE DETAILS CONTAINER */
 .mfx-details-group {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
     padding: 12px 16px;
     margin: 16px 0;
-}
-html[data-theme="dark"] .mfx-details-group {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.08);
 }
 @media (max-width: 600px) {
     .mfx-quick-actions {
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
     }
 }
@@ -270,13 +269,13 @@ html[data-theme="dark"] .mfx-details-group {
             <h1 class="mfx-title"><?php echo e($b['ground_name']); ?></h1>
             <p class="mfx-subtitle"><?php echo e($venueLine); ?> • <?php echo e($courtName . ' (' . $courtFormat . ')'); ?></p>
 
-            <div class="mfx-quick-actions" style="display: flex; gap: 10px; width: 100%;">
-                <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="mfx-quick-btn" style="flex: 1; border: 1px solid #cbd5e1; border-radius: 6px;"><?php echo $icPin; ?> Open in Maps</a>
-                <a href="tel:<?php echo e($organizerPhone); ?>" class="mfx-quick-btn" style="flex: 1; border: 1px solid #cbd5e1; border-radius: 6px;"><?php echo $icPhone; ?> Call Venue</a>
+            <div class="mfx-quick-actions">
+                <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="mfx-quick-btn"><?php echo $icPin; ?> Open in Maps</a>
+                <a href="tel:<?php echo e($organizerPhone); ?>" class="mfx-quick-btn"><?php echo $icPhone; ?> Call Venue</a>
             </div>
 
             <!-- DETAILS GROUP -->
-            <div class="mfx-details-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin: 16px 0;">
+            <div class="mfx-details-group">
                 <ul class="mfx-details">
                     <li class="mfx-detail-row">
                         <span class="mfx-detail-label"><?php echo $icCal; ?> Kickoff</span>
@@ -288,12 +287,12 @@ html[data-theme="dark"] .mfx-details-group {
                         </span>
                     </li>
                     <li class="mfx-detail-row">
-                        <span class="mfx-detail-label"><?php echo $icPhone; ?> Surface &amp; Rules</span>
-                        <span class="mfx-detail-value"><?php echo e($courtFormat); ?> • Flats or Turf Shoes Only</span>
+                        <span class="mfx-detail-label"><?php echo $icPhone; ?> Surface &amp; rules</span>
+                        <span class="mfx-detail-value"><?php echo e($courtFormat); ?> • Flats or turf shoes only</span>
                     </li>
                     <li class="mfx-detail-row">
                         <span class="mfx-detail-label mfx-detail-label-stack">
-                            Your Share
+                            Your share
                             <span class="mfx-detail-sub">(Rs <?php echo number_format($netPrice, 0); ?> total / <?php echo (int)$players; ?> players)</span>
                         </span>
                         <span class="mfx-detail-value">
@@ -305,8 +304,8 @@ html[data-theme="dark"] .mfx-details-group {
 
             <!-- ATTENDANCE -->
             <div class="mfx-attendance">
-                <span>Squad Status</span>
-                <strong><?php echo (int)$confirmedCount; ?> Confirmed • <?php echo (int)max(0, $players - $confirmedCount); ?> Spots Left</strong>
+                <span>Squad status</span>
+                <strong><?php echo (int)$confirmedCount; ?> confirmed • <?php echo (int)max(0, $players - $confirmedCount); ?> spots left</strong>
             </div>
 
             <!-- ACTIONS -->
@@ -314,14 +313,14 @@ html[data-theme="dark"] .mfx-details-group {
                 <div class="mfx-actions" id="mfxActions">
                     <?php if ($state === 'open_guest'): ?>
                         <button type="button" class="mfx-btn mfx-btn-primary" data-sheet-open aria-haspopup="dialog" aria-expanded="false">
-                            I'm Playing (Rs <?php echo number_format($yourShare, 0); ?>)
+                            I'm playing (Rs <?php echo number_format($yourShare, 0); ?>)
                         </button>
                         <button type="button" class="mfx-btn mfx-btn-secondary" data-decline>
-                            Can't Make It
+                            Can't make it
                         </button>
                     <?php elseif ($state === 'open_member'): ?>
                         <button type="button" class="mfx-btn mfx-btn-primary" data-join>
-                            I'm Playing (Rs <?php echo number_format($yourShare, 0); ?>)
+                            I'm playing (Rs <?php echo number_format($yourShare, 0); ?>)
                         </button>
                         <button type="button" class="mfx-btn mfx-btn-secondary" data-decline>
                             Can't Make It

@@ -308,7 +308,7 @@ echo json_encode([
     if (searchInput) {
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(applyFilter, 80);
+            searchTimer = setTimeout(applyFilter, 300);
         });
 
         searchInput.addEventListener('keydown', function (e) {

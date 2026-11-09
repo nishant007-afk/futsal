@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-$page_title = 'Edit Profile';
+$page_title = 'Edit profile';
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -65,7 +65,10 @@ require __DIR__ . '/../includes/header.php';
     <?php settings_sidebar('account'); ?>
 
     <div class="stg-main">
-        <div class="stg-main-head"><h2>Edit Profile</h2></div>
+        <div class="stg-main-head bd-title-row">
+            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="page-title">Edit profile</h1>
+        </div>
         <div class="stg-content-card">
             <div class="stg-content-section">
                 <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
@@ -93,7 +96,9 @@ require __DIR__ . '/../includes/header.php';
                         </div>
                         <?php field_error($errors, 'phone'); ?>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                    <div class="stg-form-actions">
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    </div>
                 </form>
             </div>
         </div>

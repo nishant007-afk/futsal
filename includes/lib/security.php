@@ -358,15 +358,15 @@ function send_otp_mail(string $email, string $code, string $purpose): bool
     $actionVerb = otp_purpose_verb($purpose);
 
     $bodyHtml = '
-    <p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.6;">
+    <p style="margin:0 0 16px;color:#0a140f;font-size:15px;line-height:1.6;">
         Here is your 6-digit verification code to ' . htmlspecialchars($actionVerb, ENT_QUOTES, 'UTF-8') . ':
     </p>
     
-    <div style="margin:20px 0;text-align:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:18px 12px;">
-        <span style="font-family:\'SF Pro Mono\',Consolas,Menlo,Monaco,monospace;font-size:36px;font-weight:800;letter-spacing:8px;color:#0f172a;display:inline-block;padding-left:8px;">' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '</span>
+    <div style="margin:20px 0;text-align:center;background:#f4f7f4;border:1px solid #e1e7e1;border-radius:8px;padding:18px 16px;">
+        <span style="font-family:\'Geist Mono\',SFMono-Regular,Consolas,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:6px;color:#0a140f;display:inline-block;padding-left:6px;font-variant-numeric:tabular-nums;">' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '</span>
     </div>
 
-    <p style="margin:0;color:#64748b;font-size:13px;line-height:1.6;">
+    <p style="margin:0;color:#55685d;font-size:13px;line-height:1.6;">
         This code is valid for 5 minutes. If you did not request this, you can safely ignore this email.
     </p>';
 

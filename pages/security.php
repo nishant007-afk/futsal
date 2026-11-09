@@ -74,7 +74,10 @@ require __DIR__ . '/../includes/header.php';
     <?php settings_sidebar('security'); ?>
 
     <div class="stg-main">
-        <div class="stg-main-head"><h2>Password</h2></div>
+        <div class="stg-main-head bd-title-row">
+            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="page-title">Password</h1>
+        </div>
         <div class="stg-content-card">
             <div class="stg-content-section">
                 <h3>Change password</h3>
@@ -108,7 +111,9 @@ require __DIR__ . '/../includes/header.php';
                         </div>
                         <?php field_error($pwErrors, 'confirm_password'); ?>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-key"></i> Update password</button>
+                    <div class="stg-form-actions">
+                        <button type="submit" class="btn btn-primary">Update password</button>
+                    </div>
                 </form>
             </div>
             <div class="stg-content-section stg-content-section--danger">
@@ -116,15 +121,15 @@ require __DIR__ . '/../includes/header.php';
                 <div class="pref-row">
                     <div class="pref-row-text">
                         <strong>Delete account</strong>
-                        <em>Permanently removes your account, bookings and reviews. This can't be undone.</em>
+                        <span class="pref-desc">Permanently removes your account, bookings and reviews. This cannot be undone.</span>
                     </div>
                 </div>
-                <form method="post" action="" novalidate>
+                <form method="post" action="" novalidate class="mt-14">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" value="delete_account">
-                    <button type="submit" class="btn btn-danger btn-block" data-confirm="Delete your account permanently? All your bookings, reviews and account data will be lost." data-confirm-title="Delete account" data-confirm-type="delete_account" data-confirm-hold="true" data-confirm-ok="Hold to delete" data-confirm-cancel="No"><i class="fa-solid fa-trash-can"></i> Delete my account</button>
+                    <button type="submit" class="btn btn-danger" data-confirm="Delete your account permanently? All your bookings, reviews and account data will be lost." data-confirm-title="Delete account" data-confirm-type="delete_account" data-confirm-hold="true" data-confirm-ok="Hold to delete" data-confirm-cancel="No"><i class="fa-solid fa-trash-can"></i> Delete my account</button>
                 </form>
-                <p class="form-hint mt-12 text-xs">You'll get a security code by email to confirm.</p>
+                <p class="form-hint mt-12 text-xs">You will receive a security code by email to confirm.</p>
             </div>
         </div>
     </div>

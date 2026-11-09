@@ -151,7 +151,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <?php field_error($errors, 'code'); ?>
         </div>
-        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-right-to-bracket"></i> Verify</button>
+        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-arrow-right"></i> Verify code</button>
     </form>
 
     <div class="otp-resend">
@@ -159,13 +159,13 @@ require __DIR__ . '/../includes/header.php';
             <?php echo csrf_field(); ?>
             <input type="hidden" name="resend" value="1">
             <p class="otp-resend-row">
-                <span class="muted text-sm">Didn't get the code?</span>
+                <span class="muted text-sm">Didn't receive the code?</span>
                 <button type="submit" id="resendBtn" class="btn btn-ghost otp-resend-btn" <?php echo $cooldown > 0 ? 'data-cooldown="' . (int)$cooldown . '" disabled' : ''; ?>>
                     <i class="fa-solid fa-rotate-right"></i>
                     <span id="resendBtnText"><?php echo $cooldown > 0 ? 'Resend in ' . (int)$cooldown . 's' : 'Resend code'; ?></span>
                 </button>
             </p>
-            <p class="otp-hint text-xs">Check your spam folder. The code expires in 5 minutes.</p>
+            <p class="otp-hint text-xs">Check your spam or junk folder. The code expires in 5 minutes.</p>
         </form>
         <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different email</a></p>
     </div>

@@ -49,8 +49,8 @@ if ((int)$n['is_read'] === 0) {
     $n['is_read'] = 1;
 }
 
-// If notification has a link and this is a direct click (not from View all), redirect to it
-if (!empty($n['link']) && !isset($_GET['view'])) {
+// Only auto-redirect if there is no message body to read
+if (!empty($n['link']) && trim((string)$n['body']) === '' && !isset($_GET['view'])) {
     redirect($n['link']);
 }
 
@@ -76,7 +76,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="nd-top-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <div class="title-back-row">
             <a href="<?php echo base_url('pages/notifications.php'); ?>" class="page-back-arrow" data-back aria-label="Back to all notifications"><i class="fa-solid fa-arrow-left"></i></a>
-            <span style="font-size:15px; font-weight:700; color:var(--ink);">Notification Details</span>
+            <span style="font-size:15px; font-weight:600; color:var(--ink);">Notification details</span>
         </div>
         <?php if ($prevN || $nextN): ?>
             <div class="nd-quick-pager" style="display:flex; align-items:center; gap:8px;">
@@ -92,13 +92,13 @@ require __DIR__ . '/../includes/header.php';
 
     <div class="nd-card">
         <div class="nd-header-row">
-            <div class="nd-icon-box notif-thumb c-<?php echo notification_icon_color($n['icon']); ?>">
+            <div class="nd-icon-box notif-thumb">
                 <i class="fa-solid <?php echo e($n['icon']); ?>"></i>
             </div>
             <div class="nd-header-meta">
                 <h1 class="nd-heading"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></h1>
                 <div class="nd-timestamp">
-                    <span><i class="fa-regular fa-clock"></i> <?php echo e(date('l, F j, Y \a\t g:i A', strtotime($n['created_at']))); ?></span>
+                    <span><i class="fa-regular fa-clock"></i> <?php echo e(date('M j, Y, g:i A', strtotime($n['created_at']))); ?></span>
                     <span class="nd-dot">&middot;</span>
                     <span class="nd-timeago"><?php echo e(notification_time($n['created_at'])); ?></span>
                 </div>
@@ -125,25 +125,25 @@ require __DIR__ . '/../includes/header.php';
 
                 <div class="nd-booking-grid">
                     <div class="nd-grid-item">
-                        <span class="nd-label">Match Date</span>
+                        <span class="nd-label">Match date</span>
                         <strong class="nd-val"><i class="fa-regular fa-calendar"></i> <?php echo date('D, M j, Y', strtotime($relatedBooking['booking_date'])); ?></strong>
                     </div>
                     <div class="nd-grid-item">
-                        <span class="nd-label">Time Slot</span>
+                        <span class="nd-label">Time slot</span>
                         <strong class="nd-val"><i class="fa-regular fa-clock"></i> <?php echo substr($relatedBooking['start_time'], 0, 5); ?> - <?php echo substr($relatedBooking['end_time'], 0, 5); ?></strong>
                     </div>
                     <div class="nd-grid-item">
-                        <span class="nd-label">Booking Status</span>
+                        <span class="nd-label">Booking status</span>
                         <div><span class="badge badge-<?php echo e($relatedBooking['status']); ?>"><?php echo ucfirst(e($relatedBooking['status'])); ?></span></div>
                     </div>
                     <div class="nd-grid-item">
-                        <span class="nd-label">Payment Status</span>
+                        <span class="nd-label">Payment status</span>
                         <div><span class="badge badge-<?php echo $relatedBooking['payment_status'] === 'paid' ? 'paid' : ($relatedBooking['payment_status'] === 'partial' ? 'partial' : 'unpaid'); ?>"><?php echo ucfirst(e($relatedBooking['payment_status'])); ?></span></div>
                     </div>
                 </div>
 
                 <div class="nd-booking-cta">
-                    <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$relatedBooking['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Booking Details</a>
+                    <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$relatedBooking['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open booking details</a>
                 </div>
             </div>
         <?php endif; ?>
@@ -152,7 +152,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if (!empty($n['link']) && !$relatedBooking): ?>
                 <a href="<?php echo e(base_url($n['link'])); ?>" class="btn btn-primary"><i class="fa-solid fa-arrow-up-right-from-square"></i> Go to related page</a>
             <?php endif; ?>
-            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> All Notifications</a>
+            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> All notifications</a>
             <?php
             $shortTitle = (mb_strlen($n['title']) > 50) ? (mb_substr($n['title'], 0, 47) . '…') : $n['title'];
             ?>

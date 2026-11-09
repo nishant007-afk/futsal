@@ -158,14 +158,14 @@ $exportQs = $_GET;
 unset($exportQs['page']);
 $exportQs['export'] = 1;
 
-$page_title = 'Contact Messages';
+$page_title = 'Contact messages';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head has-export">
     <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
-        <h1 class="page-title">Contact Messages</h1>
+        <h1 class="page-title">Contact messages</h1>
         <div class="actions">
             <a href="<?php echo e(base_url('admin/contact_messages.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
         </div>
@@ -201,7 +201,7 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="filter" value="<?php echo e($filter); ?>">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" name="search" placeholder="Search sender, email, subject or message..." value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search messages">
+                <input type="text" name="search" placeholder="Search sender, email, subject, or message" value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search messages">
             </div>
             <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
             <?php if ($f_search !== ''): ?>

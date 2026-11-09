@@ -35,7 +35,10 @@ require __DIR__ . '/../includes/header.php';
     <?php settings_sidebar('notifications'); ?>
 
     <div class="stg-main">
-        <div class="stg-main-head"><h2>Notifications</h2></div>
+        <div class="stg-main-head bd-title-row">
+            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="page-title">Notifications</h1>
+        </div>
         <div class="stg-content-card">
             <div class="stg-content-section">
                 <h3>Email notifications</h3>
@@ -46,7 +49,7 @@ require __DIR__ . '/../includes/header.php';
                         <div class="pref-row">
                             <div class="pref-row-text">
                                 <strong><label for="notify_bookings">Booking updates</label></strong>
-                                <em>Confirmations, reminders and changes to your bookings</em>
+                                <span class="pref-desc">Confirmations, reminders and changes to your bookings</span>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="notify_bookings" name="notify_bookings" <?php echo (int)($user['notify_bookings'] ?? 1) ? 'checked' : ''; ?> aria-label="Enable booking updates">
@@ -56,7 +59,7 @@ require __DIR__ . '/../includes/header.php';
                         <div class="pref-row">
                             <div class="pref-row-text">
                                 <strong><label for="notify_promo">Promotional emails</label></strong>
-                                <em>Offers, seasonal deals and new court announcements</em>
+                                <span class="pref-desc">Offers, seasonal deals and new court announcements</span>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="notify_promo" name="notify_promo" <?php echo (int)($user['notify_promo'] ?? 1) ? 'checked' : ''; ?> aria-label="Enable promotional emails">
@@ -66,7 +69,7 @@ require __DIR__ . '/../includes/header.php';
                         <div class="pref-row">
                             <div class="pref-row-text">
                                 <strong><label for="notify_expiry">Expiry reminders</label></strong>
-                                <em>Heads-up when a booking is about to start or still needs payment</em>
+                                <span class="pref-desc">Heads-up when a booking is about to start or still needs payment</span>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="notify_expiry" name="notify_expiry" <?php echo (int)($user['notify_expiry'] ?? 1) ? 'checked' : ''; ?> aria-label="Enable expiry reminders">
@@ -76,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
                         <div class="pref-row">
                             <div class="pref-row-text">
                                 <strong><label for="notify_sms">SMS notifications</label></strong>
-                                <em>Text messages for confirmations and urgent updates</em>
+                                <span class="pref-desc">Text messages for confirmations and urgent updates</span>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="notify_sms" name="notify_sms" <?php echo (int)($user['notify_sms'] ?? 0) ? 'checked' : ''; ?> aria-label="Enable SMS notifications">
@@ -84,7 +87,9 @@ require __DIR__ . '/../includes/header.php';
                             </label>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-floppy-disk"></i> Save preferences</button>
+                    <div class="stg-form-actions">
+                        <button type="submit" class="btn btn-primary">Save preferences</button>
+                    </div>
                 </form>
             </div>
         </div>

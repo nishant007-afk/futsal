@@ -200,7 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             send_booking_email(
                 $reschedUser['email'],
                 'Your booking has a new time',
-                'You are all set: new slot confirmed',
+                'Rescheduled booking confirmed',
                 [
                     'Court' => $booking['ground_name'],
                     'New date' => date('D, M j, Y', strtotime($new_date)),
@@ -210,7 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ],
                 $payment_status === 'partial'
                     ? 'Your advance carried over. Please settle the remaining balance at payment or when you arrive.'
-                    : 'Your payment and schedule carry straight over to the new slot. See you there!',
+                    : 'Your payment and reservation carry straight over to the new slot. Please arrive 10 minutes before kickoff.',
                 $reschedUser['name'] ?? ''
             );
         }

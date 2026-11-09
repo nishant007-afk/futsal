@@ -404,7 +404,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                         'Amount Paid' => 'Rs ' . number_format($amount_paid, 2),
                         'Status' => ucfirst($payment_status),
                     ],
-                    'Thank you for booking at ' . $groundRow['name'] . '. Have a great game!',
+                    'Your court reservation has been recorded at the ground desk.',
                     $customer_name
                 );
             }
@@ -468,17 +468,17 @@ $recentWalkins = $conn->query(
      LIMIT 8'
 )->fetch_all(MYSQLI_ASSOC);
 
-$page_title = 'New Walk-in Booking & Court Hold';
+$page_title = 'New walk-in booking';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
     <div class="title-back-row">
         <a href="<?php echo base_url('manager/bookings.php'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 class="page-title">New Walk-in Booking</h1>
+        <h1 class="page-title">New walk-in booking</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View Bookings</a>
+        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
     </div>
 </div>
 
@@ -486,7 +486,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="notice-alert reveal" role="status" style="margin-bottom: 20px;">
         <i class="fa-solid fa-triangle-exclamation notice-alert-icon" aria-hidden="true"></i>
         <div class="notice-alert-body">
-            <strong>Subscription Required:</strong> Your account is currently <?php echo e(strtolower($subStatus['label'])); ?>. Renew your subscription to accept reservations.
+            <strong>Subscription required:</strong> Courts and walk-in bookings are paused until activated.
         </div>
         <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay Subscription</a>
     </div>
@@ -603,10 +603,6 @@ require __DIR__ . '/../includes/header.php';
                     <?php if (isset($errors['end_time'])): ?><p class="field-error"><?php echo e($errors['end_time']); ?></p><?php endif; ?>
                 </div>
             </div>
-
-            <!-- Client-side time rules (end > start, end <= close, >= 15 min) show here
-                 before the form is allowed to submit; the server re-checks everything. -->
-            <p class="field-error" id="walkinTimeError" role="alert" hidden style="margin:0 0 12px;"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
 
             <div style="margin-bottom:16px;">
                 <span style="font-size:0.8rem; font-weight:600; color:var(--muted); margin-right:8px;">Quick Duration:</span>
@@ -825,12 +821,12 @@ require __DIR__ . '/../includes/header.php';
                                     <?php if (!empty($rw['user_phone'])): ?><span class="muted" style="display:block; font-size:0.75rem;"><?php echo e($rw['user_phone']); ?></span><?php endif; ?>
                                 <?php endif; ?>
                             </td>
-                            <td class="num strong" data-label="Total">Rs <?php echo number_format((float)$rw['total_price'], 0); ?></td>
+                            <td class="num strong cell-total" data-label="Total">Rs&nbsp;<?php echo number_format((float)$rw['total_price'], 0); ?></td>
                             <td data-label="Status">
                                 <?php if ($rw['payment_status'] === 'paid'): ?>
                                     <span class="status-badge status-confirmed"><i class="fa-solid fa-circle-check"></i> Paid</span>
                                 <?php elseif ($rw['payment_status'] === 'partial'): ?>
-                                    <span class="status-badge status-pending"><i class="fa-solid fa-circle-half-stroke"></i> Partial (Rs <?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
+                                    <span class="status-badge status-pending"><i class="fa-solid fa-circle-half-stroke"></i> Partial&nbsp;(Rs&nbsp;<?php echo number_format((float)$rw['amount_paid'], 0); ?>)</span>
                                 <?php else: ?>
                                     <span class="status-badge status-cancelled"><i class="fa-solid fa-circle-xmark"></i> Unpaid</span>
                                 <?php endif; ?>
@@ -875,11 +871,28 @@ require __DIR__ . '/../includes/header.php';
     background: var(--bg-soft);
     font: inherit;
     font-size: 0.85rem;
+    color: var(--ink);
     cursor: pointer;
 }
 .walkin-match:hover {
     border-color: var(--brand);
     color: var(--brand-700);
+}
+html[data-theme="dark"] .walkin-match {
+    background: var(--bg-soft);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f0fdf4;
+}
+html[data-theme="dark"] .walkin-match:hover {
+    background: var(--bg-tint);
+    border-color: #10b981;
+    color: #34d399;
+}
+html[data-theme="dark"] .walkin-match strong {
+    color: #f0fdf4;
+}
+html[data-theme="dark"] .walkin-match .muted {
+    color: #94a3b8;
 }
 </style>
 
@@ -1127,14 +1140,28 @@ document.getElementById('wBookingDate').addEventListener('change', loadGroundSlo
 
 // --- Client-side time rules: end > start, end <= court close, >= 15 min ---
 function showTimeError(msg) {
-    var el = document.getElementById('walkinTimeError');
-    if (!el) return;
-    el.querySelector('span').textContent = msg;
-    el.hidden = false;
+    var input = document.getElementById('wEndTime');
+    if (!input) return;
+    var group = input.closest('.form-group');
+    if (!group) return;
+    group.classList.add('has-error');
+    var existing = group.querySelector('p.field-error');
+    if (!existing) {
+        existing = document.createElement('p');
+        existing.className = 'field-error';
+        group.appendChild(existing);
+    }
+    existing.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + msg;
 }
 function clearTimeError() {
-    var el = document.getElementById('walkinTimeError');
-    if (el) el.hidden = true;
+    var input = document.getElementById('wEndTime');
+    if (!input) return;
+    var group = input.closest('.form-group');
+    if (group) {
+        group.classList.remove('has-error');
+        var existing = group.querySelector('p.field-error');
+        if (existing) { existing.remove(); }
+    }
 }
 function validateTimes() {
     clearTimeError();
@@ -1309,7 +1336,7 @@ document.getElementById('wPromoCode').addEventListener('input', function () {
                 .then(function (res) { return res.json(); })
                 .then(function (data) { render(data && data.results ? data.results : []); })
                 .catch(hideBox);
-        }, 250);
+        }, 300);
     });
 })();
 

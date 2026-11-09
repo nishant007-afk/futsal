@@ -213,7 +213,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head reveal">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <div>
             <h1 class="page-title">Browse courts</h1>
         </div>
@@ -232,7 +232,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('pages/courts.php'); ?>" class="courts-search" data-ajax-results="courtsResults">
+    <form method="get" action="<?php echo base_url('courts'); ?>" class="courts-search" data-ajax-results="courtsResults">
         <div class="courts-search-main">
             <div class="search-field sf-query">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -294,13 +294,13 @@ if ($sort !== 'price_asc') {
     <?php if ($filterChips): ?>
         <div class="filter-chips">
             <?php foreach ($filterChips as $chip): ?>
-                <a class="fc-chip" href="<?php echo base_url('pages/courts.php?' . build_query([$chip[0] => ''])); ?>" title="Remove this filter">
+                <a class="fc-chip" href="<?php echo base_url('courts?' . build_query([$chip[0] => ''])); ?>" title="Remove this filter">
                     <?php echo e($chip[1]); ?>
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </a>
             <?php endforeach; ?>
             <?php if (count($filterChips) > 1): ?>
-                <a class="fc-chip fc-chip-clear" href="<?php echo base_url('pages/courts.php'); ?>">Clear all</a>
+                <a class="fc-chip fc-chip-clear" href="<?php echo base_url('courts'); ?>">Clear all</a>
             <?php endif; ?>
         </div>
     <?php endif; ?>
@@ -317,13 +317,13 @@ if ($sort !== 'price_asc') {
         <?php if ($totalPages > 1): ?>
             <nav class="pagination" aria-label="Courts pages" data-ajax-link="courtsResults">
                 <?php if ($page > 1): ?>
-                    <a class="page-link" href="<?php echo base_url('pages/courts.php?' . build_query(['page' => $page - 1])); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
+                    <a class="page-link" href="<?php echo base_url('courts?' . build_query(['page' => $page - 1])); ?>" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
                 <?php endif; ?>
                 <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                    <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo base_url('pages/courts.php?' . build_query(['page' => $i])); ?>"><?php echo $i; ?></a>
+                    <a class="page-link <?php echo $i === $page ? 'active' : ''; ?>" href="<?php echo base_url('courts?' . build_query(['page' => $i])); ?>"><?php echo $i; ?></a>
                 <?php endfor; ?>
                 <?php if ($page < $totalPages): ?>
-                    <a class="page-link" href="<?php echo base_url('pages/courts.php?' . build_query(['page' => $page + 1])); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
+                    <a class="page-link" href="<?php echo base_url('courts?' . build_query(['page' => $page + 1])); ?>" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>

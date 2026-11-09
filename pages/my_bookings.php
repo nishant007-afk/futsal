@@ -18,7 +18,7 @@ if (isset($_GET['export'])) {
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
 
-    $csv = [['Reference', 'Ground', 'Location', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Discount (Rs)', 'Promo', 'Repeat Weeks']];
+    $csv = [['Reference', 'Court', 'Location', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Discount (Rs)', 'Promo', 'Repeat Weeks']];
     foreach ($rows as $b) {
         $csv[] = [
             $b['booking_ref'],
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             'This booking could not be cancelled.',
             'It may already be cancelled, or the link may be out of date.',
             'Refresh My bookings to see the current status.',
-            'pages/my_bookings.php'
+            'my-bookings'
         );
     } else {
         $policy = booking_refund_policy($target['booking_date'], $target['start_time'], (float)$target['amount_paid']);
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                 'This booking can\'t be cancelled right now.',
                 $policy['label'],
                 'If the slot has passed, it\'s already done - nothing more to do.',
-                'pages/my_bookings.php'
+                'my-bookings'
             );
         } else {
             if ($cancel_series && ((int)$target['repeat_weeks'] > 1 || (int)$target['repeat_of'] > 0)) {
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                 $stmt->bind_param('iii', $_SESSION['user_id'], $rootId, $rootId);
                 if ($stmt->execute() && $stmt->affected_rows > 0) {
                     notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
-                    notify_user((int)$_SESSION['user_id'], 'Weekly series cancelled', 'All ' . $stmt->affected_rows . ' bookings in your series were cancelled.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $rootId);
+                    notify_user((int)$_SESSION['user_id'], 'Weekly series cancelled', 'All ' . $stmt->affected_rows . ' bookings in your series were cancelled.', 'fa-circle-xmark', 'booking/' . $rootId);
                     $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
                     $cancelEmail->bind_param('i', $_SESSION['user_id']);
                     $cancelEmail->execute();
@@ -99,14 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                         );
                     }
                     set_flash('success', 'Your whole weekly series (' . $stmt->affected_rows . ' bookings) was cancelled.');
-                    redirect('pages/my_bookings.php');
+                    redirect('my-bookings');
                 }
             }
             $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND user_id = ? AND status = "confirmed"');
             $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
             if ($stmt->execute() && $stmt->affected_rows > 0) {
                 notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
-                notify_user((int)$_SESSION['user_id'], 'Booking cancelled', 'Your booking was cancelled.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $booking_id);
+                notify_user((int)$_SESSION['user_id'], 'Booking cancelled', 'Your booking was cancelled.', 'fa-circle-xmark', 'booking/' . $booking_id);
                 $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
                 $cancelEmail->bind_param('i', $_SESSION['user_id']);
                 $cancelEmail->execute();
@@ -138,12 +138,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                     'This booking could not be cancelled.',
                     'It was probably already cancelled, so there was nothing left to cancel.',
                     'Check My bookings to see your current slots.',
-                    'pages/my_bookings.php'
+                    'my-bookings'
                 );
             }
         }
     }
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 $today = date('Y-m-d');
@@ -181,7 +181,7 @@ if (!in_array($view, ['all', 'upcoming', 'unpaid', 'past'], true)) {
 }
 function mb_view_url(string $v): string
 {
-    return $v === 'all' ? base_url('pages/my_bookings.php') : base_url('pages/my_bookings.php?view=' . $v);
+    return $v === 'all' ? base_url('my-bookings') : base_url('my-bookings?view=' . $v);
 }
 
 function mb_page_url(int $p): string
@@ -195,7 +195,7 @@ function mb_page_url(int $p): string
         $params['page'] = $p;
     }
     $qs = http_build_query($params);
-    return base_url('pages/my_bookings.php' . ($qs !== '' ? '?' . $qs : ''));
+    return base_url('my-bookings' . ($qs !== '' ? '?' . $qs : ''));
 }
 
 $page_title = 'My bookings';
@@ -205,11 +205,11 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head bookings-head has-export reveal">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">My bookings</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('pages/my_bookings.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        <a href="<?php echo base_url('my-bookings?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
     </div>
 </div>
 
@@ -253,7 +253,7 @@ $showTo = min($totalRows, $page * $perPage);
 
     <?php if (!$showRows): ?>
         <?php if ($view === 'unpaid'): ?>
-            <?php empty_state('fa-solid fa-circle-check', "You're all paid up", '', base_url('pages/my_bookings.php'), 'View all bookings'); ?>
+            <?php empty_state('fa-solid fa-circle-check', "You're all paid up", '', base_url('my-bookings'), 'View all bookings'); ?>
         <?php elseif ($view === 'upcoming'): ?>
             <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing upcoming', '', grounds_list_url(), 'Browse courts', 'btn btn-primary btn-sm'); ?>
         <?php else: ?>

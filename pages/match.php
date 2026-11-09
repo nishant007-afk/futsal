@@ -5,7 +5,7 @@ $ref = trim($_GET['ref'] ?? '');
 $id = (int)($_GET['id'] ?? 0);
 
 if ($ref === '' && $id <= 0) {
-    http_error_page(400, 'Match not specified', 'Please provide a valid match reference or link.', 'Browse courts', 'pages/courts.php');
+    http_error_page(400, 'Match not specified', 'Please provide a valid match reference or link.', 'Browse courts', 'courts');
 }
 
 if ($ref !== '') {
@@ -35,11 +35,11 @@ $stmt->execute();
 $b = $stmt->get_result()->fetch_assoc();
 
 if (!$b) {
-    http_error_page(404, 'Match not found', 'We couldn\'t find that match. The link might be invalid or outdated.', 'Find courts', 'pages/courts.php');
+    http_error_page(404, 'Match not found', 'We couldn\'t find that match. The link might be invalid or outdated.', 'Find courts', 'courts');
 }
 
 if ($b['status'] === 'cancelled') {
-    http_error_page(410, 'Match cancelled', 'This booking was cancelled by the organizer.', 'Browse other courts', 'pages/courts.php');
+    http_error_page(410, 'Match cancelled', 'This booking was cancelled by the organizer.', 'Browse other courts', 'courts');
 }
 
 $page_title = 'Match Invitation: ' . $b['ground_name'];
@@ -118,8 +118,8 @@ $yourShare = (int)ceil($netPrice / max(1, $players));
 $matchRef = !empty($b['booking_ref']) ? $b['booking_ref'] : ('#BK-' . $b['id']);
 $destQuery = !empty($b['address']) ? ($b['ground_name'] . ', ' . $b['address']) : ($b['ground_name'] . ', ' . $b['location']);
 $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
-$icsUrl = base_url('pages/booking_ics.php?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
-$groundUrl = base_url('pages/ground.php?id=' . (int)$b['ground_id']);
+$icsUrl = base_url('booking/ics?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$groundUrl = base_url('courts/' . (int)$b['ground_id']);
 
 /* Organizer (mock avatar fallback via first letter). */
 $organizerName = $b['booker_name'];
@@ -351,10 +351,10 @@ require __DIR__ . '/../includes/header.php';
                         </button>
                     <?php elseif ($state === 'past'): ?>
                         <p class="mfx-note">This match has ended</p>
-                        <a href="<?php echo e(base_url('pages/courts.php')); ?>" class="mfx-btn mfx-btn-secondary">Browse courts</a>
+                        <a href="<?php echo e(base_url('courts')); ?>" class="mfx-btn mfx-btn-secondary">Browse courts</a>
                     <?php elseif ($state === 'cancelled'): ?>
                         <p class="mfx-note">This match was cancelled by the organizer</p>
-                        <a href="<?php echo e(base_url('pages/courts.php')); ?>" class="mfx-btn mfx-btn-secondary">Browse courts</a>
+                        <a href="<?php echo e(base_url('courts')); ?>" class="mfx-btn mfx-btn-secondary">Browse courts</a>
                     <?php elseif ($state === 'error'): ?>
                         <p class="mfx-note">This match link is invalid.</p>
                     <?php endif; ?>

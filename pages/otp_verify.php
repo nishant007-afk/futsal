@@ -2,13 +2,13 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $pending = $_SESSION['pending_2fa_login'] ?? $_SESSION['pending_login'] ?? null;
 if (!$pending || empty($pending['email'])) {
     set_flash('info', 'Start by logging in with your password.');
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $email = $pending['email'];
@@ -24,9 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'Too many verification attempts from this location.',
             'We blocked further OTP checks for a few minutes.',
             'Wait a moment, then try again with the newest code.',
-            'pages/otp_verify.php'
+            'otp-verify'
         );
-        redirect('pages/otp_verify.php');
+        redirect('otp-verify');
     }
     $resend = !empty($_POST['resend']);
 
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cooldown = otp_send_cooldown($email, 'login');
         if ($cooldown > 0) {
             set_flash('info', 'Please wait ' . format_otp_wait($cooldown) . ' before requesting another code. The previous code remains active.');
-            redirect('pages/otp_verify.php');
+            redirect('otp-verify');
         }
         $otp = issue_otp($email, 'login');
         $sent = send_otp_mail($email, $otp, 'login');
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             set_flash('error', 'We generated a new security code, but email delivery is blocked by the mail server (Brevo/SMTP). Check server configuration.');
         }
-        redirect('pages/otp_verify.php');
+        redirect('otp-verify');
     } else {
         $code = preg_replace('/\D/', '', $_POST['code'] ?? '');
         if ($code === '') {
@@ -79,9 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'We couldn\'t finish logging you in.',
                     'Your login session expired while verifying the code.',
                     'Log in again and it should only take a minute.',
-                    'pages/login.php'
+                    'login'
                 );
-                redirect('pages/login.php');
+                redirect('login');
             }
             $rememberMe = !empty($pending['remember_me']);
             unset($_SESSION['pending_2fa_login'], $_SESSION['pending_login']);
@@ -106,11 +106,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // the player picked before the 2FA detour, not the homepage.
             consume_return_path();
             if ($user['role'] === 'admin') {
-                redirect('admin/dashboard.php');
+                redirect('admin/dashboard');
             } elseif ($user['role'] === 'manager') {
-                redirect('manager/dashboard.php');
+                redirect('manager/dashboard');
             } else {
-                redirect('index.php');
+                redirect('/');
             }
         } else {
             $errors['code'] = otp_error_message($email, 'login', $code, $senderEmail, $resendCount);
@@ -126,7 +126,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="auth-card form-card otp-card">
     <div class="auth-topline">
         <div class="title-back-row">
-            <a href="<?php echo base_url('pages/login.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('login'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Check your email</h1>
         </div>
         <p class="otp-subtext"><span class="otp-sent-to">We sent a 6-digit code to <strong><?php echo e($email); ?></strong>.</span><br>Enter it below to log in.</p>
@@ -167,7 +167,7 @@ require __DIR__ . '/../includes/header.php';
             </p>
             <p class="otp-hint text-xs">Check your spam or junk folder. The code expires in 5 minutes.</p>
         </form>
-        <p class="auth-foot"><a href="<?php echo base_url('pages/login.php'); ?>">Use a different email</a></p>
+        <p class="auth-foot"><a href="<?php echo base_url('login'); ?>">Use a different email</a></p>
     </div>
 </div>
 </div>

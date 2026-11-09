@@ -14,23 +14,23 @@ if (!isset($legal[$slug])) {
         'Unknown page.',
         $slug === '' ? 'No page was specified.' : '"' . $slug . '" is not an editable page.',
         'Pick a page from the list.',
-        'admin/pages.php'
+        'admin/pages'
     );
-    redirect('admin/pages.php');
+    redirect('admin/pages');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
     verify_csrf();
     $resetSlug = (string)($_POST['slug'] ?? '');
     if (!isset($legal[$resetSlug])) {
-        set_flash_error('Unknown page.', 'That slug is not one of the editable pages.', 'Pick a page from the list.', 'admin/pages.php');
-        redirect('admin/pages.php');
+        set_flash_error('Unknown page.', 'That slug is not one of the editable pages.', 'Pick a page from the list.', 'admin/pages');
+        redirect('admin/pages');
     }
     $d = $legal[$resetSlug];
     if (save_page($resetSlug, $d['title'], (string)($d['summary'] ?? ''), (string)($d['body'] ?? ''))) {
         set_flash('success', "'" . $d['title'] . "' reset to its default content.");
     } else {
-        set_flash_error('Could not reset the page.', 'The pages table may be missing.', 'Run the database migration, then try again.', 'admin/edit_page.php?slug=' . urlencode($resetSlug));
+        set_flash_error('Could not reset the page.', 'The pages table may be missing.', 'Run the database migration, then try again.', 'admin/edit-page?slug=' . urlencode($resetSlug));
     }
     redirect_self();
 }
@@ -43,20 +43,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $body    = sanitize_page_body($_POST['body'] ?? '');
 
     if (!isset($legal[$postSlug])) {
-        set_flash_error('Unknown page.', 'The slug you sent was not recognised.', 'Use the editor form.', 'admin/edit_page.php?slug=' . urlencode($slug));
-        redirect('admin/edit_page.php?slug=' . urlencode($slug));
+        set_flash_error('Unknown page.', 'The slug you sent was not recognised.', 'Use the editor form.', 'admin/edit-page?slug=' . urlencode($slug));
+        redirect('admin/edit-page?slug=' . urlencode($slug));
     }
     if ($title === '' || $body === '') {
-        set_flash_error('Missing fields.', 'The title and body are required.', 'Please fill the form and try again.', 'admin/edit_page.php?slug=' . urlencode($postSlug));
-        redirect('admin/edit_page.php?slug=' . urlencode($postSlug));
+        set_flash_error('Missing fields.', 'The title and body are required.', 'Please fill the form and try again.', 'admin/edit-page?slug=' . urlencode($postSlug));
+        redirect('admin/edit-page?slug=' . urlencode($postSlug));
     }
 
     if (save_page($postSlug, $title, $summary, $body)) {
         set_flash('success', "Saved '" . $legal[$postSlug]['title'] . "'.");
     } else {
-        set_flash_error('Could not save.', 'The pages table may be missing.', 'Run the database migration, then try again.', 'admin/edit_page.php?slug=' . urlencode($postSlug));
+        set_flash_error('Could not save.', 'The pages table may be missing.', 'Run the database migration, then try again.', 'admin/edit-page?slug=' . urlencode($postSlug));
     }
-    redirect('admin/edit_page.php?slug=' . urlencode($postSlug));
+    redirect('admin/edit-page?slug=' . urlencode($postSlug));
 }
 
 $page = page_content($slug);
@@ -70,10 +70,10 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="content-hero">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/pages.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/pages'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Edit: <?php echo e($legal[$slug]['title']); ?></h1>
         <?php if (isset($legal[$slug])): ?>
-            <a class="btn btn-outline btn-sm" href="<?php echo e(base_url('pages/page.php?slug=' . urlencode($slug))); ?>"
+            <a class="btn btn-outline btn-sm" href="<?php echo e(base_url('/' . rawurlencode((string)$slug))); ?>"
                target="_blank" rel="noopener" title="Open the live page in a new tab">
                 <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> View live page
             </a>
@@ -114,7 +114,7 @@ require __DIR__ . '/../includes/header.php';
                      reset_page first, so the typed-in fields are ignored and the
                      defaults are written instead. */ ?>
             <button type="submit" class="btn btn-primary" id="savePageBtn"><i class="fa-solid fa-check" aria-hidden="true"></i> Save page</button>
-            <a class="btn" href="<?php echo e(base_url('admin/pages.php')); ?>">Cancel</a>
+            <a class="btn" href="<?php echo e(base_url('admin/pages')); ?>">Cancel</a>
             <button type="submit" name="reset_page" value="1" id="resetPageBtn" class="btn btn-outline"
                     data-confirm="Reset <?php echo e($legal[$slug]['title']); ?> to its default content?"
                     data-confirm-ok="Reset to defaults">

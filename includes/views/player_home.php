@@ -1,5 +1,8 @@
 <?php
+$me = current_user();
 $today = date('Y-m-d');
+$hour = (int)date('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
 $stats = $conn->query(
     'SELECT COUNT(*) AS total,
@@ -30,8 +33,8 @@ $upcomingTotal = (int)$conn->query(
 <section class="welcome reveal">
     <div class="welcome-head">
         <div>
-            <h1>Your games</h1>
-            <p class="welcome-date"><?php echo date('l, j F'); ?></p>
+            <?php $greetName = preg_split('/\s+/', trim((string)($me['name'] ?? 'there')))[0]; ?>
+            <h1><span id="greeting"><?php echo $greeting; ?></span>, <?php echo e($greetName); ?></h1>
         </div>
     </div>
 </section>
@@ -40,22 +43,22 @@ $upcomingTotal = (int)$conn->query(
     <div class="notice reveal">
         <i class="fa-solid fa-wallet"></i>
         <span><strong><?php echo (int)$stats['unpaid']; ?> booking<?php echo $stats['unpaid'] > 1 ? 's need' : ' needs'; ?> payment</strong></span>
-        <a href="<?php echo base_url('pages/my_bookings.php?view=unpaid'); ?>" class="notice-action"><i class="fa-solid fa-wallet"></i> Pay now</a>
+        <a href="<?php echo base_url('my-bookings?view=unpaid'); ?>" class="notice-action"><i class="fa-solid fa-wallet"></i> Pay now</a>
     </div>
 <?php endif; ?>
 
 <div class="stat-grid player-stats">
-    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php?view=upcoming'); ?>">
+    <a class="stat stat-link reveal" href="<?php echo base_url('my-bookings?view=upcoming'); ?>">
         <h3>Upcoming games</h3>
         <p><?php echo $upcomingTotal; ?></p>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php'); ?>">
+    <a class="stat stat-link reveal" href="<?php echo base_url('my-bookings'); ?>">
         <h3>Confirmed</h3>
         <p><?php echo (int)$stats['confirmed']; ?></p>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('pages/my_bookings.php?view=unpaid'); ?>">
+    <a class="stat stat-link reveal" href="<?php echo base_url('my-bookings?view=unpaid'); ?>">
         <h3>Awaiting payment</h3>
-        <p style="color: <?php echo (int)$stats['unpaid'] > 0 ? 'var(--warn)' : 'var(--ink)'; ?>;"><?php echo (int)$stats['unpaid']; ?></p>
+        <p class="<?php echo (int)$stats['unpaid'] > 0 ? 'stat-unpaid' : 'stat-clear'; ?>"><?php echo (int)$stats['unpaid']; ?></p>
     </a>
 </div>
 
@@ -74,7 +77,7 @@ $upcomingTotal = (int)$conn->query(
     <?php else: ?>
         <?php bookings_table_html($upcoming, ['show_player' => false, 'player_action' => true]); ?>
         <div class="section-foot reveal center">
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="btn btn-outline btn-lg"><i class="fa-solid fa-calendar-check"></i> View all bookings</a>
+            <a href="<?php echo base_url('my-bookings'); ?>" class="btn btn-outline btn-lg"><i class="fa-solid fa-calendar-check"></i> View all bookings</a>
         </div>
     <?php endif; ?>
 </section>
@@ -84,7 +87,7 @@ $upcomingTotal = (int)$conn->query(
         <h2 class="section-title">Courts on GoalSpace</h2>
     </div>
     <?php if (!$grounds): ?>
-        <?php empty_state('fa-solid fa-futbol', 'No grounds available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>
+        <?php empty_state('fa-solid fa-futbol', 'No courts available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>
     <?php else: ?>
         <div class="grid grid-3">
             <?php foreach ($grounds as $ground) { ground_card_html($ground); } ?>

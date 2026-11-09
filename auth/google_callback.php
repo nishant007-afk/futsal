@@ -5,8 +5,8 @@ $oauth = $_SESSION['google_oauth'] ?? null;
 $state = $_GET['state'] ?? '';
 $code = $_GET['code'] ?? '';
 
-$backLogin = 'pages/login.php';
-$backSignup = 'pages/register.php';
+$backLogin = 'login';
+$backSignup = 'register';
 
 $popup = is_array($oauth) && !empty($oauth['popup']);
 
@@ -150,7 +150,7 @@ if ($existing) {
         consume_return_path();
     }
 
-    $finish('index.php');
+    $finish('/');
 }
 
 // Brand-new Google account: ask for role + consent on a card before creating it.
@@ -164,9 +164,9 @@ $_SESSION['google_pending'] = [
 ];
 unset($_SESSION['google_oauth']);
 
-$setupUrl = base_url('pages/google_setup.php');
+$setupUrl = base_url('google/setup');
 if ($popup) {
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>GoalSpace</title></head><body><script>(function(){try{var o=window.opener;if(o){o.location.href=' . json_encode($setupUrl) . ';}}catch(e){}window.close();})();</script></body></html>';
     exit;
 }
-redirect('pages/google_setup.php');
+redirect('google/setup');

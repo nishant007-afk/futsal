@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         if ($cancelTarget) {
-            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $booking_id);
+            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $booking_id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
         set_flash('success', 'Booking cancelled.');
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             'You can only cancel bookings on your own grounds.',
             'This booking belongs to a court that isn\'t linked to your account.',
             'Manage the bookings from your own courts instead.',
-            'manager/bookings.php'
+            'manager/bookings'
         );
     }
     redirect_self();
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
         );
         $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
         if ($stmt->execute() && $stmt->affected_rows > 0) {
-            notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $cancelId);
+            notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $cancelId);
             notify_waitlist_freed((int)$bulkTarget['ground_id'], $bulkTarget['booking_date'], $bulkTarget['start_time']);
             $cancelled++;
         } else {
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
             'None of those bookings could be cancelled.',
             'They may have already started, or belong to another court.',
             'Refresh your bookings list and try again.',
-            'manager/bookings.php'
+            'manager/bookings'
         );
     }
     redirect_self();
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
     $target = $stmt->get_result()->fetch_assoc();
 
     if (!$target) {
-        set_flash_error('That booking could not be marked as paid.', 'It may already be fully paid, or it belongs to another court.', 'Return to your bookings list to pick another one.', 'manager/bookings.php');
+        set_flash_error('That booking could not be marked as paid.', 'It may already be fully paid, or it belongs to another court.', 'Return to your bookings list to pick another one.', 'manager/bookings');
     } else {
         $netTotal = round((float)$target['total_price'] - (float)($target['discount'] ?? 0), 2);
         $update = $conn->prepare('UPDATE bookings SET payment_status = "paid", payment_type = "full", amount_paid = ?, payment_method = "at_court", paid_at = NOW() WHERE id = ? AND status = "confirmed"');
@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
                 'Payment confirmed by the court',
                 'Your booking ' . $target['booking_ref'] . ' is now marked as paid at court.',
                 'fa-sack-dollar',
-                'pages/booking_details.php?id=' . $booking_id
+                'booking/' . $booking_id
             );
             $playerEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
             $playerEmail->bind_param('i', $target['user_id']);
@@ -137,10 +137,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
                     $playerRow['name'] ?? ''
                 );
             }
-            notify_user((int)$_SESSION['user_id'], 'Payment confirmed', 'You marked booking ' . $target['booking_ref'] . ' as paid at court.', 'fa-sack-dollar', 'manager/bookings.php');
+            notify_user((int)$_SESSION['user_id'], 'Payment confirmed', 'You marked booking ' . $target['booking_ref'] . ' as paid at court.', 'fa-sack-dollar', 'manager/bookings');
             set_flash('success', 'Booking marked as paid at court. The player can see it on their receipt.');
         } else {
-            set_flash_error('That booking could not be marked as paid.', 'It was probably updated by another manager.', 'Try again from your bookings list.', 'manager/bookings.php');
+            set_flash_error('That booking could not be marked as paid.', 'It was probably updated by another manager.', 'Try again from your bookings list.', 'manager/bookings');
         }
     }
     redirect_self();
@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
 $subStatus = subscription_status((int)$_SESSION['user_id']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
-    redirect('manager/walkin.php');
+    redirect('manager/walkin');
 }
 
 $myGrounds = $conn->query(
@@ -443,7 +443,7 @@ function mgr_b_url(?string $qTab = null, ?int $p = null): string
     }
     unset($params['export']);
     $qs = http_build_query($params);
-    return base_url('manager/bookings.php' . ($qs !== '' ? '?' . $qs : ''));
+    return base_url('manager/bookings' . ($qs !== '' ? '?' . $qs : ''));
 }
 
 $page_title = 'Manage bookings';
@@ -457,20 +457,20 @@ require __DIR__ . '/../includes/header.php';
 $exportParams = $_GET;
 unset($exportParams['page'], $exportParams['export'], $exportParams['export_excel']);
 $exportParams['export'] = 1;
-$exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportParams);
+$exportHref = base_url('manager/bookings') . '?' . http_build_query($exportParams);
 ?>
 
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('manager/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Bookings on my courts</h1>
         <div class="actions actions-compact">
             <?php if ($subStatus['active']): ?>
-                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
+                <a href="<?php echo base_url('manager/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
             <?php else: ?>
-                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to book</a>
+                <a href="<?php echo base_url('manager/subscription'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-triangle-exclamation"></i> Renew to book</a>
             <?php endif; ?>
-            <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings.php')); ?>" class="btn btn-outline btn-sm btn-export">Export CSV</a>
+            <a id="exportCsvLink" href="<?php echo e($exportHref); ?>" data-base-path="<?php echo e(base_url('manager/bookings')); ?>" class="btn btn-outline btn-sm btn-export">Export CSV</a>
         </div>
     </div>
 </div>
@@ -481,25 +481,25 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
         <div class="notice-alert-body">
             <strong>Subscription required:</strong> Courts and walk-in bookings are paused until activated.
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
+        <a href="<?php echo base_url('manager/subscription'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
     </div>
 <?php endif; ?>
 
 <div class="stat-grid reveal" style="margin-bottom: 18px;">
     <div class="stat">
         <h3>Total revenue</h3>
-        <p class="stat-amount"><?php echo format_price((float)$mgrFin['gross_rev']); ?></p>
-        <span class="muted">All-time confirmed bookings</span>
+        <p class="stat-amount"><?php echo format_price($statTotals['gross']); ?></p>
+        <span class="muted"><?php echo $hasFilters ? 'Filtered confirmed bookings' : 'All-time confirmed bookings'; ?></span>
     </div>
     <div class="stat">
         <h3 title="Collected &amp; confirmed payments">Collected</h3>
-        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price((float)$mgrFin['total_collected']); ?></p>
-        <span class="muted">Funds received &amp; confirmed</span>
+        <p class="stat-amount" style="color: var(--brand);"><?php echo format_price($statTotals['collected']); ?></p>
+        <span class="muted"><?php echo $hasFilters ? 'Filtered results' : 'Funds received &amp; confirmed'; ?></span>
     </div>
     <div class="stat">
         <h3>Outstanding due</h3>
-        <p class="stat-amount" style="color: <?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price((float)$mgrFin['outstanding_due']); ?></p>
-        <span class="muted"><?php echo (float)$mgrFin['outstanding_due'] > 0 ? 'To be collected upon arrival' : 'All accounts settled'; ?></span>
+        <p class="stat-amount" style="color: <?php echo $statTotals['outstanding'] > 0 ? 'var(--danger)' : 'var(--ink)'; ?>;"><?php echo format_price($statTotals['outstanding']); ?></p>
+        <span class="muted"><?php echo $statTotals['outstanding'] > 0 ? 'To be collected upon arrival' : 'All accounts settled'; ?></span>
     </div>
     <div class="stat">
         <h3>Subscription</h3>
@@ -511,12 +511,12 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
 
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('manager/bookings.php'); ?>" class="courts-search" data-ajax-results="bookingsResults">
+    <form method="get" action="<?php echo base_url('manager/bookings'); ?>" class="courts-search" data-ajax-results="bookingsResults">
         <div class="toolbar-flex-main manager-filters-grid">
             <div class="filter-group filter-group-search">
                 <div class="mgr-search-head">
                     <label for="managerSearch" class="mgr-filter-label">Search</label>
-                    <a href="<?php echo base_url('manager/bookings.php'); ?>" id="managerClear" class="filter-reset-link <?php echo $hasFilters ? 'is-active' : ''; ?>" data-ajax-link="bookingsResults" title="Reset all filters">
+                    <a href="<?php echo base_url('manager/bookings'); ?>" id="managerClear" class="filter-reset-link <?php echo $hasFilters ? 'is-active' : ''; ?>" data-ajax-link="bookingsResults" title="Reset all filters">
                         <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset filters
                     </a>
                 </div>
@@ -528,11 +528,11 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
             </div>
 
             <div class="filter-group">
-                <label for="fGround" class="mgr-filter-label">Ground</label>
+                <label for="fGround" class="mgr-filter-label">Court</label>
                 <div class="search-field">
                     <i class="fa-solid fa-store" aria-hidden="true"></i>
-                    <select id="fGround" name="ground" aria-label="Filter by ground">
-                        <option value="0">All grounds</option>
+                    <select id="fGround" name="ground" aria-label="Filter by court">
+                        <option value="0">All courts</option>
                         <?php foreach ($myGrounds as $mg): ?>
                             <option value="<?php echo (int)$mg['id']; ?>" <?php echo $f_ground === (int)$mg['id'] ? 'selected' : ''; ?>><?php echo e($mg['name']); ?></option>
                         <?php endforeach; ?>
@@ -595,7 +595,7 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
 </div>
 
 <?php if (empty($pageRows)): ?>
-    <div class="empty <?php echo $quick === 'today' ? 'empty-compact' : ''; ?>"><span class="big"><i class="fa-regular fa-calendar-xmark"></i></span><h3><?php echo $hasFilters ? 'No bookings match your filters' : 'No bookings on your grounds yet'; ?></h3><p><?php echo $hasFilters ? 'Try adjusting or clearing the filters above.' : 'When players reserve a slot, it will appear here.'; ?></p></div>
+    <div class="empty <?php echo $quick === 'today' ? 'empty-compact' : ''; ?>"><span class="big"><i class="fa-regular fa-calendar-xmark"></i></span><h3><?php echo $hasFilters ? 'No bookings match your filters' : 'No bookings on your courts yet'; ?></h3><p><?php echo $hasFilters ? 'Try adjusting or clearing the filters above.' : 'When players reserve a slot, it will appear here.'; ?></p></div>
 <?php else: ?>
 
     <?php
@@ -611,7 +611,7 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
             <?php
             $isCurrent = ($sortKey === $sKey);
             $nextDir = ($isCurrent && $sortDir === 'asc') ? 'desc' : 'asc';
-            $sortUrl = qs_url('manager/bookings.php', ['sort' => $sKey, 'dir' => $nextDir]);
+            $sortUrl = qs_url('manager/bookings', ['sort' => $sKey, 'dir' => $nextDir]);
             ?>
             <a href="<?php echo e($sortUrl); ?>"
                class="view-tab bk-sort-tab<?php echo $isCurrent ? ' active' : ''; ?>"
@@ -623,13 +623,13 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
             </a>
         <?php endforeach; ?>
         <?php if ($sortKey !== ''): ?>
-            <a href="<?php echo e(qs_url('manager/bookings.php', ['sort' => '', 'dir' => ''])); ?>" class="bk-sort-clear" data-ajax-link="bookingsResults">Reset order</a>
+            <a href="<?php echo e(qs_url('manager/bookings', ['sort' => '', 'dir' => ''])); ?>" class="bk-sort-clear" data-ajax-link="bookingsResults">Reset order</a>
         <?php endif; ?>
     </div>
 
-    <form class="bulk-form" method="post" action="<?php echo base_url('manager/bookings.php'); ?>">
+    <form class="bulk-form" method="post" action="<?php echo base_url('manager/bookings'); ?>">
         <?php echo csrf_field(); ?>
-        <?php bookings_table_html($pageRows, ['show_player' => true, 'manager_action' => true, 'drawer' => true, 'cancel_action' => 'manager/bookings.php', 'bulk' => true]); ?>
+        <?php bookings_table_html($pageRows, ['show_player' => true, 'manager_action' => true, 'drawer' => true, 'cancel_action' => 'manager/bookings', 'bulk' => true]); ?>
 
         <div class="bulk-bar" hidden>
             <span class="bulk-count">0 selected</span>
@@ -642,7 +642,7 @@ $exportHref = base_url('manager/bookings.php') . '?' . http_build_query($exportP
     </form>
 
     <?php echo pagination_html(
-        fn($p) => qs_url('manager/bookings.php', ['page' => $p]),
+        fn($p) => qs_url('manager/bookings', ['page' => $p]),
         $page,
         $totalPages,
         'Bookings pages',

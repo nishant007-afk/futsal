@@ -107,9 +107,9 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="page-title">Manager dashboard</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
-        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm">+ Add court</a>
-        <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
+        <a href="<?php echo base_url('manager/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
+        <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-outline btn-sm">+ Add court</a>
+        <a href="<?php echo base_url('manager/promos'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
     </div>
 </div>
 
@@ -125,13 +125,13 @@ require __DIR__ . '/../includes/header.php';
                 <strong>Subscription inactive:</strong> Courts are hidden until your plan is active.
             <?php endif; ?>
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
+        <a href="<?php echo base_url('manager/subscription'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
     </div>
 <?php endif; ?>
 
 <?php if ($attentionUnpaid): ?>
     <div class="attention-strip reveal">
-        <a href="<?php echo base_url('manager/bookings.php?payment=unpaid&status=confirmed'); ?>" class="attention-item">
+        <a href="<?php echo base_url('manager/bookings?payment=unpaid&status=confirmed'); ?>" class="attention-item">
             <i class="fa-solid fa-wallet"></i>
             <span><strong><?php echo $attentionTotal; ?> booking<?php echo $attentionTotal === 1 ? ' needs' : 's need'; ?> payment:</strong> <em>Latest: <?php echo e($attentionUnpaid[0]['user_name']); ?> &middot; <?php echo e($attentionUnpaid[0]['ground_name']); ?></em><?php if ($attentionTotal > count($attentionUnpaid)): ?> <em>(showing <?php echo count($attentionUnpaid); ?> &mdash; view all)</em><?php endif; ?></span>
             <i class="fa-solid fa-arrow-right attention-go"></i>
@@ -140,23 +140,23 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <div class="stat-grid">
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds.php'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds'); ?>">
         <h3>My courts</h3>
         <p><?php echo $totalGrounds; ?></p>
     </a>
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php?quick=today'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings?quick=today'); ?>">
         <h3>Bookings today</h3>
         <p><?php echo $todayBookings; ?></p>
         <?php if ($paidCount > 0 || $todayBookings > 0): ?>
             <span class="dash-stat-sub"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?php echo (int)$paidCount; ?> paid</span>
         <?php endif; ?>
     </a>
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings.php'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
         <h3>Net revenue</h3>
         <p class="stat-amount"><?php echo format_price($revenue); ?></p>
         <span class="dash-stat-sub">All-time, across your courts</span>
     </a>
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription.php'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
         <h3>Subscription</h3>
         <p class="stat-amount"><?php echo e($subStatus['label']); ?></p>
         <span class="dash-stat-sub"><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?><?php else: ?>Plan details &amp; renewal<?php endif; ?></span>
@@ -175,7 +175,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
     <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayList) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
         <h3 class="dash-section" style="margin:0;">Today's bookings</h3>
         <?php if (!empty($todayList)): ?>
-            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="btn btn-outline btn-sm">View in bookings<?php echo $todayHidden > 0 ? ' (' . (int)$todayBookings . ')' : ''; ?></a>
+            <a href="<?php echo base_url('manager/bookings?quick=today'); ?>" class="btn btn-outline btn-sm">View in bookings<?php echo $todayHidden > 0 ? ' (' . (int)$todayBookings . ')' : ''; ?></a>
         <?php endif; ?>
     </div>
     <?php bookings_table_html($todayList, [
@@ -184,11 +184,11 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
         'manager_action' => true,
         'empty_icon' => 'fa-regular fa-calendar-check',
         'empty_title' => 'Nothing booked today',
-        'empty_sub' => "Today's bookings on your grounds will appear here.",
+        'empty_sub' => "Today's bookings on your courts will appear here.",
     ]); ?>
     <?php if ($todayHidden > 0): ?>
         <p style="margin: 10px 0 0; text-align: center; font-size: 13px;">
-            <a href="<?php echo base_url('manager/bookings.php?quick=today'); ?>" class="strong">&hellip;and <?php echo $todayHidden; ?> more today <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="<?php echo base_url('manager/bookings?quick=today'); ?>" class="strong">&hellip;and <?php echo $todayHidden; ?> more today <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </p>
     <?php endif; ?>
 </div>
@@ -197,7 +197,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
 
 <h3 class="reveal dash-section">Booking activity &amp; revenue</h3>
 <div class="chart-wrap reveal" id="dashChart"
-     data-endpoint="<?php echo base_url('manager/dashboard_chart.php'); ?>">
+     data-endpoint="<?php echo base_url('manager/dashboard-chart'); ?>">
     <div class="chart-legend">
         <span id="dashChartRangeLabel">Last <?php echo $days; ?> days</span>
         <!-- KEPT (removed per request): this read "... gross &middot; N bookings", but the figure is
@@ -209,12 +209,12 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
             <!-- KEPT (removed per request): these were plain <a href> links, so changing range
                  reloaded the whole dashboard. Now buttons handled by the JSON endpoint. The href is
                  retained as a no-JS fallback so the page still works without JavaScript.
-            <a href="<?php echo base_url('manager/dashboard.php?days=' . $rangeDays); ?>" class="cr-link<?php echo $days === $rangeDays ? ' active' : ''; ?>"><?php echo $rangeLabel; ?></a>
+            <a href="<?php echo base_url('manager/dashboard?days=' . $rangeDays); ?>" class="cr-link<?php echo $days === $rangeDays ? ' active' : ''; ?>"><?php echo $rangeLabel; ?></a>
             -->
             <button type="button"
                     class="cr-link<?php echo $days === $rangeDays ? ' active' : ''; ?>"
                     data-chart-days="<?php echo $rangeDays; ?>"
-                    data-chart-href="<?php echo base_url('manager/dashboard.php?days=' . $rangeDays); ?>"
+                    data-chart-href="<?php echo base_url('manager/dashboard?days=' . $rangeDays); ?>"
                     aria-pressed="<?php echo $days === $rangeDays ? 'true' : 'false'; ?>"><?php echo $rangeLabel; ?></button>
         <?php endforeach; ?>
     </div>

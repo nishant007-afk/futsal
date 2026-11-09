@@ -99,11 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_promo'])) {
             'That promo code already exists.',
             'Each code must be unique on the platform.',
             'Pick a different code and try again.',
-            'manager/promos.php'
+            'manager/promos'
         );
         }
     }
-    redirect('manager/promos.php');
+    redirect('manager/promos');
 }
 
 // Editing keeps the code itself fixed (players may already hold it), so this
@@ -121,9 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_promo'])) {
             'We couldn\'t find that promo code.',
             'It may have been deleted, or it isn\'t linked to your account.',
             'Refresh your promo list to see what you can manage.',
-            'manager/promos.php'
+            'manager/promos'
         );
-        redirect('manager/promos.php');
+        redirect('manager/promos');
     }
 
     $res = promo_validate([
@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_promo'])) {
     ]);
     if ($res['errors']) {
         flash_form($res['errors'], $res['clean']);
-        redirect('manager/promos.php?edit=' . $id);
+        redirect('manager/promos?edit=' . $id);
     }
 
     $clean = $res['clean'];
@@ -154,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_promo'])) {
     if ($stmt->execute()) {
         set_flash('success', 'Promo code updated successfully.');
     } else {
-        set_flash_error('Could not update that promo code.', 'The database rejected the change.', 'Try again.', 'manager/promos.php?edit=' . $id);
+        set_flash_error('Could not update that promo code.', 'The database rejected the change.', 'Try again.', 'manager/promos?edit=' . $id);
     }
     redirect_self();
 }
@@ -166,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_promo'])) {
     $stmt->bind_param('ii', $id, $_SESSION['user_id']);
     $stmt->execute();
     set_flash('success', 'Promo code updated.');
-    redirect('manager/promos.php');
+    redirect('manager/promos');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_promo'])) {
@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_promo'])) {
     $stmt->bind_param('ii', $id, $_SESSION['user_id']);
     $stmt->execute();
     set_flash('success', 'Promo code deleted.');
-    redirect('manager/promos.php');
+    redirect('manager/promos');
 }
 
 $promos = manager_promo_codes((int)$_SESSION['user_id']);
@@ -210,9 +210,9 @@ if (isset($_GET['edit'])) {
             'We couldn\'t find that promo code.',
             'It may have been removed, or it isn\'t linked to your account.',
             'Refresh your promo list to see what you can manage.',
-            'manager/promos.php'
+            'manager/promos'
         );
-        redirect('manager/promos.php');
+        redirect('manager/promos');
     }
 }
 
@@ -234,9 +234,9 @@ if (isset($_GET['usage'])) {
             'We couldn\'t find that promo code.',
             'It may have been removed, or it isn\'t linked to your account.',
             'Refresh your promo list to see what you can manage.',
-            'manager/promos.php'
+            'manager/promos'
         );
-        redirect('manager/promos.php');
+        redirect('manager/promos');
     }
     $usageId = (int)$usagePromo['id'];
 
@@ -282,9 +282,9 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-head">
     <div class="title-back-row">
         <?php if ($editingPromo || $usagePromo): ?>
-            <a href="<?php echo qs_url('manager/promos.php', ['edit' => '', 'usage' => '']); ?>" class="page-back-arrow" aria-label="Back to promo codes"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo qs_url('manager/promos', ['edit' => '', 'usage' => '']); ?>" class="page-back-arrow" aria-label="Back to promo codes"><i class="fa-solid fa-arrow-left"></i></a>
         <?php else: ?>
-            <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('manager/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <?php endif; ?>
         <h1 class="page-title"><?php echo $usagePromo ? 'Promo redemptions' : ($editingPromo ? 'Edit promo code' : 'My promo codes'); ?></h1>
         <?php if ($usagePromo || $editingPromo): ?>
@@ -317,7 +317,7 @@ require __DIR__ . '/../includes/header.php';
     <p class="promo-usage-note">
         Showing <?php echo $usageShown; ?> of <?php echo number_format($usageTotal); ?> redemption<?php echo $usageTotal === 1 ? '' : 's'; ?>
         for <strong><?php echo e($usagePromo['code']); ?></strong><?php echo $usageTotal > $usageShown ? ' — the 50 most recent' : ''; ?>.
-        <a href="<?php echo qs_url('manager/promos.php', ['usage' => '']); ?>">Back to all promo codes</a>
+        <a href="<?php echo qs_url('manager/promos', ['usage' => '']); ?>">Back to all promo codes</a>
     </p>
 
     <?php if (!$usageRows): ?>
@@ -483,7 +483,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <div class="promo-form-actions">
             <?php if ($editingPromo): ?>
-                <a href="<?php echo qs_url('manager/promos.php', ['edit' => '']); ?>" class="btn btn-ghost">Cancel</a>
+                <a href="<?php echo qs_url('manager/promos', ['edit' => '']); ?>" class="btn btn-ghost">Cancel</a>
             <?php endif; ?>
             <button type="submit" name="<?php echo $editingPromo ? 'update_promo' : 'add_promo'; ?>" value="1" class="btn btn-primary">
                 <i class="fa-solid fa-check"></i>
@@ -498,12 +498,12 @@ require __DIR__ . '/../includes/header.php';
     <h3 class="block-title">My promo codes</h3>
     <?php if (count($promos) > 0): ?>
         <!-- NICE: filter the table by code. GET form, so ?q= survives in the URL. -->
-        <form method="get" action="<?php echo base_url('manager/promos.php'); ?>" class="promo-search" role="search">
+        <form method="get" action="<?php echo base_url('manager/promos'); ?>" class="promo-search" role="search">
             <label class="visually-hidden" for="promoSearch">Search promo codes</label>
             <input type="search" id="promoSearch" name="q" value="<?php echo e($q); ?>" placeholder="Search codes..." autocomplete="off">
             <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
             <?php if ($q !== ''): ?>
-                <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-ghost btn-sm">Clear</a>
+                <a href="<?php echo base_url('manager/promos'); ?>" class="btn btn-ghost btn-sm">Clear</a>
             <?php endif; ?>
         </form>
     <?php endif; ?>
@@ -511,7 +511,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($q !== '' && count($shownPromos) !== count($promos)): ?>
     <p class="promo-search-note">
         <?php echo count($shownPromos); ?> of <?php echo count($promos); ?> code<?php echo count($promos) === 1 ? '' : 's'; ?> match <strong><?php echo e($q); ?></strong>.
-        <a href="<?php echo base_url('manager/promos.php'); ?>">Clear search</a>
+        <a href="<?php echo base_url('manager/promos'); ?>">Clear search</a>
     </p>
 <?php endif; ?>
 
@@ -519,17 +519,17 @@ require __DIR__ . '/../includes/header.php';
      glance whether any code was actually working. Three counters derived from the rows below. -->
 <div class="promo-stats reveal" role="group" aria-label="Promo code summary">
     <div class="promo-stat">
-        <span class="promo-stat-label">Active Promos</span>
+        <span class="promo-stat-label">Active promos</span>
         <strong class="promo-stat-value"><?php echo (int)$promoStats['active']; ?></strong>
         <span class="promo-stat-hint">of <?php echo (int)$promoStats['total']; ?> total</span>
     </div>
     <div class="promo-stat">
-        <span class="promo-stat-label">Total Redemptions</span>
+        <span class="promo-stat-label">Total redemptions</span>
         <strong class="promo-stat-value"><?php echo number_format((int)$promoStats['redemptions']); ?></strong>
         <span class="promo-stat-hint">times used at checkout</span>
     </div>
     <div class="promo-stat">
-        <span class="promo-stat-label">Total Discount Given</span>
+        <span class="promo-stat-label">Total discount given</span>
         <strong class="promo-stat-value"><?php echo format_price((float)$promoStats['discount']); ?></strong>
         <span class="promo-stat-hint">across all bookings</span>
     </div>
@@ -567,7 +567,7 @@ require __DIR__ . '/../includes/header.php';
         <span class="promo-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
         <h3>No codes match that search</h3>
         <p>Nothing here contains <strong><?php echo e($q); ?></strong>. Clear the search to see every code you have created.</p>
-        <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm">
+        <a href="<?php echo base_url('manager/promos'); ?>" class="btn btn-outline btn-sm">
             <i class="fa-solid fa-xmark"></i> Clear search
         </a>
     </div>
@@ -621,13 +621,13 @@ require __DIR__ . '/../includes/header.php';
                         </td>
                         <td data-label="">
                             <div class="row-actions">
-                                <a href="<?php echo qs_url('manager/promos.php', ['edit' => (int)$p['id'], 'usage' => '']); ?>"
+                                <a href="<?php echo qs_url('manager/promos', ['edit' => (int)$p['id'], 'usage' => '']); ?>"
                                    class="btn btn-outline btn-xs" title="Edit this code"
                                    <?php echo $isRowBeingEdited ? 'aria-current="true"' : ''; ?>>
                                     <i class="fa-solid fa-pen"></i> <?php echo $isRowBeingEdited ? 'Editing' : 'Edit'; ?>
                                 </a>
                                 <?php if ((int)$p['used_count'] > 0): ?>
-                                    <a href="<?php echo qs_url('manager/promos.php', ['usage' => (int)$p['id'], 'edit' => '']); ?>"
+                                    <a href="<?php echo qs_url('manager/promos', ['usage' => (int)$p['id'], 'edit' => '']); ?>"
                                        class="btn btn-outline btn-xs" title="See the bookings that used this code">
                                         <i class="fa-solid fa-receipt"></i> Usage
                                     </a>
@@ -649,7 +649,7 @@ require __DIR__ . '/../includes/header.php';
                                         <span class="promo-switch-text"><?php echo (int)$p['is_active'] === 1 ? 'Active' : 'Paused'; ?></span>
                                     </button>
                                 </form>
-                                <?php echo post_action_form(base_url('manager/promos.php'), 'delete_promo', (string)(int)$p['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-xs', 'Delete this promo code?', 'Delete promo', [], 'Delete promo code?'); ?>
+                                <?php echo post_action_form(base_url('manager/promos'), 'delete_promo', (string)(int)$p['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-xs', 'Delete this promo code?', 'Delete promo', [], 'Delete promo code?'); ?>
                             </div>
                         </td>
                     </tr>
@@ -664,9 +664,9 @@ $platPromos = platform_promo_codes();
 if ($platPromos): ?>
     <div style="margin-top:28px;" class="reveal">
         <h4 style="font-size:14px; font-weight:700; color:var(--ink); margin-bottom:8px;">
-            <i class="fa-solid fa-globe" style="color:var(--brand);"></i> Platform-wide promo codes (Created by Admin)
+            <i class="fa-solid fa-globe" style="color:var(--brand);"></i> Platform-wide promo codes
         </h4>
-        <p style="font-size:12.5px; color:var(--ink-2); margin-bottom:12px;">These promotional discounts are created by admin and can be redeemed across all venues.</p>
+        <p style="font-size:12.5px; color:var(--ink-2); margin-bottom:12px;">Promo codes set by the platform. They can be used at any venue.</p>
         <div class="table-wrap">
             <table>
                 <thead>

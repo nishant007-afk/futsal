@@ -356,7 +356,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['create_walkin']) || 
                 $successMsg .= ' Matched existing player ' . $matchedExisting . '.';
             }
             set_flash('success', $successMsg);
-            redirect('admin/bookings.php');
+            redirect('admin/bookings');
         } else {
             $errors['general'] = 'Failed to create booking. A database error occurred.';
         }
@@ -415,11 +415,11 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head dash-page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">New manual booking</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
     </div>
 </div>
 
@@ -431,10 +431,18 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
+<?php if (empty($allGrounds)): ?>
+    <div class="empty reveal" style="margin-top: 8px;">
+        <span class="big"><i class="fa-solid fa-store"></i></span>
+        <h3>No courts available</h3>
+        <p>Add a court before creating manual bookings or holds.</p>
+        <a href="<?php echo base_url('admin/grounds?new=1'); ?>" class="btn btn-primary btn-sm" style="margin-top:12px;"><i class="fa-solid fa-plus"></i> Add a court</a>
+    </div>
+<?php else: ?>
 <div class="walkin-layout">
     <!-- Main Booking Form Card -->
     <div class="form-card md flat" style="max-width:none; padding:26px; border:1px solid var(--line); border-radius:var(--r-lg); background:var(--bg);">
-        <form method="post" action="<?php echo base_url('admin/walkin.php'); ?>" id="walkinForm" novalidate>
+        <form method="post" action="<?php echo base_url('admin/walkin'); ?>" id="walkinForm" novalidate>
             <?php echo csrf_field(); ?>
             <input type="hidden" name="create_walkin" value="1">
 
@@ -622,8 +630,8 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:14px;">
-                <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline">Cancel</a>
-                <button type="submit" class="btn btn-primary" style="padding:10px 24px;" data-confirm="Create this walk-in booking? The customer gets a confirmation email." data-confirm-title="Create walk-in booking"><i class="fa-solid fa-check"></i> Confirm Reservation</button>
+                <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline">Cancel</a>
+                <button type="submit" id="walkinSubmitBtn" class="btn btn-primary" style="padding:10px 24px;" data-confirm="Create this booking?" data-confirm-title="Create booking"><i class="fa-solid fa-check"></i> Confirm Reservation</button>
             </div>
         </form>
     </div>
@@ -676,7 +684,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div style="margin-top:20px;">
-                <button type="button" class="btn btn-primary btn-block" onclick="document.getElementById('walkinForm').requestSubmit();" style="width:100%; height:46px; font-weight:700;">
+                <button type="button" class="btn btn-primary btn-block" onclick="document.getElementById('walkinSubmitBtn').click();" style="width:100%; height:46px; font-weight:700;">
                     <i class="fa-solid fa-check"></i> Complete Reservation
                 </button>
             </div>
@@ -689,12 +697,13 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <!-- Upcoming manual walk-in & maintenance bookings across the platform -->
 <div class="walkin-recent-card reveal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="margin:0; font-size:1.05rem; font-weight:700;"><i class="fa-solid fa-list-check" style="color:var(--brand); margin-right:8px;"></i>Upcoming Walk-ins &amp; Blocked Slots</h3>
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-ghost btn-sm">View all <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-ghost btn-sm">View all <i class="fa-solid fa-arrow-right"></i></a>
     </div>
     <?php if (empty($recentWalkins)): ?>
         <?php empty_state('fa-regular fa-calendar', 'No upcoming walk-ins', 'Manual bookings and court holds you create will appear here.'); ?>
@@ -743,7 +752,7 @@ require __DIR__ . '/../includes/header.php';
                             </td>
                             <td class="mbt-actions" data-label="">
                                 <div class="mbt-actions-row">
-                                    <a href="<?php echo base_url('admin/bookings.php?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right"></i></a>
+                                    <a href="<?php echo base_url('admin/bookings?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right"></i></a>
                                 </div>
                             </td>
                         </tr>
@@ -754,6 +763,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
+<?php if (!empty($allGrounds)): ?>
 <style>
 /* Page-local: .field-error/.form-group styles already exist globally, but the
    phone-lookup dropdown below is unique to this page. */
@@ -979,7 +989,7 @@ function loadGroundSlots() {
     var container = document.getElementById('slotsContainer');
     container.style.opacity = '0.5';
 
-    fetch('<?php echo base_url("admin/walkin.php"); ?>?ajax_slots=1&ground_id=' + encodeURIComponent(gId) + '&date=' + encodeURIComponent(dateVal))
+    fetch('<?php echo base_url("admin/walkin"); ?>?ajax_slots=1&ground_id=' + encodeURIComponent(gId) + '&date=' + encodeURIComponent(dateVal))
         .then(function(res) { return res.json(); })
         .then(function(data) {
             container.style.opacity = '1';
@@ -1137,7 +1147,7 @@ function onCustLookupInput() {
         return;
     }
     custLookupTimer = setTimeout(function () {
-        fetch('<?php echo base_url('admin/walkin.php'); ?>?ajax_customer=1&q=' + encodeURIComponent(q))
+        fetch('<?php echo base_url('admin/walkin'); ?>?ajax_customer=1&q=' + encodeURIComponent(q))
             .then(function (res) { return res.json(); })
             .then(function (rows) {
                 if (!custLookupList) { return; }
@@ -1184,5 +1194,6 @@ document.addEventListener('DOMContentLoaded', function() {
     updateBalanceDue();
 });
 </script>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

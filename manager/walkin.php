@@ -181,9 +181,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
             'Cannot create walk-in bookings.',
             'Your monthly subscription is ' . strtolower($subStatus['label']) . '.',
             'Renew your subscription first to create reservations and manage your courts.',
-            'manager/subscription.php'
+            'manager/subscription'
         );
-        redirect('manager/subscription.php');
+        redirect('manager/subscription');
     }
 
     $ground_id = (int)($_POST['ground_id'] ?? 0);
@@ -416,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                 $successMsg .= ' Promo ' . $promo_stored_code . ' applied (-Rs ' . number_format($promo_discount, 2) . ').';
             }
             set_flash('success', $successMsg);
-            redirect('manager/bookings.php');
+            redirect('manager/bookings');
         } else {
             $errors['general'] = 'Failed to create booking. A database error occurred.';
         }
@@ -474,11 +474,11 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head dash-page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('manager/bookings'); ?>" class="page-back-arrow" data-back aria-label="Back to bookings"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">New walk-in booking</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
+        <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-calendar-check"></i> View bookings</a>
     </div>
 </div>
 
@@ -488,7 +488,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="notice-alert-body">
             <strong>Subscription required:</strong> Courts and walk-in bookings are paused until activated.
         </div>
-        <a href="<?php echo base_url('manager/subscription.php'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
+        <a href="<?php echo base_url('manager/subscription'); ?>" class="btn btn-primary btn-sm notice-alert-cta">Pay subscription</a>
     </div>
 <?php endif; ?>
 
@@ -500,10 +500,18 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
+<?php if (empty($myGrounds)): ?>
+    <div class="empty reveal" style="margin-top: 8px;">
+        <span class="big"><i class="fa-solid fa-store"></i></span>
+        <h3>Add a court first</h3>
+        <p>You need at least one court before you can create walk-in bookings or holds.</p>
+        <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-primary btn-sm" style="margin-top:12px;"><i class="fa-solid fa-plus"></i> Add a court</a>
+    </div>
+<?php else: ?>
 <div class="walkin-layout">
     <!-- Main Booking Form Card -->
     <div class="form-card md flat" style="max-width:none; padding:26px; border:1px solid var(--line); border-radius:var(--r-lg); background:var(--bg);">
-        <form method="post" action="<?php echo base_url('manager/walkin.php'); ?>" id="walkinForm" novalidate>
+        <form method="post" action="<?php echo base_url('manager/walkin'); ?>" id="walkinForm" novalidate>
             <?php echo csrf_field(); ?>
             <input type="hidden" name="create_walkin" value="1">
 
@@ -699,7 +707,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:14px;">
-                <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline">Cancel</a>
+                <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-outline">Cancel</a>
                 <button type="submit" id="walkinSubmitBtn" class="btn btn-primary" style="padding:10px 24px;"
                         data-confirm="Create this walk-in booking? The player gets a confirmation email."
                         data-confirm-title="Create walk-in booking?"><i class="fa-solid fa-check"></i> Confirm Reservation</button>
@@ -775,12 +783,14 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+<?php endif; ?>
 
+<?php if (!empty($myGrounds)): ?>
 <!-- Recent Walk-ins and Reserved Slots on Manager Grounds -->
 <div class="walkin-recent-card reveal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="margin:0; font-size:1.05rem; font-weight:700;"><i class="fa-solid fa-list-check" style="color:var(--brand); margin-right:8px;"></i>Upcoming Walk-ins &amp; Blocked Slots</h3>
-        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-ghost btn-sm">View all <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-ghost btn-sm">View all <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
     <?php if (empty($recentWalkins)): ?>
         <?php empty_state(
@@ -833,7 +843,7 @@ require __DIR__ . '/../includes/header.php';
                             </td>
                             <td class="mbt-actions" data-label="">
                                 <div class="mbt-actions-row">
-                                    <a href="<?php echo base_url('manager/bookings.php?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right"></i></a>
+                                    <a href="<?php echo base_url('manager/bookings?search=' . urlencode($rw['booking_ref'])); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right"></i></a>
                                 </div>
                             </td>
                         </tr>
@@ -845,6 +855,27 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <style>
+/* Walk-in form controls: clear focus states and consistent feel */
+#walkinForm .input:focus,
+#walkinForm select.input:focus,
+#walkinForm input[type="date"].input:focus,
+#walkinForm input[type="time"].input:focus,
+#walkinForm input[type="number"].input:focus,
+#walkinForm input[type="text"].input:focus {
+    border-color: var(--brand) !important;
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+#walkinForm .walkin-section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 20px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#walkinForm .walkin-section-title i { color: var(--ink-3); font-size: 0.875em; }
 /* Returning-player suggestions rendered under the phone field */
 .walkin-matches {
     grid-column: 1 / -1;
@@ -1090,7 +1121,7 @@ function loadGroundSlots() {
     var container = document.getElementById('slotsContainer');
     container.style.opacity = '0.5';
 
-    fetch('<?php echo base_url("manager/walkin.php"); ?>?ajax_slots=1&ground_id=' + encodeURIComponent(gId) + '&date=' + encodeURIComponent(dateVal))
+    fetch('<?php echo base_url("manager/walkin"); ?>?ajax_slots=1&ground_id=' + encodeURIComponent(gId) + '&date=' + encodeURIComponent(dateVal))
         .then(function(res) { return res.json(); })
         .then(function(data) {
             container.style.opacity = '1';
@@ -1240,7 +1271,7 @@ function applyPromo() {
         return;
     }
     var gId = document.getElementById('wGroundSelect').value;
-    fetch('<?php echo base_url("manager/walkin.php"); ?>?ajax_promo=1&ground_id=' + encodeURIComponent(gId)
+    fetch('<?php echo base_url("manager/walkin"); ?>?ajax_promo=1&ground_id=' + encodeURIComponent(gId)
             + '&code=' + encodeURIComponent(code) + '&total=' + encodeURIComponent(gross),
         { credentials: 'same-origin' })
         .then(function (res) { return res.json(); })
@@ -1332,7 +1363,7 @@ document.getElementById('wPromoCode').addEventListener('input', function () {
         var q = phoneInput.value.trim();
         if (q.length < 2) { hideBox(); return; }
         timer = setTimeout(function () {
-            fetch('<?php echo base_url("manager/walkin.php"); ?>?ajax_customer=1&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+            fetch('<?php echo base_url("manager/walkin"); ?>?ajax_customer=1&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
                 .then(function (res) { return res.json(); })
                 .then(function (data) { render(data && data.results ? data.results : []); })
                 .catch(hideBox);
@@ -1346,5 +1377,6 @@ document.addEventListener('DOMContentLoaded', function() {
     recalculatePrice();
 });
 </script>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

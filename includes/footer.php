@@ -6,7 +6,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
 <footer class="site-footer">
     <div class="container footer-grid">
         <div class="footer-brand">
-            <a href="<?php echo base_url('index.php'); ?>" class="brand" aria-label="GoalSpace home">
+            <a href="<?php echo base_url('/'); ?>" class="brand" aria-label="GoalSpace home">
                 <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
                 <span class="brand-name">GoalSpace</span>
             </a>
@@ -16,24 +16,28 @@ $active = basename($_SERVER['SCRIPT_NAME']);
         <div class="footer-col">
             <h4>Players</h4>
             <a href="<?php echo grounds_list_url(); ?>">Browse courts</a>
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>">My bookings</a>
-            <a href="<?php echo base_url('pages/register.php'); ?>">Create an account</a>
+            <?php if (is_logged_in()): ?>
+                <a href="<?php echo base_url('my-bookings'); ?>">My bookings</a>
+            <?php else: ?>
+                <a href="<?php echo base_url('faq'); ?>">FAQ</a>
+            <?php endif; ?>
+            <a href="<?php echo base_url('register'); ?>">Create an account</a>
         </div>
 
         <div class="footer-col">
             <h4>For owners</h4>
-            <a href="<?php echo base_url('pages/register.php?role=manager'); ?>">Become a manager</a>
-            <a href="<?php echo base_url('pages/page.php?slug=help#for-managers'); ?>">Manager help</a>
-            <a href="<?php echo base_url('pages/page.php?slug=terms#for-managers'); ?>">Manager terms</a>
+            <a href="<?php echo base_url('register/manager'); ?>">Become a manager</a>
+            <a href="<?php echo base_url('help#for-managers'); ?>">Manager help</a>
+            <a href="<?php echo base_url('terms#for-managers'); ?>">Manager terms</a>
         </div>
 
         <div class="footer-col">
             <h4>Company</h4>
-            <a href="<?php echo base_url('pages/page.php?slug=about'); ?>">About us</a>
-            <a href="<?php echo base_url('pages/page.php?slug=contact'); ?>">Contact</a>
-            <a href="<?php echo base_url('pages/page.php?slug=terms'); ?>">Terms of service</a>
-            <a href="<?php echo base_url('pages/page.php?slug=privacy'); ?>">Privacy policy</a>
-            <a href="<?php echo base_url('pages/faq.php'); ?>">FAQ</a>
+            <a href="<?php echo base_url('about'); ?>">About us</a>
+            <a href="<?php echo base_url('contact'); ?>">Contact</a>
+            <a href="<?php echo base_url('terms'); ?>">Terms of service</a>
+            <a href="<?php echo base_url('privacy'); ?>">Privacy policy</a>
+            <a href="<?php echo base_url('faq'); ?>">FAQ</a>
         </div>
 
         <div class="footer-col footer-contact">
@@ -58,7 +62,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
     <i class="fa-solid fa-cookie-bite cookie-icon"></i>
     <div class="cookie-text">
         <strong>Cookie notice</strong>
-        <p>We use cookies to keep things secure and make the site work properly. Learn more in our <a href="<?php echo base_url('pages/page.php?slug=privacy'); ?>">Privacy Policy</a>.</p>
+        <p>We use cookies to keep things secure and make the site work properly. Learn more in our <a href="<?php echo base_url('privacy'); ?>">Privacy Policy</a>.</p>
     </div>
     <div class="cookie-actions">
         <button type="button" class="btn btn-ghost btn-sm" id="cookieDecline">Not now</button>

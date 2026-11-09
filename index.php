@@ -6,10 +6,10 @@ $view = 'landing';
 if (is_logged_in()) {
     $user = current_user();
     if ($user['role'] === 'manager') {
-        redirect('manager/dashboard.php');
+        redirect('manager/dashboard');
     }
     if ($user['role'] === 'admin') {
-        redirect('admin/dashboard.php');
+        redirect('admin/dashboard');
     }
     $view = 'player';
 }

@@ -7,7 +7,7 @@ $booking_id = (int)($_GET['booking_id'] ?? 0);
 
 $stmt = $conn->prepare(
     'SELECT b.id, b.user_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
-            b.payment_status, b.payment_type, b.amount_paid, b.paid_at, b.discount, b.promo_code, b.created_at,
+            b.payment_status, b.payment_type, b.payment_method, b.amount_paid, b.paid_at, b.discount, b.promo_code, b.created_at,
             b.ground_id,
             g.name AS ground_name, g.location, g.address, g.price_per_hour, g.slug AS slug, u.name AS owner_name
      FROM bookings b
@@ -24,9 +24,9 @@ if (!$booking || $booking['status'] === 'cancelled') {
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
         'Open the booking from My bookings to see its current status.',
-        'pages/my_bookings.php'
+        'my-bookings'
     );
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 $page_title = 'Payment Receipt · ' . (!empty($booking['booking_ref']) ? $booking['booking_ref'] : ('#' . $booking['id']));
@@ -59,8 +59,12 @@ require __DIR__ . '/../includes/header.php';
                         <span class="status-pill status-pill--paid"><i class="fa-solid fa-circle-check"></i> Paid in Full</span>
                     <?php elseif ($booking['payment_status'] === 'partial'): ?>
                         <span class="status-pill status-pill--partial"><i class="fa-solid fa-coins"></i> 20% Advance Paid</span>
+                    <?php elseif (($booking['payment_method'] ?? '') === 'qr'): ?>
+                        <span class="status-pill status-pill--partial"><i class="fa-solid fa-qrcode"></i> QR submitted &mdash; awaiting verification</span>
+                    <?php elseif (($booking['payment_method'] ?? '') === 'at_court'): ?>
+                        <span class="status-pill status-pill--unpaid"><i class="fa-solid fa-store"></i> Pay at Court</span>
                     <?php else: ?>
-                        <span class="status-pill status-pill--unpaid"><i class="fa-solid fa-clock"></i> Pay at Court</span>
+                        <span class="status-pill status-pill--unpaid"><i class="fa-solid fa-clock"></i> Payment pending</span>
                     <?php endif; ?>
                 </strong>
             </div>
@@ -102,7 +106,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <?php if ($booking['status'] !== 'cancelled'):
-            $matchUrl = absolute_url('pages/match.php?' . (!empty($booking['booking_ref']) ? ('ref=' . urlencode($booking['booking_ref'])) : ('id=' . (int)$booking['id'])));
+            $matchUrl = absolute_url('match?' . (!empty($booking['booking_ref']) ? ('ref=' . urlencode($booking['booking_ref'])) : ('id=' . (int)$booking['id'])));
             $destQuery = !empty($booking['address']) ? ($booking['ground_name'] . ', ' . $booking['address']) : ($booking['ground_name'] . ', ' . $booking['location']);
             $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
             $shareText = "Futsal Match Invitation\n"
@@ -140,11 +144,11 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <div class="receipt-actions">
-            <a href="<?php echo base_url('pages/receipt_pdf.php?booking_id=' . (int)$booking['id']); ?>" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download PDF Pass</a>
+            <a href="<?php echo base_url('booking/' . (int)$booking['id'] . '/receipt-pdf'); ?>" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download PDF Pass</a>
             <button type="button" class="btn btn-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="btn btn-ghost">My bookings</a>
+            <a href="<?php echo base_url('my-bookings'); ?>" class="btn btn-ghost">My bookings</a>
             <?php if ($booking['user_id'] == $_SESSION['user_id'] && $booking['status'] === 'completed'): ?>
-                <a href="<?php echo base_url('pages/ground.php?id=' . $booking['ground_id']); ?>" class="btn btn-success"><i class="fa-solid fa-star"></i> Rate This Court</a>
+                <a href="<?php echo base_url('courts/' . $booking['ground_id']); ?>" class="btn btn-success"><i class="fa-solid fa-star"></i> Rate This Court</a>
             <?php endif; ?>
         </div>
     </div>

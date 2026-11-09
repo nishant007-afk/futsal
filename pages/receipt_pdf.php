@@ -24,9 +24,9 @@ if (!$booking || $booking['status'] === 'cancelled') {
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
         'Open the booking from My bookings to see its current status.',
-        'pages/my_bookings.php'
+        'my-bookings'
     );
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 $netTotal = (float)$booking['total_price'] - (float)$booking['discount'];

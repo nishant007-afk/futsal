@@ -21,7 +21,7 @@ $qrGrounds = $conn->query(
 )->fetch_all(MYSQLI_ASSOC);
 
 $firstGround = $conn->query('SELECT id FROM grounds WHERE manager_id = ' . $managerId . ' ORDER BY id ASC LIMIT 1')->fetch_assoc();
-$editQrUrl = $firstGround ? base_url('manager/grounds.php?edit=' . (int)$firstGround['id'] . '&tab=media') : base_url('manager/grounds.php?add=1&tab=media');
+$editQrUrl = $firstGround ? base_url('manager/grounds?edit=' . (int)$firstGround['id'] . '&tab=media') : base_url('manager/grounds?add=1&tab=media');
 
 // "I Have Paid" details (setup + renewal reports). record_subscription_payment()
 // in includes/lib/settings_fees.php is the ADMIN confirmation step (admin/settlements.php
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'admins',
                     false
                 );
-                notify_user($managerId, 'Setup payment recorded', 'We received your setup fee request: ' . $payLine . ' An admin will activate your courts shortly.', 'fa-circle-check', 'manager/subscription.php');
+                notify_user($managerId, 'Setup payment recorded', 'We received your setup fee request: ' . $payLine . ' An admin will activate your courts shortly.', 'fa-circle-check', 'manager/subscription');
                 set_flash('success', 'Payment request sent (ref ' . $payRef . '). Your courts will go live once the admin confirms the setup fee.');
             } else {
                 notify_announcement(
@@ -76,15 +76,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'admins',
                     false
                 );
-                notify_user($managerId, 'Renewal payment recorded', 'We received your renewal request: ' . $payLine . ' An admin will review and extend your subscription period shortly.', 'fa-calendar-check', 'manager/subscription.php');
+                notify_user($managerId, 'Renewal payment recorded', 'We received your renewal request: ' . $payLine . ' An admin will review and extend your subscription period shortly.', 'fa-calendar-check', 'manager/subscription');
                 set_flash('success', 'Renewal request sent (ref ' . $payRef . '). Courts remain active while an admin confirms your payment.');
             }
-            redirect('manager/subscription.php');
+            redirect('manager/subscription');
         }
         // Errors: fall through and re-render with inline errors + the entered values.
     } else {
         set_flash('info', 'No action taken.');
-        redirect('manager/subscription.php');
+        redirect('manager/subscription');
     }
 }
 
@@ -102,14 +102,14 @@ if ($sub && !empty($sub['period_end'])) {
 ?>
 
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('manager/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <div>
             <h1 class="page-title">Subscription &amp; billing</h1>
         </div>
         <div class="actions">
-            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> My courts</a>
-            <a href="<?php echo base_url('manager/bookings.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-list-check"></i> Bookings</a>
+            <a href="<?php echo base_url('manager/grounds'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> My courts</a>
+            <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-list-check"></i> Bookings</a>
         </div>
     </div>
 </div>
@@ -178,7 +178,7 @@ if ($subNudgeDays >= 0):
                             Expired
                         <?php endif; ?>
                     </strong>
-                    <span class="smb-hint"><?php echo $status['active'] ? 'Renews ' . ($sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : 'soon') : 'Immediate action required'; ?></span>
+                    <span class="smb-hint"><?php echo $status['active'] ? 'Renews ' . ($sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : 'soon') : 'Renew to reactivate'; ?></span>
                 </div>
             </div>
 
@@ -209,7 +209,7 @@ if ($subNudgeDays >= 0):
                 <a href="<?php echo base_url('manager/grounds.php#panel-media'); ?>" class="btn btn-outline">
                     <i class="fa-solid fa-qrcode"></i> Venue Checkout QR
                 </a>
-                <a href="<?php echo base_url('pages/faq.php'); ?>" class="btn btn-ghost">
+                <a href="<?php echo base_url('faq'); ?>" class="btn btn-ghost">
                     <i class="fa-solid fa-circle-question"></i> Billing FAQ
                 </a>
             </div>
@@ -224,7 +224,7 @@ if ($subNudgeDays >= 0):
                 <button type="button" class="btn btn-outline" data-open-dialog="dlgQr">
                     <i class="fa-solid fa-qrcode"></i> Venue checkout QR
                 </button>
-                <a href="<?php echo base_url('pages/faq.php#cat-subscription'); ?>" class="btn btn-ghost">
+                <a href="<?php echo base_url('faq#cat-subscription'); ?>" class="btn btn-ghost">
                     <i class="fa-solid fa-circle-question"></i> Billing FAQ
                 </a>
             </div>
@@ -285,7 +285,7 @@ if ($subNudgeDays >= 0):
             <div class="sub-expand-panel" id="panelPayInfo" hidden>
                 <div class="sep-header">
                     <h4><i class="fa-solid fa-wallet"></i> GoalSpace Platform Accounts for Subscription Settlement</h4>
-                    <p>Use any of the official methods below and mention your Ground / Manager name in the remarks.</p>
+                    <p>Use any of the official methods below and mention your court or manager name in the remarks.</p>
                 </div>
                 <div class="payment-methods-grid">
                     <div class="pay-method-card">
@@ -301,7 +301,7 @@ if ($subNudgeDays >= 0):
                     <div class="pay-method-card">
                         <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification Timeline</strong></div>
                         <p class="pm-data">Confirmed within 2 hours</p>
-                        <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('pages/page.php?slug=contact'); ?>">Support</a></p>
+                        <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('contact'); ?>">Support</a></p>
                     </div>
                 </div>
             </div>
@@ -413,7 +413,7 @@ if ($subNudgeDays >= 0):
                                     </td>
                                     <td data-label="Receipt" style="text-align:right;">
                                         <a class="btn btn-outline btn-xs inv-pdf-btn"
-                                           href="<?php echo base_url('manager/invoice_pdf.php?no=' . rawurlencode($inv['receipt_no'])); ?>"
+                                           href="<?php echo base_url('manager/invoice-pdf?no=' . rawurlencode($inv['receipt_no'])); ?>"
                                            target="_blank" rel="noopener">
                                             <i class="fa-solid fa-file-pdf"></i> Download PDF
                                         </a>
@@ -431,7 +431,7 @@ if ($subNudgeDays >= 0):
             <span class="big"><i class="fa-solid fa-receipt"></i></span>
             <h3>No Active Subscription Record</h3>
             <p>Your account is registered as a manager. Please contact the platform administration to activate your partner tier.</p>
-            <a href="<?php echo base_url('pages/page.php?slug=contact'); ?>" class="btn btn-primary btn-sm mt-12">Contact Platform Admin</a>
+            <a href="<?php echo base_url('contact'); ?>" class="btn btn-primary btn-sm mt-12">Contact Platform Admin</a>
         </div>
     <?php endif; ?>
 </div>
@@ -457,7 +457,7 @@ if ($subNudgeDays >= 0):
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
-    padding-bottom: 22px;
+    padding-bottom: 20px;
     border-bottom: 1px solid var(--line);
 }
 .shc-badge-group {
@@ -467,10 +467,10 @@ if ($subNudgeDays >= 0):
     flex-wrap: wrap;
 }
 .shc-plan-name {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     font-weight: 600;
     color: var(--ink);
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -483,8 +483,8 @@ if ($subNudgeDays >= 0):
 .shc-price-val {
     font-size: 1.75rem;
     font-weight: 600;
-    color: var(--brand-700);
-    letter-spacing: 0;
+    color: var(--ink);
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
 }
 .shc-price-period {
@@ -495,7 +495,7 @@ if ($subNudgeDays >= 0):
 .sub-metrics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
+    gap: 12px;
     margin-top: 20px;
     margin-bottom: 20px;
 }
@@ -570,6 +570,7 @@ if ($subNudgeDays >= 0):
 .sub-pay-details input:focus {
     border-color: var(--brand);
     outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
 }
 .sub-pay-row {
     display: grid;
@@ -640,10 +641,11 @@ if ($subNudgeDays >= 0):
     margin-top: 10px;
 }
 .section-title {
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-size: 1.125rem;
+    font-weight: 600;
     color: var(--ink);
-    margin-bottom: 16px;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
 }
 .sub-features-grid {
     display: grid;
@@ -938,7 +940,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <h3 id="dlgPayInfoTitle"><i class="fa-solid fa-wallet"></i> Platform payment details</h3>
     </div>
     <div class="gs-dialog-body">
-        <p class="sep-header-p" style="margin-bottom:12px;">Use any of the official methods below and mention your Ground / Manager name in the remarks.</p>
+        <p class="sep-header-p" style="margin-bottom:12px;">Use any of the official methods below and mention your court or manager name in the remarks.</p>
         <div class="payment-methods-grid">
             <div class="pay-method-card">
                 <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
@@ -957,7 +959,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="pay-method-card">
                 <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification timeline</strong></div>
                 <p class="pm-data">Confirmed within 2 hours</p>
-                <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('pages/page.php?slug=contact'); ?>">Support</a></p>
+                <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('contact'); ?>">Support</a></p>
             </div>
         </div>
     </div>

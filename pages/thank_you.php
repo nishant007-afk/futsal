@@ -5,7 +5,7 @@ require_player();
 
 $booking_id = (int)($_GET['id'] ?? ($_GET['booking_id'] ?? 0));
 if ($booking_id <= 0) {
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 $stmt = $conn->prepare(
@@ -21,7 +21,7 @@ $stmt->execute();
 $b = $stmt->get_result()->fetch_assoc();
 
 if (!$b) {
-    http_error_page(404, 'Booking not found', 'We could not find the booking confirmation you were looking for.', 'View Bookings', 'pages/my_bookings.php');
+    http_error_page(404, 'Booking not found', 'We could not find the booking confirmation you were looking for.', 'View Bookings', 'my-bookings');
 }
 
 // Ownership / authorization verification
@@ -42,7 +42,7 @@ $isQr = ($b['payment_method'] === 'qr');
 $refCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
 $courtName = !empty($b['court_number']) ? $b['court_number'] : 'Pitch 1';
 $durationHours = max(1, round((strtotime($b['end_time']) - strtotime($b['start_time'])) / 3600, 1));
-$matchUrl = absolute_url('pages/match.php?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$matchUrl = absolute_url('match?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
 
 $page_title = 'Booking Confirmed · ' . $b['ground_name'];
 $page_description = 'Your futsal booking at ' . $b['ground_name'] . ' is confirmed. Review your match details and match pass on GoalSpace.';
@@ -103,16 +103,16 @@ require __DIR__ . '/../includes/header.php';
             <button type="button" class="btn btn-outline ty-btn-share" id="tyShareMatchBtn" data-url="<?php echo e($matchUrl); ?>">
                 <i class="fa-solid fa-share-nodes"></i> Share with team
             </button>
-            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="btn btn-primary ty-btn-primary">
+            <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="btn btn-primary ty-btn-primary">
                 <i class="fa-regular fa-file-lines"></i> View booking details
             </a>
         </div>
 
         <div class="ty-foot">
-            <a href="<?php echo base_url('pages/courts.php'); ?>" class="ty-foot-link">
+            <a href="<?php echo base_url('courts'); ?>" class="ty-foot-link">
                 <i class="fa-solid fa-arrow-left"></i> Book another court
             </a>
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="ty-foot-link">
+            <a href="<?php echo base_url('my-bookings'); ?>" class="ty-foot-link">
                 My bookings <i class="fa-solid fa-arrow-right"></i>
             </a>
         </div>

@@ -22,9 +22,9 @@ if (!$booking || $booking['status'] !== 'confirmed') {
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
         'Open the booking from My bookings to see its current status.',
-        'pages/my_bookings.php'
+        'my-bookings'
     );
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 $selected_date = $_GET['date'] ?? $booking['booking_date'];
@@ -158,7 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $err['how_url'] ?? null
             );
         }
-        redirect('pages/reschedule.php?booking_id=' . $booking_id . '&date=' . urlencode($new_date));
+        redirect('booking/' . $booking_id . '/reschedule?date=' . urlencode($new_date));
     }
 
     $conn->begin_transaction();
@@ -229,21 +229,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $booking['ground_name'] . ' · ' . date('D, M j', strtotime($new_date)) . ' ' . substr($start_time, 0, 5)
                     . ' (was ' . date('D, M j', strtotime($old_date)) . ' ' . substr($old_start, 0, 5) . ')',
                 'fa-arrows-rotate',
-                'pages/booking_details.php?id=' . $booking_id
+                'booking/' . $booking_id
             );
         }
 
         set_flash('success', 'Your booking was rescheduled. The court has been notified of the new time.');
-        redirect('pages/my_bookings.php');
+        redirect('my-bookings');
     } else {
         $conn->rollback();
         set_flash_error(
             'That time slot was just taken.',
             'Someone else booked it while you were saving your changes.',
             'Pick a different time and try again.',
-            'pages/reschedule.php?booking_id=' . $booking_id . '&date=' . urlencode($new_date)
+            'booking/' . $booking_id . '/reschedule?date=' . urlencode($new_date)
         );
-        redirect('pages/reschedule.php?booking_id=' . $booking_id . '&date=' . urlencode($new_date));
+        redirect('booking/' . $booking_id . '/reschedule?date=' . urlencode($new_date));
     }
 }
 
@@ -253,7 +253,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head settings-page-head">
     <div class="ps-head-row">
-        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="page-back-arrow" data-back aria-label="Back to my bookings"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('my-bookings'); ?>" class="page-back-arrow" data-back aria-label="Back to my bookings"><i class="fa-solid fa-arrow-left"></i></a>
         <h2>Reschedule</h2>
     </div>
 </div>

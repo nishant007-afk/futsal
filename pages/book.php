@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('index.php');
+    redirect('/');
 }
 
 require_player();
@@ -15,9 +15,9 @@ if (rate_limit_exceeded('book:' . ($_SESSION['user_id'] ?? client_ip()), 5, 60))
         'Slow down.',
         'You\'re placing bookings too quickly.',
         'Wait a minute and try again.',
-        'pages/courts.php'
+        'courts'
     );
-    redirect('pages/courts.php');
+    redirect('courts');
 }
 
 $ground_id = (int)($_POST['ground_id'] ?? 0);
@@ -71,7 +71,7 @@ if ($booking_date === date('Y-m-d') && preg_match('/^\d{2}:\d{2}:\d{2}$/', $star
 if (isset($_POST['join_waitlist']) && !$errors) {
     if (!slot_is_taken($ground_id, $booking_date, $start_time)) {
         set_flash('info', 'That slot is free now. You can book it right away.');
-        redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+        redirect('courts/' . $ground_id . '?date=' . $booking_date);
     }
     $stmt = $conn->prepare('INSERT INTO waitlist (ground_id, booking_date, start_time, user_id) VALUES (?, ?, ?, ?)');
     $stmt->bind_param('issi', $ground_id, $booking_date, $start_time, $_SESSION['user_id']);
@@ -91,7 +91,7 @@ if (isset($_POST['join_waitlist']) && !$errors) {
                 'You are in line at ' . $groundName,
                 'You are on the waitlist at ' . $groundName,
                 [
-                    'Ground'  => $groundName,
+                    'Court'   => $groundName,
                     'Date'    => date('D, M j, Y', strtotime($booking_date)),
                     'Time'    => substr($start_time, 0, 5),
                     'Position' => (int)$pos,
@@ -104,7 +104,7 @@ if (isset($_POST['join_waitlist']) && !$errors) {
     } else {
         set_flash('info', 'You\'re already on the waitlist for this slot.');
     }
-    redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+    redirect('courts/' . $ground_id . '?date=' . $booking_date);
 }
 
 $stmt = $conn->prepare('SELECT id, name, price_per_hour, manager_id FROM grounds WHERE id = ? AND is_active = 1');
@@ -115,7 +115,7 @@ $ground = $stmt->get_result()->fetch_assoc();
 if (!$ground) {
     $errors[] = [
         'what' => 'We couldn\'t find that court.',
-        'how_url' => 'pages/courts.php',
+        'how_url' => 'courts',
     ];
 }
 
@@ -183,13 +183,13 @@ if ($errors) {
             $err['how_url'] ?? null
         );
     }
-    redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+    redirect('courts/' . $ground_id . '?date=' . $booking_date);
 }
 
 $hold = acquire_slot_hold($ground_id, $booking_date, $start_time, (int)$_SESSION['user_id'], 300);
 if (!$hold['ok']) {
-    set_flash_error($hold['error'] ?? 'That slot is currently held. Please try another one.', null, null, 'pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
-    redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+    set_flash_error($hold['error'] ?? 'That slot is currently held. Please try another one.', null, null, 'courts/' . $ground_id . '?date=' . $booking_date);
+    redirect('courts/' . $ground_id . '?date=' . $booking_date);
 }
 
 $conn->begin_transaction();
@@ -253,9 +253,9 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
             'That time slot was just taken.',
             null,
             null,
-            'pages/ground.php?id=' . $ground_id . '&date=' . $booking_date
+            'courts/' . $ground_id . '?date=' . $booking_date
         );
-        redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+        redirect('courts/' . $ground_id . '?date=' . $booking_date);
     }
     if ($createdCount === 0) {
         $first_id = (int)$stmt->insert_id;
@@ -272,9 +272,9 @@ if ($createdCount === 0) {
         'None of those slots could be booked.',
         null,
         null,
-        'pages/ground.php?id=' . $ground_id . '&date=' . $booking_date
+        'courts/' . $ground_id . '?date=' . $booking_date
     );
-    redirect('pages/ground.php?id=' . $ground_id . '&date=' . $booking_date);
+    redirect('courts/' . $ground_id . '?date=' . $booking_date);
 }
 
 $conn->commit();
@@ -286,7 +286,7 @@ notify_user(
     $createdCount > 1 ? $createdCount . ' bookings confirmed' : 'Booking confirmed',
     $ground['name'] . ' on ' . date('D, M j', strtotime($booking_date)) . ' at ' . substr($start_time, 0, 5),
     'fa-calendar-check',
-    'pages/booking_details.php?id=' . $booking_id
+    'booking/' . $booking_id
 );
 if ((int)$ground['manager_id'] > 0) {
     notify_user(
@@ -294,7 +294,7 @@ if ((int)$ground['manager_id'] > 0) {
         $createdCount > 1 ? $createdCount . ' new bookings on your court' : 'New booking on your court',
         $ground['name'] . ' · ' . date('M j', strtotime($booking_date)) . ' at ' . substr($start_time, 0, 5),
         'fa-store',
-        'pages/booking_details.php?id=' . $booking_id
+        'booking/' . $booking_id
     );
 }
 
@@ -347,4 +347,4 @@ if ($createdCount > 1) {
 } else {
     set_flash('success', 'Your slot at ' . $ground['name'] . ' is locked in');
 }
-redirect('pages/payment.php?booking_id=' . $booking_id);
+redirect('booking/' . $booking_id . '/payment');

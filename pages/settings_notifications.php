@@ -21,10 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             'Could not save your preferences.',
             'The server returned an error while saving.',
             'Please try again in a moment.',
-            'pages/settings_notifications.php'
+            'settings/notifications'
         );
     }
-    redirect('pages/settings_notifications.php');
+    redirect('settings/notifications');
 }
 
 $page_title = 'Notification Preferences';
@@ -36,7 +36,7 @@ require __DIR__ . '/../includes/header.php';
 
     <div class="stg-main">
         <div class="stg-main-head bd-title-row">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1 class="page-title">Notifications</h1>
         </div>
         <div class="stg-content-card">

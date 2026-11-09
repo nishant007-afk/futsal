@@ -6,7 +6,7 @@
 /**
  * PRG (post/redirect/get) back to the EXACT url the form came from, so filters,
  * search terms, the active tab and the page number all survive an action.
- * Usage: after handling a POST, call redirect_self() instead of redirect('admin/x.php').
+ * Usage: after handling a POST, call redirect_self() instead of redirect('admin/x').
  */
 function redirect_self(): void
 {
@@ -24,7 +24,7 @@ function redirect_self(): void
  *   dropped so a new filter always starts at page 1.
  * - export/export_excel params are always stripped.
  *
- * $path: relative script path, e.g. 'admin/bookings.php'
+ * $path: relative script path, e.g. 'admin/bookings'
  */
 function qs_url(string $path, array $over = [], array $filterKeys = ['page', 'sort', 'dir', 'q', 'search', 'status', 'payment', 'view', 'range', 'from', 'to', 'role', 'filter', 'ground', 'rating']): string
 {

@@ -23,7 +23,7 @@ foreach ($rows as $g) {
         'price' => $price,
         'lat' => (float)$g['latitude'],
         'lng' => (float)$g['longitude'],
-        'url' => base_url('pages/ground.php?id=' . (int)$g['id']),
+        'url' => base_url('courts/' . (int)$g['id']),
     ];
 }
 echo json_encode($out);

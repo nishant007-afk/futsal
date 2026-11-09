@@ -2,12 +2,12 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (!is_logged_in()) {
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $pending = $_SESSION['pending_password_change'] ?? null;
 if (!$pending || !isset($pending['user_id'], $pending['hash']) || (int)$pending['user_id'] !== (int)$_SESSION['user_id']) {
-    redirect('pages/security.php');
+    redirect('security');
 }
 
 $me = current_user();
@@ -38,14 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'You\'re sending codes too quickly.',
                 'Wait ' . format_otp_wait($cooldown) . ' before requesting another code.',
                 'Check your inbox for the latest code, or try again shortly.',
-                'pages/change_password_otp.php'
+                'change-password-otp'
             );
-            redirect('pages/change_password_otp.php');
+            redirect('change-password-otp');
         }
         $code = issue_otp($me['email'], 'password_change');
         if (send_otp_mail($me['email'], $code, 'password_change')) {
             set_flash('success', 'A new security code has been sent to your email.');
-            redirect('pages/change_password_otp.php');
+            redirect('change-password-otp');
         } else {
             error_log('OTP email delivery failed for purpose: password_change');
             $codeSent = true;
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             unset($_SESSION['pending_password_change']);
             set_flash('success', 'Your password has been updated.');
-            redirect('index.php');
+            redirect('/');
         } else {
             $errors['otp'] = otp_error_message($me['email'], 'password_change', $otp);
         }
@@ -73,7 +73,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="form-card lg">
     <div class="form-head">
         <div class="title-back-row">
-            <a href="<?php echo base_url('pages/security.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('security'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Confirm security code</h1>
         </div>
     </div>
@@ -120,7 +120,7 @@ require __DIR__ . '/../includes/header.php';
             </span>
         </button>
     </form>
-    <p class="form-foot"><a href="<?php echo base_url('pages/security.php'); ?>">Start over</a></p>
+    <p class="form-foot"><a href="<?php echo base_url('security'); ?>">Start over</a></p>
 </div>
 
 <script>

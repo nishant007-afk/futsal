@@ -9,11 +9,11 @@ $uid = (int)$_SESSION['user_id'];
 $userRole = $user['role'] ?? 'user';
 $today = date('Y-m-d');
 
-$backUrl = 'index.php';
+$backUrl = '/';
 if ($userRole === 'admin') {
-    $backUrl = 'admin/dashboard.php';
+    $backUrl = 'admin/dashboard';
 } elseif ($userRole === 'manager') {
-    $backUrl = 'manager/dashboard.php';
+    $backUrl = 'manager/dashboard';
 }
 
 $maxBytes = 2 * 1024 * 1024;
@@ -26,9 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             'Upload limit reached.',
             'You\'ve uploaded too many photos in the last hour.',
             'Wait a while and try again.',
-            'pages/profile.php'
+            'profile'
         );
-        redirect('pages/profile.php');
+        redirect('profile');
     }
     if (!isset($_FILES['avatar']) || $_FILES['avatar']['error'] === UPLOAD_ERR_NO_FILE) {
         $errors['avatar'] = 'Choose a photo to upload first.';
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 }
                 $stmt = $conn->prepare('UPDATE users SET avatar = ? WHERE id = ?');
                 $stmt->bind_param('si', $filename, $_SESSION['user_id']);
-                if ($stmt->execute()) { set_flash('success', 'Profile photo updated.'); redirect('pages/profile.php'); }
+                if ($stmt->execute()) { set_flash('success', 'Profile photo updated.'); redirect('profile'); }
                 else { unlink($dest); $errors['avatar'] = 'Could not save the photo.'; }
             } else { $errors['avatar'] = 'Could not save the upload.'; }
         }
@@ -71,9 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $stmt = $conn->prepare('UPDATE users SET avatar = ? WHERE id = ?');
         $empty = '';
         $stmt->bind_param('si', $empty, $_SESSION['user_id']);
-        if ($stmt->execute()) { set_flash('success', 'Profile photo removed.'); redirect('pages/profile.php'); }
+        if ($stmt->execute()) { set_flash('success', 'Profile photo removed.'); redirect('profile'); }
     }
-    redirect('pages/profile.php');
+    redirect('profile');
 }
 
 // Role-tailored data fetching
@@ -233,56 +233,56 @@ require __DIR__ . '/../includes/header.php';
 
     <!-- Quick links -->
     <div class="pfl-card pfl-links">
-        <a href="<?php echo base_url('pages/settings_account.php'); ?>" class="pfl-link">
+        <a href="<?php echo base_url('settings/account'); ?>" class="pfl-link">
             <span class="pfl-link-icon"><i class="fa-solid fa-user-pen"></i></span>
             <span class="pfl-link-text">Edit profile</span>
             <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
         </a>
         <?php if ($userRole === 'manager'): ?>
-            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('manager/grounds'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-store"></i></span>
                 <span class="pfl-link-text">My courts</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
-            <a href="<?php echo base_url('manager/bookings.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('manager/bookings'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-list-check"></i></span>
                 <span class="pfl-link-text">Bookings console</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
-            <a href="<?php echo base_url('manager/subscription.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('manager/subscription'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-credit-card"></i></span>
                 <span class="pfl-link-text">Subscription &amp; billing</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
         <?php elseif ($userRole === 'admin'): ?>
-            <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('admin/dashboard'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-chart-line"></i></span>
                 <span class="pfl-link-text">Admin dashboard</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
-            <a href="<?php echo base_url('admin/grounds.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('admin/grounds'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-store"></i></span>
                 <span class="pfl-link-text">Platform courts</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
-            <a href="<?php echo base_url('admin/settlements.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('admin/settlements'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                 <span class="pfl-link-text">Billing &amp; settlements</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
         <?php else: ?>
-            <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('my-bookings'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-calendar-check"></i></span>
                 <span class="pfl-link-text">My bookings</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
-            <a href="<?php echo base_url('pages/favorites.php'); ?>" class="pfl-link">
+            <a href="<?php echo base_url('favorites'); ?>" class="pfl-link">
                 <span class="pfl-link-icon"><i class="fa-solid fa-heart"></i></span>
                 <span class="pfl-link-text">Saved courts</span>
                 <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
             </a>
         <?php endif; ?>
-        <a href="<?php echo base_url('pages/settings.php'); ?>" class="pfl-link">
+        <a href="<?php echo base_url('settings'); ?>" class="pfl-link">
             <span class="pfl-link-icon"><i class="fa-solid fa-gear"></i></span>
             <span class="pfl-link-text">Settings</span>
             <i class="fa-solid fa-chevron-right pfl-link-chevr"></i>
@@ -294,24 +294,24 @@ require __DIR__ . '/../includes/header.php';
         <div class="pfl-card pfl-role-panel">
             <div class="pfl-panel-head">
                 <h3>Venue overview</h3>
-                <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="btn btn-outline btn-sm">Manager dashboard <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="<?php echo base_url('manager/dashboard'); ?>" class="btn btn-outline btn-sm">Manager dashboard <i class="fa-solid fa-arrow-right"></i></a>
             </div>
             <p class="muted text-sm" style="margin:0 0 16px;">Manage your venue listings, schedules, walk-ins, and direct player settlements.</p>
             <div class="pfl-mini-actions">
-                <a href="<?php echo base_url('manager/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
-                <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> Add court</a>
+                <a href="<?php echo base_url('manager/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Walk-in booking</a>
+                <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> Add court</a>
             </div>
         </div>
     <?php elseif ($userRole === 'admin'): ?>
         <div class="pfl-card pfl-role-panel">
             <div class="pfl-panel-head">
                 <h3>Platform administration</h3>
-                <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="btn btn-outline btn-sm">Admin console <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="<?php echo base_url('admin/dashboard'); ?>" class="btn btn-outline btn-sm">Admin console <i class="fa-solid fa-arrow-right"></i></a>
             </div>
             <p class="muted text-sm" style="margin:0 0 16px;">Full platform privileges: verify venues, reconcile manager fees, and publish system broadcasts.</p>
             <div class="pfl-mini-actions">
-                <a href="<?php echo base_url('admin/announce.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-bullhorn"></i> New broadcast</a>
-                <a href="<?php echo base_url('admin/settlements.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-hand-holding-dollar"></i> Review settlements</a>
+                <a href="<?php echo base_url('admin/announce'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-bullhorn"></i> New broadcast</a>
+                <a href="<?php echo base_url('admin/settlements'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-hand-holding-dollar"></i> Review settlements</a>
             </div>
         </div>
     <?php else: ?>
@@ -330,7 +330,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if (!empty($upcoming)): ?>
                     <div class="pfl-booking-list">
                         <?php foreach ($upcoming as $b): ?>
-                            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
+                            <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="pfl-booking-item">
                                 <div class="pfl-booking-date">
                                     <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
                                     <span class="pfl-booking-month"><?php echo e(date('M', strtotime($b['booking_date']))); ?></span>
@@ -347,7 +347,7 @@ require __DIR__ . '/../includes/header.php';
                     <div class="pfl-empty">
                         <i class="fa-regular fa-calendar-xmark"></i>
                         <p>No upcoming bookings</p>
-                        <a href="<?php echo base_url('pages/courts.php'); ?>" class="btn btn-primary btn-sm">Find a court</a>
+                        <a href="<?php echo base_url('courts'); ?>" class="btn btn-primary btn-sm">Find a court</a>
                     </div>
                 <?php endif; ?>
             </div>
@@ -356,7 +356,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if (!empty($past)): ?>
                     <div class="pfl-booking-list">
                         <?php foreach ($past as $b): ?>
-                            <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="pfl-booking-item">
+                            <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="pfl-booking-item">
                                 <div class="pfl-booking-date">
                                     <span class="pfl-booking-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
                                     <span class="pfl-booking-month"><?php echo e(date('M', strtotime($b['booking_date']))); ?></span>

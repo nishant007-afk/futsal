@@ -15,7 +15,7 @@ $faqCategories = [
         'items' => [
             [
                 'q' => 'How do I book a futsal court on GoalSpace?',
-                'a' => 'Browse open venues in the <a href="' . base_url('pages/courts.php') . '">courts directory</a>, pick your court, choose an available date and time slot, and confirm. Your booking is locked instantly.'
+                'a' => 'Browse open venues in the <a href="' . base_url('courts') . '">courts directory</a>, pick your court, choose an available date and time slot, and confirm. Your booking is locked instantly.'
             ],
             [
                 'q' => 'How long is a time slot held during checkout?',
@@ -31,7 +31,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do we check in at the futsal venue?',
-                'a' => 'Arrive 10 minutes before kickoff and show your booking confirmation or receipt from <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a> at the venue counter.'
+                'a' => 'Arrive 10 minutes before kickoff and show your booking confirmation or receipt from <a href="' . base_url('my-bookings') . '">My bookings</a> at the venue counter.'
             ],
         ]
     ],
@@ -52,7 +52,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'Where can I find and download my booking receipt?',
-                'a' => 'Receipts are available immediately in <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>. You can view, print, or download a digital copy anytime.'
+                'a' => 'Receipts are available immediately in <a href="' . base_url('my-bookings') . '">My bookings</a>. You can view, print, or download a digital copy anytime.'
             ],
         ]
     ],
@@ -65,7 +65,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do I cancel or reschedule an existing reservation?',
-                'a' => 'Open <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>, locate your upcoming match, and click <strong>Cancel</strong> or <strong>Reschedule</strong>. You will see the policy breakdown before confirming.'
+                'a' => 'Open <a href="' . base_url('my-bookings') . '">My bookings</a>, locate your upcoming match, and click <strong>Cancel</strong> or <strong>Reschedule</strong>. You will see the policy breakdown before confirming.'
             ],
             [
                 'q' => 'What happens if rain or weather makes an outdoor court unplayable?',
@@ -78,15 +78,15 @@ $faqCategories = [
         'items' => [
             [
                 'q' => 'How do I register or sign in?',
-                'a' => 'Click <a href="' . base_url('pages/register.php') . '">Sign Up</a> to create an account with your email and phone, or log in instantly using your Google account.'
+                'a' => 'Click <a href="' . base_url('register') . '">Sign Up</a> to create an account with your email and phone, or log in instantly using your Google account.'
             ],
             [
                 'q' => 'What should I do if I forget my password?',
-                'a' => 'Click <a href="' . base_url('pages/forgot_password.php') . '">Forgot password?</a> on the login page. Enter your registered email, and we\'ll send a secure one-time verification code to reset it.'
+                'a' => 'Click <a href="' . base_url('forgot-password') . '">Forgot password?</a> on the login page. Enter your registered email, and we\'ll send a secure one-time verification code to reset it.'
             ],
             [
                 'q' => 'Can I change my registered phone number or email address?',
-                'a' => 'Yes. Navigate to your <a href="' . base_url('pages/profile.php') . '">Profile Settings</a> to update contact information and security credentials.'
+                'a' => 'Yes. Navigate to your <a href="' . base_url('profile') . '">Profile Settings</a> to update contact information and security credentials.'
             ],
         ]
     ],
@@ -95,11 +95,11 @@ $faqCategories = [
         'items' => [
             [
                 'q' => 'How do I list my futsal court on GoalSpace?',
-                'a' => 'Register as a <a href="' . base_url('pages/register.php?role=manager') . '">Manager</a>. From your manager dashboard, go to My Grounds and click Add Ground to set hourly rates, surface specs, photos, and location.'
+                'a' => 'Register as a <a href="' . base_url('register/manager') . '">Manager</a>. From your manager dashboard, go to My courts and click Add court to set hourly rates, surface specs, photos, and location.'
             ],
             [
                 'q' => 'How do I set up my payment QR code?',
-                'a' => 'In My Grounds, click Edit on your venue and upload your merchant QR image (Fonepay / eSewa / Khalti). Players scan this QR code directly during checkout.'
+                'a' => 'In My courts, click Edit on your venue and upload your merchant QR image (Fonepay / eSewa / Khalti). Players scan this QR code directly during checkout.'
             ],
             [
                 'q' => 'How do I record cash payments collected at the arena?',
@@ -107,7 +107,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'Can I block dates for private tournaments or maintenance?',
-                'a' => 'Yes. Under Ground Settings, use Blocked Dates to close specific hours, whole days, or custom maintenance windows from public view.'
+                'a' => 'Yes. Under your court settings, use Blocked dates to close specific hours, whole days, or custom maintenance windows from public view.'
             ],
             [
                 'q' => 'How do promo codes work?',
@@ -115,7 +115,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How does the manager monthly subscription and billing work?',
-                'a' => 'Venue partners pay a flat monthly subscription charge (plus a one-time setup fee) to list courts, accept online reservations, and use management tools. GoalSpace charges 0% commission on your court bookings. You can review invoices and submit renewal confirmations directly from <a href="' . base_url('manager/subscription.php') . '">Subscription & Billing</a>.'
+                'a' => 'Venue partners pay a flat monthly subscription charge (plus a one-time setup fee) to list courts, accept online reservations, and use management tools. GoalSpace charges 0% commission on your court bookings. You can review invoices and submit renewal confirmations directly from <a href="' . base_url('manager/subscription') . '">Subscription & Billing</a>.'
             ],
         ]
     ],
@@ -128,7 +128,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do I pay and renew my monthly subscription?',
-                'a' => 'Transfer your fee via eSewa, Khalti, or Bank Transfer to GoalSpace\'s official platform accounts shown in your <a href="' . base_url('manager/subscription.php') . '">Subscription & Billing</a> dashboard, then click "Confirm Renewal". Admin verifies and extends your billing cycle within 2 hours.'
+                'a' => 'Transfer your fee via eSewa, Khalti, or Bank Transfer to GoalSpace\'s official platform accounts shown in your <a href="' . base_url('manager/subscription') . '">Subscription & Billing</a> dashboard, then click "Confirm Renewal". Admin verifies and extends your billing cycle within 2 hours.'
             ],
             [
                 'q' => 'What happens if my subscription is overdue?',
@@ -141,7 +141,7 @@ $faqCategories = [
         'items' => [
             [
                 'q' => 'How do I contact customer support?',
-                'a' => 'Email <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or submit an inquiry through our <a href="' . base_url('pages/page.php?slug=contact') . '">contact form</a>. Our team responds within regular business hours.'
+                'a' => 'Email <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or submit an inquiry through our <a href="' . base_url('contact') . '">contact form</a>. Our team responds within regular business hours.'
             ],
             [
                 'q' => 'What browsers and devices are supported?',
@@ -161,7 +161,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head reveal">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">Frequently asked questions</h1>
     </div>
 </div>
@@ -172,10 +172,7 @@ require __DIR__ . '/../includes/header.php';
         <input type="search" id="faqSearch" placeholder="Search questions or keywords..." autocomplete="off" aria-label="Search questions">
         <button type="button" class="faq-search-clear" id="faqSearchClear" aria-label="Clear search" hidden><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <div class="faq-actions">
-        <span class="faq-count-badge" id="faqCount"><?php echo $totalFaqCount; ?> questions</span>
-        <button type="button" class="faq-toggle-all" id="faqToggleAll" aria-expanded="false"><i class="fa-solid fa-arrows-up-down"></i> <span id="faqToggleAllText">Expand all</span></button>
-    </div>
+    <span class="faq-count-badge" id="faqCount"><?php echo $totalFaqCount; ?> questions</span>
 </div>
 
 <div class="faq-sections" id="faqSections">
@@ -204,7 +201,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($logged_in && $isManager): ?>
 <div class="notice faq-help" style="margin-top:24px;">
     <i class="fa-solid fa-circle-info"></i>
-    <span>Managing a court? See the <a href="<?php echo base_url('pages/page.php?slug=help#for-managers'); ?>">manager documentation</a> for ground setup and booking operations.</span>
+    <span>Managing a court? See the <a href="<?php echo base_url('help#for-managers'); ?>">manager documentation</a> for court setup and booking operations.</span>
 </div>
 <?php endif; ?>
 
@@ -217,7 +214,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="faq-footer-actions">
             <a class="btn btn-outline btn-sm" href="https://wa.me/9779800000000" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
             <a class="btn btn-outline btn-sm" href="tel:+9779800000000"><i class="fa-solid fa-phone"></i> Call us</a>
-            <a class="btn btn-primary btn-sm" href="<?php echo base_url('pages/page.php?slug=contact'); ?>"><i class="fa-solid fa-envelope"></i> Contact form</a>
+            <a class="btn btn-primary btn-sm" href="<?php echo base_url('contact'); ?>"><i class="fa-solid fa-envelope"></i> Contact form</a>
         </div>
     </div>
 </div>

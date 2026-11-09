@@ -59,9 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $invalid = array_diff($slugs, array_keys($legal));
 
     if (!empty($invalid) || !in_array($scope, $validScopes, true)) {
-        set_flash_error('Invalid selection.', 'One of your choices was not recognised.', 'Please use the form below.', 'admin/notify_policy.php');
+        set_flash_error('Invalid selection.', 'One of your choices was not recognised.', 'Please use the form below.', 'admin/notify-policy');
     } elseif (empty($slugs)) {
-        set_flash_error('Nothing selected.', 'No pages were selected.', 'Choose the pages you updated.', 'admin/notify_policy.php');
+        set_flash_error('Nothing selected.', 'No pages were selected.', 'Choose the pages you updated.', 'admin/notify-policy');
     } else {
         $already = setting('policy_notice_sent') === date('Y-m-d');
         if ($already && !$force) {
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Already sent today.',
                 'A notice was already sent today (' . setting('policy_notice_sent') . ').',
                 'Check "Force resend" if you really want to send another.',
-                'admin/notify_policy.php'
+                'admin/notify-policy'
             );
         } else {
             $n = notify_policy_update($slugs, date('F j, Y'), $scope);
@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : 'No users matched that scope.');
         }
     }
-    redirect('admin/notify_policy.php');
+    redirect('admin/notify-policy');
 }
 
 $page_title = 'Announce Policy Update';
@@ -88,7 +88,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="content-hero">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Broadcasts &amp; announcements</h1>
     </div>
     <div class="hero-subtext">
@@ -98,11 +98,11 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <nav class="subtabs" aria-label="Broadcast type">
-    <a class="subtab" href="<?php echo base_url('admin/announce.php'); ?>"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> General announcement</a>
-    <a class="subtab is-active" href="<?php echo base_url('admin/notify_policy.php'); ?>" aria-current="page"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Policy update notice</a>
+    <a class="subtab" href="<?php echo base_url('admin/announce'); ?>"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> General announcement</a>
+    <a class="subtab is-active" href="<?php echo base_url('admin/notify-policy'); ?>" aria-current="page"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Policy update notice</a>
 </nav>
 
-<form method="post" action="" id="policyForm" novalidate data-count-url="<?php echo e(base_url('admin/notify_policy.php')); ?>">
+<form method="post" action="" id="policyForm" novalidate data-count-url="<?php echo e(base_url('admin/notify-policy')); ?>">
     <?php echo csrf_field(); ?>
     <div class="form-group">
         <strong>Pages that were updated <span class="req">*</span></strong>

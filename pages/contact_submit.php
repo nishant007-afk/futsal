@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/functions.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('pages/page.php?slug=contact');
+    redirect('contact');
 }
 
 verify_csrf();
@@ -11,16 +11,16 @@ verify_csrf();
 // Bot protection: honeypot + IP rate limit (5 messages/IP/hour)
 if (is_honeypot_filled()) {
     set_flash('success', 'Thanks for reaching out. We\'ll get back to you soon.');
-    redirect('pages/page.php?slug=contact');
+    redirect('contact');
 }
 if (rate_limit_exceeded('contact', 5, 3600)) {
     set_flash_error(
         'Too many messages.',
         'You\'ve sent too many contact messages recently.',
         'Please wait an hour before trying again.',
-        'pages/page.php?slug=contact'
+        'contact'
     );
-    redirect('pages/page.php?slug=contact');
+    redirect('contact');
 }
 
 $errors = [];
@@ -46,7 +46,7 @@ if ($errors) {
         set_flash('error', $msg);
     }
     flash_form($errors, $_POST);
-    redirect('pages/page.php?slug=contact');
+    redirect('contact');
 }
 
 $ip = client_ip();
@@ -66,7 +66,7 @@ foreach ($admins as $a) {
         'New contact message: ' . $subject,
         $name . ' (' . $email . ') wrote about ' . $topic . ': ' . mb_substr($message, 0, 120) . '…',
         'fa-paper-plane',
-        'admin/contact_messages.php'
+        'admin/contact-messages'
     );
 }
 
@@ -77,4 +77,4 @@ $headers = "From: GoalSpace <noreply@goalspace.com>\r\nReply-To: {$email}\r\n";
 @mail($to, $mailSubject, $body, $headers);
 
 set_flash('success', 'Thanks for reaching out! We\'ll get back to you soon.');
-redirect('pages/page.php?slug=contact');
+redirect('contact');

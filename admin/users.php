@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
             'You can\'t delete your own account.',
             'Deleting it would lock you out of the platform.',
             'Use the role switcher to manage your account instead.',
-            'admin/users.php'
+            'admin/users'
         );
     } else {
         // Prevent deleting the last admin
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
                     'Cannot delete the last admin.',
                     'This would lock out all administrators.',
                     'Promote another user to admin first.',
-                    'admin/users.php'
+                    'admin/users'
                 );
                 redirect_self();
             }
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
                 'Could not delete that user.',
                 'The account may have already been removed.',
                 'Refresh the user list to confirm the current state.',
-                'admin/users.php'
+                'admin/users'
             );
         }
     }
@@ -123,7 +123,7 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
         $exportUsers = filter_rows_by_date($exportUsers, 'joined_date', $f_from, $f_to);
     }
 
-    $rows = [['ID', 'Name', 'Email', 'Phone', 'Role', 'Grounds Owned', 'Joined At']];
+    $rows = [['ID', 'Name', 'Email', 'Phone', 'Role', 'Courts owned', 'Joined At']];
     foreach ($exportUsers as $u) {
         $rows[] = [$u['id'], $u['name'], $u['email'], $u['phone'] ?? '', $u['role'], $u['grounds_owned'], $u['created_at']];
     }
@@ -190,7 +190,7 @@ require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Manage users</h1>
         <div class="actions">
@@ -201,8 +201,8 @@ require __DIR__ . '/../includes/header.php';
                     <?php echo $totalUsers; ?> user<?php echo $totalUsers === 1 ? '' : 's'; ?>
                 <?php endif; ?>
             </span>
-            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/users.php?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+            <a href="<?php echo base_url('admin/users?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo base_url('admin/users?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
@@ -210,7 +210,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('admin/users.php'); ?>" class="courts-search" data-ajax-results="usersResults">
+    <form method="get" action="<?php echo base_url('admin/users'); ?>" class="courts-search" data-ajax-results="usersResults">
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -227,12 +227,12 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="toolbar-actions">
                 <?php if ($search !== '' || $roleFilter !== '' || $f_from !== '' || $f_to !== ''): ?>
-                    <a href="<?php echo base_url('admin/users.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
+                    <a href="<?php echo base_url('admin/users'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
     </form>
-    <?php echo date_range_toolbar(fn($o) => qs_url('admin/users.php', $o), $f_from, $f_to, $f_range, 'usersResults'); ?>
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/users', $o), $f_from, $f_to, $f_range, 'usersResults'); ?>
 </div>
 
 <div id="usersResults" class="reveal">
@@ -240,11 +240,11 @@ require __DIR__ . '/../includes/header.php';
         <table class="users-table">
             <thead>
                 <tr>
-                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-name'); ?>
-                    <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-email'); ?>
-                    <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-role'); ?>
+                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-name'); ?>
+                    <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-email'); ?>
+                    <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-role'); ?>
                     <th class="num col-courts">Courts owned</th>
-                    <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users.php', $o), '', 'col-joined'); ?>
+                    <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-joined'); ?>
                     <th class="col-actions">Actions</th>
                 </tr>
             </thead>
@@ -261,7 +261,7 @@ require __DIR__ . '/../includes/header.php';
                         <td data-label="Joined" class="cell-joined"><?php echo date('M j, Y', strtotime($u['created_at'])); ?></td>
                         <td data-label="Actions" class="cell-actions">
                             <div class="actions">
-                                <a href="<?php echo base_url('admin/edit_user.php?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm action-btn-icon" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
+                                <a href="<?php echo base_url('admin/edit-user?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm action-btn-icon" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
                                 <form method="post" action="" class="role-switch<?php echo (int)$u['id'] === $affectedId ? ' has-error' : ''; ?>" data-role="<?php echo e($u['role']); ?>" novalidate>
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="id" value="<?php echo (int)$u['id']; ?>">
@@ -291,7 +291,7 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 
-    <?php echo pagination_html(fn($p) => qs_url('admin/users.php', ['page' => $p]), $page, $totalPages, 'Users pages', 'usersResults'); ?>
+    <?php echo pagination_html(fn($p) => qs_url('admin/users', ['page' => $p]), $page, $totalPages, 'Users pages', 'usersResults'); ?>
 </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

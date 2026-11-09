@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_delete']) || is
             'Select at least one review first.',
             'Tick the checkboxes next to the reviews you want to delete.',
             'Refresh the reviews list and try again.',
-            'admin/reviews.php'
+            'admin/reviews'
         );
     } else {
         $in = implode(',', array_fill(0, count($ids), '?'));
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_delete']) || is
             $deleted = $stmt->affected_rows;
             set_flash('success', 'Deleted ' . $deleted . ' review' . ($deleted === 1 ? '' : 's') . '.');
         } else {
-            set_flash_error('Could not delete the selected reviews.', 'Nothing was removed.', 'Refresh the reviews list and try again.', 'admin/reviews.php');
+            set_flash_error('Could not delete the selected reviews.', 'Nothing was removed.', 'Refresh the reviews list and try again.', 'admin/reviews');
         }
     }
     redirect_self();
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_review'])) {
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         set_flash('success', 'Review deleted successfully.');
     } else {
-        set_flash_error('Could not delete review.', 'The review may have already been removed.', 'Refresh to view current reviews.', 'admin/reviews.php');
+        set_flash_error('Could not delete review.', 'The review may have already been removed.', 'Refresh to view current reviews.', 'admin/reviews');
     }
     redirect_self();
 }
@@ -143,9 +143,9 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">Court reviews &amp; moderation</h1>
-        <a href="<?php echo e(base_url('admin/reviews.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export" style="margin-inline-start:auto;" title="Export the filtered list as CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
+        <a href="<?php echo e(base_url('admin/reviews?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export" style="margin-inline-start:auto;" title="Export the filtered list as CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
 </div>
 
@@ -165,7 +165,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('admin/reviews.php'); ?>" class="courts-search">
+    <form method="get" action="<?php echo base_url('admin/reviews'); ?>" class="courts-search">
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -191,29 +191,29 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filter</button>
             <?php if ($f_ground > 0 || $f_rating > 0 || $f_search !== '' || $f_from !== '' || $f_to !== ''): ?>
-                <a href="<?php echo base_url('admin/reviews.php'); ?>" class="btn btn-outline btn-sm">Reset</a>
+                <a href="<?php echo base_url('admin/reviews'); ?>" class="btn btn-outline btn-sm">Reset</a>
             <?php endif; ?>
         </div>
     </form>
-    <?php echo date_range_toolbar(fn($o) => qs_url('admin/reviews.php', $o), $f_from, $f_to, $f_range); ?>
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/reviews', $o), $f_from, $f_to, $f_range); ?>
 </div>
 
 <?php /* Bulk delete. The row-level Delete buttons submit their own (hidden)
          forms rendered below via the HTML form="" attribute, so no <form> is
          nested inside this bulk form - nesting one would make the parser drop
          the inner form tag and leak that row's action into the bulk submission. */ ?>
-<form class="bulk-form" method="post" action="<?php echo base_url('admin/reviews.php'); ?>">
+<form class="bulk-form" method="post" action="<?php echo base_url('admin/reviews'); ?>">
     <?php echo csrf_field(); ?>
     <div class="table-wrap reveal">
         <table class="data-table">
             <thead>
                 <tr>
                     <th class="bulk-col"><input type="checkbox" class="bulk-all" aria-label="Select all reviews"></th>
-                    <?php echo sort_th('Court', 'court', $reviewSortKeys, fn($o) => qs_url('admin/reviews.php', $o)); ?>
+                    <?php echo sort_th('Court', 'court', $reviewSortKeys, fn($o) => qs_url('admin/reviews', $o)); ?>
                     <th>Player</th>
-                    <?php echo sort_th('Rating', 'rating', $reviewSortKeys, fn($o) => qs_url('admin/reviews.php', $o)); ?>
+                    <?php echo sort_th('Rating', 'rating', $reviewSortKeys, fn($o) => qs_url('admin/reviews', $o)); ?>
                     <th>Feedback</th>
-                    <?php echo sort_th('Date', 'date', $reviewSortKeys, fn($o) => qs_url('admin/reviews.php', $o)); ?>
+                    <?php echo sort_th('Date', 'date', $reviewSortKeys, fn($o) => qs_url('admin/reviews', $o)); ?>
                     <th style="text-align:right;">Action</th>
                 </tr>
             </thead>
@@ -227,7 +227,7 @@ require __DIR__ . '/../includes/header.php';
                         <tr>
                             <td class="bulk-col"><input type="checkbox" class="bulk-check" name="ids[]" value="<?php echo (int)$rv['id']; ?>" aria-label="Select review by <?php echo e($rv['user_name']); ?> on <?php echo e($rv['ground_name']); ?>"></td>
                             <td data-label="Court">
-                                <strong><a href="<?php echo base_url('pages/ground.php?id=' . (int)$rv['ground_id']); ?>" target="_blank" rel="noopener"><?php echo e($rv['ground_name']); ?></a></strong>
+                                <strong><a href="<?php echo base_url('courts/' . (int)$rv['ground_id']); ?>" target="_blank" rel="noopener"><?php echo e($rv['ground_name']); ?></a></strong>
                             </td>
                             <td data-label="Player">
                                 <div><?php echo e($rv['user_name']); ?></div>
@@ -269,13 +269,13 @@ require __DIR__ . '/../includes/header.php';
          visible buttons above point at them with the form="" attribute. */ ?>
 <div hidden>
     <?php foreach ($pageReviews as $rv): ?>
-        <form method="post" action="<?php echo base_url('admin/reviews.php'); ?>" id="review-del-<?php echo (int)$rv['id']; ?>">
+        <form method="post" action="<?php echo base_url('admin/reviews'); ?>" id="review-del-<?php echo (int)$rv['id']; ?>">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="delete_review" value="<?php echo (int)$rv['id']; ?>">
         </form>
     <?php endforeach; ?>
 </div>
 
-<?php echo pagination_html(fn($p) => qs_url('admin/reviews.php', ['page' => $p]), $page, $totalPages, 'Review pages'); ?>
+<?php echo pagination_html(fn($p) => qs_url('admin/reviews', ['page' => $p]), $page, $totalPages, 'Review pages'); ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

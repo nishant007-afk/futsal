@@ -16,7 +16,7 @@ function notify_user(int $user_id, string $title, string $body = '', string $ico
 function goalspace_email_html(string $title, string $greeting, string $bodyHtml, string $footerNote = '', string $previewText = ''): string
 {
     $esc = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-    $contactUrl = absolute_url('pages/page.php?slug=contact');
+    $contactUrl = absolute_url('contact');
     $siteUrl = absolute_url('');
     $customLogo = (string)env('MAIL_LOGO_URL', '');
     $logoUrl = $customLogo !== '' ? $customLogo : 'cid:goalspace-logo@goalspace.app';

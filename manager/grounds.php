@@ -16,9 +16,9 @@ if (isset($_GET['edit'])) {
             'We couldn\'t find that court.',
             'It may have been removed, or it isn\'t linked to your account.',
             'Refresh your courts list to see what you can manage.',
-            'manager/grounds.php'
+            'manager/grounds'
         );
-        redirect('manager/grounds.php');
+        redirect('manager/grounds');
     }
 }
 
@@ -82,14 +82,14 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$showEditor): ?>
 <!-- ======================= DEFAULT VIEW: MY COURTS ======================= -->
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('manager/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <div>
             <h1 class="page-title">My courts</h1>
         </div>
         <div class="actions">
-            <a href="<?php echo base_url('manager/promos.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
-            <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add court</a>
+            <a href="<?php echo base_url('manager/promos'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-tags"></i> Promo codes</a>
+            <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add court</a>
         </div>
     </div>
 </div>
@@ -98,7 +98,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="toast toast-warning toast-inline reveal" role="status" style="margin-bottom: 24px;">
         <div class="toast-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
         <div class="toast-content">
-            <div class="toast-msg"><strong><?php echo e($subStatus['label']); ?>:</strong> Courts are hidden from players until your subscription is active. <a href="<?php echo base_url('manager/subscription.php'); ?>" style="text-decoration: underline; font-weight: 700;">Pay subscription</a></div>
+            <div class="toast-msg"><strong><?php echo e($subStatus['label']); ?>:</strong> Courts are hidden from players until your subscription is active. <a href="<?php echo base_url('manager/subscription'); ?>" style="text-decoration: underline; font-weight: 700;">Pay subscription</a></div>
         </div>
     </div>
 <?php endif; ?>
@@ -202,11 +202,11 @@ if ($grounds) {
                 <div class="mc-card-content">
                     <div class="mc-card-head-row">
                         <h3 class="mc-card-title">
-                            <a href="<?php echo base_url('manager/grounds.php?edit=' . (int)$g['id']); ?>"><?php echo e($g['name']); ?></a>
+                            <a href="<?php echo base_url('manager/grounds?edit=' . (int)$g['id']); ?>"><?php echo e($g['name']); ?></a>
                         </h3>
                         <?php $gRating = ground_rating((int)$g['id']); ?>
                         <?php if ($gRating['count'] > 0): ?>
-                            <a href="<?php echo base_url('pages/ground.php?id=' . (int)$g['id'] . '#reviews'); ?>" target="_blank" rel="noopener" class="badge badge-warning" title="<?php echo $gRating['count']; ?> review(s)" style="display:inline-flex; align-items:center; gap:4px; text-decoration:none;">
+                            <a href="<?php echo base_url('courts/' . (int)$g['id'] . '#reviews'); ?>" target="_blank" rel="noopener" class="badge badge-warning" title="<?php echo $gRating['count']; ?> review(s)" style="display:inline-flex; align-items:center; gap:4px; text-decoration:none;">
                                 <i class="fa-solid fa-star" style="color:#f59e0b; font-size:0.75rem;"></i> <?php echo number_format($gRating['avg'], 1); ?> (<?php echo $gRating['count']; ?>)
                             </a>
                         <?php endif; ?>
@@ -234,11 +234,11 @@ if ($grounds) {
                     </div>
 
                     <div class="mc-card-actions">
-                        <a href="<?php echo base_url('manager/grounds.php?edit=' . (int)$g['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Edit</a>
-                        <a href="<?php echo base_url('pages/ground.php?id=' . (int)$g['id']); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="View Public Listing"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
-                        <?php echo post_action_form(base_url('manager/grounds.php'), 'duplicate_ground', (string)(int)$g['id'], '<i class="fa-solid fa-copy"></i>', 'btn btn-outline btn-sm', 'Duplicate this ground?', 'Duplicate ground', ['title' => 'Duplicate court'], 'Duplicate ground?'); ?>
-                        <?php echo post_action_form(base_url('manager/grounds.php'), 'toggle_active', (string)(int)$g['id'], $toggleLabel, 'btn btn-outline btn-sm', $toggleConfirm, ($g['is_active'] ? 'Hide ' : 'Show ') . $g['name'] . ' from players', ['title' => 'Change visibility'], 'Change visibility?'); ?>
-                        <?php echo post_action_form(base_url('manager/grounds.php'), 'delete_ground', (string)(int)$g['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-sm', $deleteConfirm, 'Delete ' . $g['name'], ['title' => 'Delete court'], 'Delete court?'); ?>
+                        <a href="<?php echo base_url('manager/grounds?edit=' . (int)$g['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-pen"></i> Edit</a>
+                        <a href="<?php echo base_url('courts/' . (int)$g['id']); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="View Public Listing"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
+                        <?php echo post_action_form(base_url('manager/grounds'), 'duplicate_ground', (string)(int)$g['id'], '<i class="fa-solid fa-copy"></i>', 'btn btn-outline btn-sm', 'Duplicate this court?', 'Duplicate court', ['title' => 'Duplicate court'], 'Duplicate court?'); ?>
+                        <?php echo post_action_form(base_url('manager/grounds'), 'toggle_active', (string)(int)$g['id'], $toggleLabel, 'btn btn-outline btn-sm', $toggleConfirm, ($g['is_active'] ? 'Hide ' : 'Show ') . $g['name'] . ' from players', ['title' => 'Change visibility'], 'Change visibility?'); ?>
+                        <?php echo post_action_form(base_url('manager/grounds'), 'delete_ground', (string)(int)$g['id'], '<i class="fa-solid fa-trash"></i>', 'btn btn-danger btn-sm', $deleteConfirm, 'Delete ' . $g['name'], ['title' => 'Delete court'], 'Delete court?'); ?>
                     </div>
                 </div>
             </div>
@@ -249,20 +249,20 @@ if ($grounds) {
         <span class="big" style="margin-bottom: 14px; display: inline-flex;"><i class="fa-solid fa-store"></i></span>
         <h3 style="margin: 0 0 8px 0; font-size: 1.3rem;">No courts added yet</h3>
         <p class="muted" style="max-width: 460px; margin: 0 auto 24px; font-size: 0.95rem;">You haven't listed any futsal courts yet. Add your court details, set prices, and upload photos to start receiving player bookings.</p>
-        <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Your First Court</a>
+        <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add your first court</a>
     </div>
 <?php endif; ?>
 
 <?php else: ?>
 <!-- ======================= COURT EDITOR VIEW (ADD / EDIT) ======================= -->
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('manager/grounds.php'); ?>" class="page-back-arrow" aria-label="Back to courts"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('manager/grounds'); ?>" class="page-back-arrow" aria-label="Back to courts"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title"><?php echo $editing ? 'Edit court: ' . e($editing['name']) : 'Add new court'; ?></h1>
         <div class="actions">
-            <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to my courts</a>
+            <a href="<?php echo base_url('manager/grounds'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to my courts</a>
             <?php if ($editing): ?>
-                <a href="<?php echo base_url('manager/grounds.php?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
+                <a href="<?php echo base_url('manager/grounds?add=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
             <?php endif; ?>
         </div>
     </div>
@@ -302,14 +302,14 @@ if ($grounds) {
                     <i class="fa-solid fa-images step-icon"></i> Media &amp; QR
                 </button>
                 <span class="editor-tabs-divider" aria-hidden="true"></span>
-                <a href="<?php echo base_url('manager/promos.php'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener">
+                <a href="<?php echo base_url('manager/promos'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener">
                     <i class="fa-solid fa-tags"></i> Promo Codes
                 </a>
             </div>
             <p class="editor-steps-progress" id="editorStepsProgress" role="status" aria-live="polite"></p>
             -->
 
-            <div class="editor-tabs-bar" role="tablist" aria-label="Court Configuration Sections">
+            <div class="editor-tabs-bar" role="tablist" aria-label="Court configuration sections">
                 <button type="button" class="editor-tab-btn active" data-tab="details" role="tab" aria-selected="true" aria-controls="panel-details">
                     <i class="fa-solid fa-circle-info"></i> Details
                 </button>
@@ -324,17 +324,16 @@ if ($grounds) {
                 </button>
                 <?php if ($editing): ?>
                 <button type="button" class="editor-tab-btn" data-tab="blocked" role="tab" aria-selected="false" aria-controls="panel-blocked">
-                    <i class="fa-solid fa-calendar-xmark"></i> Blocked Dates
+                    <i class="fa-solid fa-calendar-xmark"></i> Blocked dates
                 </button>
                 <?php else: ?>
-                <!-- New court: no id yet, so there are no dates to block. Not a tab (no
-                     data-tab) so the Back/Next chain and Create Ground button are untouched. -->
-                <button type="button" class="editor-tab-btn" disabled aria-disabled="true" title="Save the court first, then block dates here">
-                    <i class="fa-solid fa-lock"></i> Blocked Dates
+                <!-- New court: not in the Next/Back chain (no data-tab), but clickable so it opens a clear "save first" message. -->
+                <button type="button" class="editor-tab-btn editor-tab-locked" id="blockedTabLocked" aria-controls="panel-blocked" title="Save the court first, then block dates">
+                    <i class="fa-solid fa-lock"></i> Blocked dates
                 </button>
                 <?php endif; ?>
-                <a href="<?php echo base_url('manager/promos.php'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-tags"></i> Promo Codes
+                <a href="<?php echo base_url('manager/promos'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener" title="Manage promo codes (opens in a new tab)">
+                    <i class="fa-solid fa-tags"></i> Promo codes
                 </a>
 
             </div>
@@ -350,106 +349,101 @@ if ($grounds) {
                 <!-- TAB 1: BASIC DETAILS -->
                 <div class="editor-panel-card" id="panel-details" role="tabpanel">
                     <div class="panel-intro">
-                        <h3>Basic Court Information</h3>
+                        <h3>Court details</h3>
                     </div>
                     <div class="grid grid-2">
                         <div class="form-group<?php echo has_error($errors, 'name'); ?>">
                             <div class="input-group floating">
                                 <input type="text" id="name" name="name" value="<?php echo e($editing['name'] ?? ($name ?? '')); ?>" maxlength="100" placeholder=" " required>
-                                <label for="name">Ground Name <span class="req">*</span></label>
+                                <label for="name">Court name <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'name'); ?>
                         </div>
                         <div class="form-group">
                             <div class="input-group floating">
                                 <input type="text" id="court_number" name="court_number" value="<?php echo e($editing['court_number'] ?? ($court_number ?? '')); ?>" maxlength="20" placeholder=" ">
-                                <label for="court_number">Court Number or Label <span class="muted">(optional)</span></label>
+                                <label for="court_number">Court number or label <span class="muted">(optional)</span></label>
                             </div>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'location'); ?>">
                             <div class="input-group floating">
                                 <input type="text" id="location" name="location" value="<?php echo e($editing['location'] ?? ($location ?? '')); ?>" maxlength="255" placeholder=" " required>
-                                <label for="location">Neighborhood / Area <span class="req">*</span></label>
+                                <label for="location">Area or neighborhood <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'location'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'capacity'); ?>">
                             <div class="input-group floating">
                                 <input type="number" min="1" id="capacity" name="capacity" value="<?php echo e($editing['capacity'] ?? ($capacity ?? 10)); ?>" placeholder=" " required>
-                                <label for="capacity">Player Capacity <span class="req">*</span></label>
+                                <label for="capacity">Capacity (players) <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'capacity'); ?>
                         </div>
                         <div class="form-group span-full">
                             <div class="input-group floating">
                                 <input type="text" id="address" name="address" value="<?php echo e($editing['address'] ?? ($address ?? '')); ?>" maxlength="255" placeholder=" ">
-                                <label for="address">Full Street Address</label>
+                                <label for="address">Street address</label>
                             </div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <!-- KEPT (removed per request): the visible heading for this field was not
-                             wanted - the placeholder already says what to write. Kept here, commented
-                             out. The textarea carries aria-label with the same text so screen readers
-                             and the shared validation still have a field name to work with.
-                        <label for="description">Court Overview &amp; Highlights</label>
-                        -->
-                        <textarea id="description" name="description" rows="3" aria-label="Court Overview &amp; Highlights" placeholder="Describe your turf quality, lighting, parking, changing rooms, and amenities..."><?php echo e($editing['description'] ?? ($description ?? '')); ?></textarea>
+                        <!-- KEPT (removed per request): visible label not wanted; placeholder and aria-label describe the field. -->
+                        <textarea id="description" name="description" rows="3" aria-label="Court overview" placeholder="Describe the turf, lighting, parking, changing rooms, and amenities"><?php echo e($editing['description'] ?? ($description ?? '')); ?></textarea>
                     </div>
                     <div class="form-group" style="margin-top: 14px;">
                         <label class="check-line" for="is_active">
-                            <input type="checkbox" id="is_active" name="is_active" aria-label="Make this court visible and bookable for players" <?php echo !isset($editing) || $editing['is_active'] ? 'checked' : ''; ?>>
+                            <input type="checkbox" id="is_active" name="is_active" aria-label="Visible to players and open for booking" <?php echo !isset($editing) || $editing['is_active'] ? 'checked' : ''; ?>>
                             <span class="check-box"><i class="fa-solid fa-check"></i></span>
-                            <span><strong>Active status:</strong> Make this court visible and bookable for players</span>
+                            <span>Visible to players and open for booking</span>
                         </label>
                     </div>
                 </div>
 
-                <!-- TAB 2: PRICING & OPERATING HOURS -->
+                <!-- TAB 2: PRICING & HOURS -->
                 <div class="editor-panel-card" id="panel-pricing" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Pricing & Operating Hours</h3>
+                        <h3>Pricing &amp; hours</h3>
                     </div>
                     <div class="grid grid-2">
                         <div class="form-group<?php echo has_error($errors, 'price_per_hour'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_per_hour" name="price_per_hour" value="<?php echo e($editing['price_per_hour'] ?? ($price ?? '')); ?>" placeholder=" " required>
-                                <label for="price_per_hour">Regular Price / Hour (Rs) <span class="req">*</span></label>
+                                <label for="price_per_hour">Standard rate per hour (Rs) <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'price_per_hour'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'discount_price'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="discount_price" name="discount_price" value="<?php echo e($editing['discount_price'] ?? ''); ?>" placeholder=" ">
-                                <label for="discount_price">Special Promotional Rate (Rs) <span class="muted">(optional)</span></label>
+                                <label for="discount_price">Promotional rate per hour (Rs, optional)</label>
                             </div>
                             <?php field_error($errors, 'discount_price'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'price_weekend'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_weekend" name="price_weekend" value="<?php echo e($editing['price_weekend'] ?? ''); ?>" placeholder=" ">
-                                <label for="price_weekend">Weekend Rate / Hour (Rs) <span class="muted">(optional)</span></label>
+                                <label for="price_weekend">Weekend rate per hour (Rs, optional)</label>
                             </div>
                             <?php field_error($errors, 'price_weekend'); ?>
                         </div>
                         <div class="form-group">
-                            <label for="slot_interval">Booking Slot Duration</label>
+                            <label for="slot_interval">Slot length</label>
                             <select id="slot_interval" name="slot_interval">
-                                <option value="60" <?php echo (int)($editing['slot_interval'] ?? 60) === 60 ? 'selected' : ''; ?>>60 minutes (Standard)</option>
-                                <option value="30" <?php echo (int)($editing['slot_interval'] ?? 60) === 30 ? 'selected' : ''; ?>>30 minutes (Fast match)</option>
+                                <option value="60" <?php echo (int)($editing['slot_interval'] ?? 60) === 60 ? 'selected' : ''; ?>>60 minutes</option>
+                                <option value="30" <?php echo (int)($editing['slot_interval'] ?? 60) === 30 ? 'selected' : ''; ?>>30 minutes</option>
                             </select>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'open_time'); ?>">
                             <div class="input-group floating">
                                 <input type="time" id="open_time" name="open_time" value="<?php echo e($editing['open_time'] ?? '08:00'); ?>">
-                                <label for="open_time">Opening Time</label>
+                                <label for="open_time">Opens</label>
                             </div>
                             <?php field_error($errors, 'open_time'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'close_time'); ?>">
                             <div class="input-group floating">
                                 <input type="time" id="close_time" name="close_time" value="<?php echo e($editing['close_time'] ?? '22:00'); ?>">
-                                <label for="close_time">Closing Time</label>
+                                <label for="close_time">Closes</label>
                             </div>
                             <?php field_error($errors, 'close_time'); ?>
                         </div>
@@ -459,29 +453,19 @@ if ($grounds) {
                 <!-- TAB 3: LOCATION & PIN -->
                 <div class="editor-panel-card" id="panel-location" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Location & Pin</h3>
+                        <h3>Location &amp; pin</h3>
                     </div>
                     <?php include __DIR__ . '/../includes/views/ground_location_picker.php'; ?>
                 </div>
 
                 <?php if (!$editing): ?>
-                    <!-- NEW GROUND: MEDIA TAB DIRECTLY IN FORM -->
+                    <!-- NEW COURT: MEDIA TAB (inside the main form) -->
                     <div class="editor-panel-card" id="panel-media" role="tabpanel" hidden>
                         <div class="panel-intro">
-                            <h3>Photos & Payment QR</h3>
+                            <h3>Photos &amp; payment QR</h3>
                         </div>
                         <div class="media-block">
-                            <h4><i class="fa-solid fa-camera"></i> Court Photos</h4>
-                            <!-- KEPT (removed per request): plain file input with a "Choose files"
-                                 label, so photos could only be added through the file browser and
-                                 there was no visual target to drop onto. Now a drop zone; the
-                                 <input> is still the real form control and stays keyboard reachable.
-                            <div class="form-group file-pick">
-                                <label class="file-btn" for="photoInput"><i class="fa-solid fa-image"></i> Choose files</label>
-                                <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
-                                <span class="file-name" id="fileNames">No files selected</span>
-                            </div>
-                            -->
+                            <h4><i class="fa-solid fa-camera"></i> Photos</h4>
                             <div class="form-group file-pick">
                                 <div class="dropzone" id="photoDropzone" data-for="photoInput">
                                     <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
@@ -489,8 +473,8 @@ if ($grounds) {
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
                                         <strong>Drag photos here</strong>
                                         <span class="muted">or</span>
-                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose files</label>
-                                        <span class="file-name" id="fileNames">No files selected</span>
+                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose photos</label>
+                                        <span class="file-name" id="fileNames">No photos selected</span>
                                     </div>
                                 </div>
                             </div>
@@ -498,13 +482,13 @@ if ($grounds) {
                         </div>
 
                         <div class="media-block">
-                            <h4><i class="fa-solid fa-qrcode"></i> Payment QR Code</h4>
+                            <h4><i class="fa-solid fa-qrcode"></i> Payment QR</h4>
                             <div class="form-group file-pick">
                                 <div class="dropzone" id="qrDropzone" data-for="qrInput">
                                     <input type="file" id="qrInput" name="payment_qr" accept="image/*">
                                     <div class="dropzone-inner">
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
-                                        <strong>Drag QR image here</strong>
+                                        <strong>Drag a QR image here</strong>
                                         <span class="muted">or</span>
                                         <label class="file-btn" for="qrInput"><i class="fa-solid fa-upload"></i> Choose QR image</label>
                                         <span class="file-name" id="qrFileName">No file selected</span>
@@ -518,18 +502,18 @@ if ($grounds) {
             </form>
 
             <?php if ($editing): ?>
-                <!-- TAB 4: MEDIA & QR FOR EXISTING GROUND -->
+                <!-- TAB 4: MEDIA & QR (existing court) -->
                 <div class="editor-panel-card" id="panel-media" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Photos & Payment QR</h3>
+                        <h3>Photos &amp; payment QR</h3>
                     </div>
 
                     <div class="media-block">
                         <div class="media-section-head">
                             <div>
-                                <h4><i class="fa-solid fa-camera"></i> Photo Gallery</h4>
+                                <h4><i class="fa-solid fa-camera"></i> Photos</h4>
                             </div>
-                            <span class="media-count-tag"><?php echo count($photos); ?> photos</span>
+                            <span class="media-count-tag"><?php echo count($photos); ?> photo<?php echo count($photos) === 1 ? '' : 's'; ?></span>
                         </div>
 
                         <div class="photo-grid mb">
@@ -545,7 +529,7 @@ if ($grounds) {
                                 </div>
                             <?php endforeach; ?>
                             <?php if (!$photos): ?>
-                                <div class="empty-media-msg"><i class="fa-solid fa-image"></i> No photos uploaded yet.</div>
+                                <div class="empty-media-msg"><i class="fa-solid fa-image"></i> No photos yet.</div>
                             <?php endif; ?>
                         </div>
 
@@ -567,20 +551,20 @@ if ($grounds) {
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
                                         <strong>Drag photos here</strong>
                                         <span class="muted">or</span>
-                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Select New Photos</label>
-                                        <span class="file-name" id="fileNames">No files selected</span>
+                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose photos</label>
+                                        <span class="file-name" id="fileNames">No photos selected</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="photo-preview-grid" id="photoPreviewGrid"></div>
-                            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload selected photos</button>
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload photos</button>
                         </form>
                     </div>
 
                     <div class="media-block">
                         <div class="media-section-head">
                             <div>
-                                <h4><i class="fa-solid fa-qrcode"></i> Payment QR Code</h4>
+                                <h4><i class="fa-solid fa-qrcode"></i> Payment QR</h4>
                             </div>
                         </div>
 
@@ -615,7 +599,7 @@ if ($grounds) {
                                     </div>
                                 </div>
                                 <div class="photo-preview-grid" id="qrPreviewGrid"></div>
-                                <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-upload"></i> Save replacement QR</button>
+                                <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-upload"></i> Save QR image</button>
                             </form>
                         <?php else: ?>
                             <p class="muted" style="font-size: 0.88rem;">No payment QR set yet.</p>
@@ -635,7 +619,7 @@ if ($grounds) {
                                     </div>
                                 </div>
                                 <div class="photo-preview-grid" id="qrPreviewGrid"></div>
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload QR Code</button>
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload QR image</button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -643,11 +627,11 @@ if ($grounds) {
             <?php endif; ?>
 
             <?php if ($editing): ?>
-                <!-- TAB: BLOCKED DATES (whole-day closures on this court) -->
+                <!-- TAB: BLOCKED DATES (whole-day closures) -->
                 <div class="editor-panel-card" id="panel-blocked" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Blocked Dates</h3>
-                        <p>Close whole days on this court. Players see no slots for a blocked day; existing bookings are not cancelled for you.</p>
+                        <h3>Blocked dates</h3>
+                        <p>Close whole days on this court. Players won’t see slots on a blocked day. Existing bookings aren’t cancelled.</p>
                     </div>
 
                     <div class="block-cal-bar">
@@ -662,7 +646,7 @@ if ($grounds) {
                          data-today="<?php echo date('Y-m-d'); ?>"
                          data-max="<?php echo date('Y-m-d', strtotime('+6 months')); ?>"
                          data-blocked="<?php echo e(json_encode($blockedList)); ?>"
-                         data-action="<?php echo e(base_url('manager/grounds.php')); ?>">
+                         data-action="<?php echo e(base_url('manager/grounds')); ?>">
                         <div class="block-cal-month" id="blockMonthA"></div>
                         <div class="block-cal-month" id="blockMonthB"></div>
                     </div>
@@ -697,7 +681,22 @@ if ($grounds) {
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <p class="muted block-upcoming-empty" id="blockUpcomingEmpty"<?php echo $blockedList ? ' hidden' : ''; ?>>No upcoming blocked dates — this court is open for bookings on every open day.</p>
+                    <p class="muted block-upcoming-empty" id="blockUpcomingEmpty"<?php echo $blockedList ? ' hidden' : ''; ?>>No upcoming blocked dates. This court is open every day.</p>
+                </div>
+            <?php else: ?>
+                <!-- New court: placeholder so the "Blocked dates" tab can open and explain what's needed. -->
+                <div class="editor-panel-card" id="panel-blocked" role="tabpanel" hidden>
+                    <div class="panel-intro">
+                        <h3>Blocked dates</h3>
+                        <p>Available after you save this court.</p>
+                    </div>
+                    <div class="editor-locked-hint" role="note">
+                        <span class="editor-locked-icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
+                        <div>
+                            <strong>Save this court to block dates</strong>
+                            <p>Once the court is created, you can close specific days here so players can’t book them.</p>
+                        </div>
+                    </div>
                 </div>
             <?php endif; ?>
 
@@ -705,11 +704,11 @@ if ($grounds) {
             <div class="editor-card-footer">
                 <div class="action-footer-left">
                     <button type="button" class="btn btn-outline btn-sm" id="prevTabBtn" style="display: none;"><i class="fa-solid fa-arrow-left"></i> Back</button>
-                    <a href="<?php echo base_url('manager/grounds.php'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
+                    <a href="<?php echo base_url('manager/grounds'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
                 </div>
                 <div class="action-footer-right">
-                    <button type="button" class="btn btn-outline btn-sm" id="nextTabBtn">Next: Pricing & Hours <i class="fa-solid fa-arrow-right"></i></button>
-                    <button type="submit" form="groundForm" class="btn btn-primary" id="saveGroundBtn"><i class="fa-solid fa-floppy-disk"></i> <?php echo $editing ? 'Save Changes' : 'Create Ground'; ?></button>
+                    <button type="button" class="btn btn-outline btn-sm" id="nextTabBtn">Next: Pricing &amp; hours <i class="fa-solid fa-arrow-right"></i></button>
+                    <button type="submit" form="groundForm" class="btn btn-primary" id="saveGroundBtn"><i class="fa-solid fa-floppy-disk"></i> <?php echo $editing ? 'Save changes' : 'Create court'; ?></button>
                 </div>
             </div>
         </div><!-- /.editor-card-unified -->
@@ -749,7 +748,7 @@ if ($grounds) {
                             </div>
                         </div>
                         <?php if ($editing): ?>
-                            <a href="<?php echo base_url('pages/ground.php?id=' . (int)$editing['id']); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
+                            <a href="<?php echo base_url('courts/' . (int)$editing['id']); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -1512,10 +1511,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var tabKeys = tabs.map(function (b) { return b.getAttribute('data-tab'); });
     var tabLabels = {
         'details': 'Details',
-        'pricing': 'Pricing & Hours',
-        'location': 'Location & Pin',
+        'pricing': 'Pricing & hours',
+        'location': 'Location & pin',
         'media': 'Media & QR',
-        'blocked': 'Blocked Dates'
+        'blocked': 'Blocked dates'
     };
 
     function switchTab(targetKey) {
@@ -1626,6 +1625,29 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Create mode: "Blocked dates" is locked (not in the tab/nav chain) but should still open with a clear message.
+    var blockedLockedBtn = document.getElementById('blockedTabLocked');
+    if (blockedLockedBtn) {
+        blockedLockedBtn.addEventListener('click', function () {
+            tabs.forEach(function (b) {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+            blockedLockedBtn.classList.add('active');
+            panels.forEach(function (p) {
+                var match = p.id === 'panel-blocked';
+                if (match) {
+                    p.removeAttribute('hidden');
+                    p.style.display = 'block';
+                } else {
+                    p.setAttribute('hidden', '');
+                    p.style.display = 'none';
+                }
+            });
+            if (history.replaceState) { history.replaceState(null, null, '#blocked'); }
+        });
+    }
+
     if (prevBtn) {
         prevBtn.addEventListener('click', function () {
             var target = this.getAttribute('data-target');
@@ -1663,18 +1685,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function validateDetails() {
         clearClientErrors();
-
         var nameVal = (document.getElementById('name') || {}).value || '';
         var locVal = (document.getElementById('location') || {}).value || '';
         var capVal = (document.getElementById('capacity') || {}).value || '';
-        var priceVal = (document.getElementById('price_per_hour') || {}).value || '';
-
         var failed = [];
-        if (!nameVal.trim()) { setClientError('name', 'Enter a name for this ground.'); failed.push('name'); }
+        if (!nameVal.trim()) { setClientError('name', 'Enter a name for this court.'); failed.push('name'); }
         if (!locVal.trim()) { setClientError('location', 'Enter where this court is located.'); failed.push('location'); }
         if (!capVal || parseInt(capVal, 10) < 1) { setClientError('capacity', 'Capacity must be at least 1 player.'); failed.push('capacity'); }
-        if (!priceVal || isNaN(parseFloat(priceVal)) || parseFloat(priceVal) <= 0) { setClientError('price_per_hour', 'Price must be greater than zero.'); failed.push('price_per_hour'); }
-
         if (failed.length > 0) {
             var first = document.getElementById(failed[0]);
             if (first) { first.focus(); }
@@ -1683,17 +1700,27 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
+    function validatePricing() {
+        clearClientErrors();
+        var priceVal = (document.getElementById('price_per_hour') || {}).value || '';
+        if (!priceVal || isNaN(parseFloat(priceVal)) || parseFloat(priceVal) <= 0) {
+            setClientError('price_per_hour', 'Price must be greater than zero.');
+            var first = document.getElementById('price_per_hour');
+            if (first) { first.focus(); }
+            return false;
+        }
+        return true;
+    }
+
     if (nextBtn) {
         nextBtn.addEventListener('click', function () {
-            // Read the destination first — it was referenced below before assignment.
             var target = this.getAttribute('data-target');
             var currentTarget = document.querySelector('.editor-tab-btn.active');
             var currentTab = currentTarget ? currentTarget.getAttribute('data-tab') : null;
 
-            // Leaving (or heading back to) the Details tab: required fields first.
-            if (target === 'details' || currentTab === 'details') {
-                if (!validateDetails()) { return; }
-            }
+            // Validate the tab you're leaving (so errors show in the right place).
+            if (currentTab === 'details' && !validateDetails()) { return; }
+            if (currentTab === 'pricing' && !validatePricing()) { return; }
 
             if (target) { switchTab(target); }
         });

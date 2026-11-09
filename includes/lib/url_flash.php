@@ -48,7 +48,7 @@ function absolute_url(string $path = ''): string
 
 function grounds_list_url(): string
 {
-    return base_url('pages/courts.php');
+    return base_url('courts');
 }
 
 function redirect(string $path): void
@@ -77,10 +77,12 @@ function consume_return_path(): void
     if ($returnPath[0] !== '/') {
         $returnPath = '/' . ltrim($returnPath, '/');
     }
+    // Allow any safe same-site relative path (single leading slash), including
+    // clean URLs (/courts/1, /my-bookings) and legacy /pages/... forms.
     if ($returnPath[0] === '/'
         && (!isset($returnPath[1]) || $returnPath[1] !== '/')
         && !preg_match('#^//[^/]#', $returnPath)
-        && preg_match('#^/(pages|admin|manager|ajax|auth|index\.php)#', $returnPath)
+        && !preg_match('#[\x00-\x1f]#', $returnPath)
     ) {
         redirect(ltrim($returnPath, '/'));
     }
@@ -149,7 +151,7 @@ function verify_csrf(): void
         http_response_code(403);
         set_flash('error', 'Invalid request. Please go back and try again.');
         $ref = safe_same_site_url($_SERVER['HTTP_REFERER'] ?? '');
-        header('Location: ' . ($ref !== '' ? $ref : base_url('index.php')), true, 303);
+        header('Location: ' . ($ref !== '' ? $ref : base_url('/')), true, 303);
         exit;
     }
 }

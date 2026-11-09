@@ -12,8 +12,8 @@ if ($page === null) {
     echo '<div class="error-icon" style="font-size:48px;margin-bottom:12px;"><i class="fa-solid fa-map-location-dot"></i></div>';
     echo '<h1 style="font-size:28px;margin:0 0 8px;">Page not found</h1>';
     echo '<p style="color:var(--ink-2);margin:0 0 20px;">That page doesn\'t exist. Try About or Contact instead.</p>';
-    echo '<a class="btn btn-primary" href="' . e(base_url('pages/page.php?slug=about')) . '">Go to About</a> ';
-    echo '<a class="btn btn-outline" href="' . e(base_url('index.php')) . '">Home</a>';
+    echo '<a class="btn btn-primary" href="' . e(base_url('about')) . '">Go to About</a> ';
+    echo '<a class="btn btn-outline" href="' . e(base_url('/')) . '">Home</a>';
     echo '</div>';
     require __DIR__ . '/../includes/footer.php';
     exit;
@@ -23,7 +23,7 @@ $page_title = $page['title'];
 /* The %MANAGER_URL% placeholder has to be substituted BEFORE sanitising. sanitize_page_body()
    rejects any href that is not http(s)/mailto/tel/#/root-relative, so leaving the literal
    "%MANAGER_URL%" in place made the Help page's "Become a Manager" link render as href="#". */
-$bodyHtml = sanitize_page_body(str_replace('%MANAGER_URL%', base_url('pages/register.php?role=manager'), $page['body']));
+$bodyHtml = sanitize_page_body(str_replace('%MANAGER_URL%', base_url('register/manager'), $page['body']));
 
 /* KEPT (removed per request): the "Last updated: September 2026" line was the first
    thing in the body, so it read as body copy. It is now pulled out of the markup and
@@ -91,7 +91,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="content-hero<?php echo $isLegal ? ' content-hero--narrow' : ''; ?>">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1><?php echo e($page['title']); ?></h1>
         <?php if ($updatedLabel !== ''): ?>
             <span class="updated-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> <?php echo e($updatedLabel); ?></span>
@@ -139,7 +139,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="contact-form-col">
         <div class="detail-box">
             <h3>Send us a message</h3>
-            <form method="post" action="<?php echo base_url('pages/contact_submit.php'); ?>" novalidate>
+            <form method="post" action="<?php echo base_url('contact/submit'); ?>" novalidate>
                 <?php echo csrf_field(); ?>
                 <?php honeypot_field(); ?>
                 <div class="grid-2">

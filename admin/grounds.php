@@ -8,11 +8,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_ground'])) {
     $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ?');
     $stmt->bind_param('i', $id);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
-        set_flash('success', 'Ground deleted.');
+        set_flash('success', 'Court deleted.');
     } else {
-        set_flash('error', 'Could not delete ground.');
+        set_flash('error', 'Could not delete court.');
     }
-    redirect('admin/grounds.php');
+    redirect('admin/grounds');
 }
 
 // Quick active/inactive toggle from the list: flips the flag in place and
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_photo'])) {
         }
         set_flash('success', 'Photo removed.');
     }
-    redirect('admin/grounds.php?edit=' . $ground_id);
+    redirect('admin/grounds?edit=' . $ground_id);
 }
 
 $editing = null;
@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)($_POST['id'] ?? 0);
 
     if ($name === '') {
-        $errors['name'] = 'Enter a name for this ground.';
+        $errors['name'] = 'Enter a name for this court.';
     }
     if ($location === '') {
         $errors['location'] = 'Enter where this court is located.';
@@ -164,13 +164,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'UPDATE grounds SET name = ?, location = ?, description = ?, price_per_hour = ?, discount_price = ?, capacity = ?, manager_id = ?, is_active = ?, open_time = ?, close_time = ?, slot_interval = ?, price_weekend = ?, address = ?, court_number = ?, latitude = ?, longitude = ? WHERE id = ?'
             );
             $stmt->bind_param('sssddiiissidssddi', $name, $location, $description, $price, $discount_price, $capacity, $manager_id, $is_active, $open_time, $close_time, $slot_interval, $price_weekend, $address, $court_number, $latitude, $longitude, $id);
-            $msg = 'Ground updated.';
+            $msg = 'Court updated.';
         } else {
             $stmt = $conn->prepare(
                 'INSERT INTO grounds (name, location, description, price_per_hour, discount_price, capacity, manager_id, is_active, open_time, close_time, slot_interval, price_weekend, address, court_number, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->bind_param('sssddiiissidssdd', $name, $location, $description, $price, $discount_price, $capacity, $manager_id, $is_active, $open_time, $close_time, $slot_interval, $price_weekend, $address, $court_number, $latitude, $longitude);
-            $msg = 'Ground added.';
+            $msg = 'Court added.';
         }
         if ($stmt->execute()) {
             if ($id === 0) {
@@ -195,15 +195,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'Could not save the payment QR code.',
                         $res['error'],
                         'Try a clear image of your payment QR code.',
-                        'admin/grounds.php?edit=' . $new_id
+                        'admin/grounds?edit=' . $new_id
                     );
                 }
-                redirect('admin/grounds.php?edit=' . $new_id);
+                redirect('admin/grounds?edit=' . $new_id);
             }
             set_flash('success', $msg);
-            redirect('admin/grounds.php');
+            redirect('admin/grounds');
         } else {
-            $errors['general'] = 'Could not save ground.';
+            $errors['general'] = 'Could not save court.';
         }
     }
 }
@@ -218,7 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photos']) && $
     if ($failed > 0) {
         set_flash('error', $failed . ' photo(s) could not be uploaded. Use JPG, PNG, WebP or GIF.');
     }
-    redirect('admin/grounds.php?edit=' . $ground_id);
+    redirect('admin/grounds?edit=' . $ground_id);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_qr']) && $editing) {
@@ -232,10 +232,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_qr']) && $edit
             'Could not save the payment QR code.',
             $res['error'],
             'Try a clear image of your payment QR code.',
-            'admin/grounds.php?edit=' . $ground_id
+            'admin/grounds?edit=' . $ground_id
         );
     }
-    redirect('admin/grounds.php?edit=' . $ground_id);
+    redirect('admin/grounds?edit=' . $ground_id);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr'])) {
@@ -252,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr'])) {
         }
     }
     set_flash('success', 'Payment QR code removed.');
-    redirect('admin/grounds.php?edit=' . $ground_id);
+    redirect('admin/grounds?edit=' . $ground_id);
 }
 
 // Intra-page routing: the create/edit wizard only renders when explicitly
@@ -312,7 +312,7 @@ apply_sort($grounds, [
 
 // Export respects the active search + status + manager filters.
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
-    $rows = [['ID', 'Ground', 'Location', 'Manager', 'Price/hr (Rs)', 'Capacity', 'Open', 'Close', 'Slot (min)', 'Weekend Price (Rs)', 'Active']];
+    $rows = [['ID', 'Court', 'Location', 'Manager', 'Price/hr (Rs)', 'Capacity', 'Open', 'Close', 'Slot (min)', 'Weekend Price (Rs)', 'Active']];
     foreach ($grounds as $g) {
         $rows[] = [
             $g['id'],
@@ -336,7 +336,7 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
 
 // Shared URL builder for sort headers + pagination: keeps search/status/
 // manager filters (and the current sort) across every link.
-$urlFor = fn($o) => qs_url('admin/grounds.php', $o);
+$urlFor = fn($o) => qs_url('admin/grounds', $o);
 
 $perPage = 10;
 $totalGrounds = count($grounds);
@@ -404,7 +404,7 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title"><?php
             if ($showWizard) {
@@ -415,11 +415,11 @@ require __DIR__ . '/../includes/header.php';
         ?></h1>
         <div class="actions actions-compact">
             <?php if ($showWizard): ?>
-                <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to list</a>
+                <a href="<?php echo base_url('admin/grounds'); ?>" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to list</a>
             <?php else: ?>
-                <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
-                <a href="<?php echo base_url('admin/grounds.php?export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-                <a href="<?php echo base_url('admin/grounds.php?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+                <a href="<?php echo base_url('admin/grounds?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add new court</a>
+                <a href="<?php echo base_url('admin/grounds?export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+                <a href="<?php echo base_url('admin/grounds?export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             <?php endif; ?>
         </div>
     </div>
@@ -454,40 +454,40 @@ require __DIR__ . '/../includes/header.php';
                 <!-- TAB 1: BASIC DETAILS -->
                 <div class="editor-panel-card" id="panel-details" role="tabpanel">
                     <div class="panel-intro">
-                        <h3>Basic Court Information</h3>
+                        <h3>Court details</h3>
                     </div>
                     <div class="grid grid-2">
                         <div class="form-group<?php echo has_error($errors, 'name'); ?>">
                             <div class="input-group floating">
                                 <input type="text" id="name" name="name" value="<?php echo e($editing['name'] ?? ($name ?? '')); ?>" maxlength="100" placeholder=" " required>
-                                <label for="name">Ground Name <span class="req">*</span></label>
+                                <label for="name">Court name <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'name'); ?>
                         </div>
                         <div class="form-group">
                             <div class="input-group floating">
                                 <input type="text" id="court_number" name="court_number" value="<?php echo e($editing['court_number'] ?? ($court_number ?? '')); ?>" maxlength="20" placeholder=" ">
-                                <label for="court_number">Court Number or Label <span class="muted">(optional)</span></label>
+                                <label for="court_number">Court number or label <span class="muted">(optional)</span></label>
                             </div>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'location'); ?>">
                             <div class="input-group floating">
                                 <input type="text" id="location" name="location" value="<?php echo e($editing['location'] ?? ($location ?? '')); ?>" maxlength="255" placeholder=" " required>
-                                <label for="location">Neighborhood / Area <span class="req">*</span></label>
+                                <label for="location">Area or neighborhood <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'location'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'capacity'); ?>">
                             <div class="input-group floating">
                                 <input type="number" min="1" id="capacity" name="capacity" value="<?php echo e($editing['capacity'] ?? ($capacity ?? 10)); ?>" placeholder=" " required>
-                                <label for="capacity">Player Capacity <span class="req">*</span></label>
+                                <label for="capacity">Capacity (players) <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'capacity'); ?>
                         </div>
                         <div class="form-group span-full">
                             <div class="input-group floating">
                                 <input type="text" id="address" name="address" value="<?php echo e($editing['address'] ?? ($address ?? '')); ?>" maxlength="255" placeholder=" ">
-                                <label for="address">Full Street Address</label>
+                                <label for="address">Street address</label>
                             </div>
                         </div>
                         <div class="form-group span-full<?php echo has_error($errors, 'manager_id'); ?>">
@@ -519,48 +519,48 @@ require __DIR__ . '/../includes/header.php';
                 <div class="editor-panel-card" id="panel-pricing" role="tabpanel" hidden>
                     <span id="pricing" class="anchor-target" aria-hidden="true"></span>
                     <div class="panel-intro">
-                        <h3>Pricing &amp; Operating Hours</h3>
+                        <h3>Pricing &amp; hours</h3>
                     </div>
                     <div class="grid grid-2">
                         <div class="form-group<?php echo has_error($errors, 'price_per_hour'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_per_hour" name="price_per_hour" value="<?php echo e($editing['price_per_hour'] ?? ($price ?? '')); ?>" placeholder=" " required>
-                                <label for="price_per_hour">Regular Price / Hour (Rs) <span class="req">*</span></label>
+                                <label for="price_per_hour">Standard rate per hour (Rs) <span class="req">*</span></label>
                             </div>
                             <?php field_error($errors, 'price_per_hour'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'discount_price'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="discount_price" name="discount_price" value="<?php echo e($editing['discount_price'] ?? ''); ?>" placeholder=" ">
-                                <label for="discount_price">Special Promotional Rate (Rs) <span class="muted">(optional)</span></label>
+                                <label for="discount_price">Promotional rate per hour (Rs, optional)</label>
                             </div>
                             <?php field_error($errors, 'discount_price'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'price_weekend'); ?>">
                             <div class="input-group floating">
                                 <input type="number" step="0.01" min="0" id="price_weekend" name="price_weekend" value="<?php echo e($editing['price_weekend'] ?? ''); ?>" placeholder=" ">
-                                <label for="price_weekend">Weekend Rate / Hour (Rs) <span class="muted">(optional)</span></label>
+                                <label for="price_weekend">Weekend rate per hour (Rs, optional)</label>
                             </div>
                             <?php field_error($errors, 'price_weekend'); ?>
                         </div>
                         <div class="form-group">
-                            <label for="slot_interval">Booking Slot Duration</label>
+                            <label for="slot_interval">Slot length</label>
                             <select id="slot_interval" name="slot_interval">
-                                <option value="60" <?php echo (int)($editing['slot_interval'] ?? 60) === 60 ? 'selected' : ''; ?>>60 minutes (Standard)</option>
-                                <option value="30" <?php echo (int)($editing['slot_interval'] ?? 60) === 30 ? 'selected' : ''; ?>>30 minutes (Fast match)</option>
+                                <option value="60" <?php echo (int)($editing['slot_interval'] ?? 60) === 60 ? 'selected' : ''; ?>>60 minutes</option>
+                                <option value="30" <?php echo (int)($editing['slot_interval'] ?? 60) === 30 ? 'selected' : ''; ?>>30 minutes</option>
                             </select>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'open_time'); ?>">
                             <div class="input-group floating">
                                 <input type="time" id="open_time" name="open_time" value="<?php echo e($editing['open_time'] ?? '08:00'); ?>">
-                                <label for="open_time">Opening Time</label>
+                                <label for="open_time">Opens</label>
                             </div>
                             <?php field_error($errors, 'open_time'); ?>
                         </div>
                         <div class="form-group<?php echo has_error($errors, 'close_time'); ?>">
                             <div class="input-group floating">
                                 <input type="time" id="close_time" name="close_time" value="<?php echo e($editing['close_time'] ?? '22:00'); ?>">
-                                <label for="close_time">Closing Time</label>
+                                <label for="close_time">Closes</label>
                             </div>
                             <?php field_error($errors, 'close_time'); ?>
                         </div>
@@ -570,7 +570,7 @@ require __DIR__ . '/../includes/header.php';
                 <!-- TAB 3: LOCATION & PIN -->
                 <div class="editor-panel-card" id="panel-location" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Location &amp; Pin</h3>
+                        <h3>Location &amp; pin</h3>
                     </div>
                     <?php include __DIR__ . '/../includes/views/ground_location_picker.php'; ?>
                 </div>
@@ -579,10 +579,10 @@ require __DIR__ . '/../includes/header.php';
                     <!-- NEW GROUND: MEDIA TAB DIRECTLY IN FORM -->
                     <div class="editor-panel-card" id="panel-media" role="tabpanel" hidden>
                         <div class="panel-intro">
-                            <h3>Photos &amp; Payment QR</h3>
+                            <h3>Photos &amp; payment QR</h3>
                         </div>
                         <div class="media-block">
-                            <h4><i class="fa-solid fa-camera"></i> Court Photos</h4>
+                            <h4><i class="fa-solid fa-camera"></i> Photos</h4>
                             <div class="form-group file-pick">
                                 <div class="dropzone" id="photoDropzone" data-for="photoInput">
                                     <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
@@ -590,8 +590,8 @@ require __DIR__ . '/../includes/header.php';
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
                                         <strong>Drag photos here</strong>
                                         <span class="muted">or</span>
-                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose files</label>
-                                        <span class="file-name" id="fileNames">No files selected</span>
+                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose photos</label>
+                                        <span class="file-name" id="fileNames">No photos selected</span>
                                     </div>
                                 </div>
                             </div>
@@ -599,13 +599,13 @@ require __DIR__ . '/../includes/header.php';
                         </div>
 
                         <div class="media-block">
-                            <h4><i class="fa-solid fa-qrcode"></i> Payment QR Code</h4>
+                            <h4><i class="fa-solid fa-qrcode"></i> Payment QR</h4>
                             <div class="form-group file-pick">
                                 <div class="dropzone" id="qrDropzone" data-for="qrInput">
                                     <input type="file" id="qrInput" name="payment_qr" accept="image/*">
                                     <div class="dropzone-inner">
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
-                                        <strong>Drag QR image here</strong>
+                                        <strong>Drag a QR image here</strong>
                                         <span class="muted">or</span>
                                         <label class="file-btn" for="qrInput"><i class="fa-solid fa-upload"></i> Choose QR image</label>
                                         <span class="file-name" id="qrFileName">No file selected</span>
@@ -622,15 +622,15 @@ require __DIR__ . '/../includes/header.php';
                 <!-- TAB 4: MEDIA & QR FOR EXISTING GROUND -->
                 <div class="editor-panel-card" id="panel-media" role="tabpanel" hidden>
                     <div class="panel-intro">
-                        <h3>Photos &amp; Payment QR</h3>
+                        <h3>Photos &amp; payment QR</h3>
                     </div>
 
                     <div class="media-block">
                         <div class="media-section-head">
                             <div>
-                                <h4><i class="fa-solid fa-camera"></i> Photo Gallery</h4>
+                                <h4><i class="fa-solid fa-camera"></i> Photos</h4>
                             </div>
-                            <span class="media-count-tag"><?php echo count($photos); ?> photos</span>
+                            <span class="media-count-tag"><?php echo count($photos); ?> photo<?php echo count($photos) === 1 ? '' : 's'; ?></span>
                         </div>
 
                         <div class="photo-grid mb">
@@ -646,7 +646,7 @@ require __DIR__ . '/../includes/header.php';
                                 </div>
                             <?php endforeach; ?>
                             <?php if (!$photos): ?>
-                                <div class="empty-media-msg"><i class="fa-solid fa-image"></i> No photos uploaded yet.</div>
+                                <div class="empty-media-msg"><i class="fa-solid fa-image"></i> No photos yet.</div>
                             <?php endif; ?>
                         </div>
 
@@ -660,8 +660,8 @@ require __DIR__ . '/../includes/header.php';
                                         <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
                                         <strong>Drag photos here</strong>
                                         <span class="muted">or</span>
-                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Select New Photos</label>
-                                        <span class="file-name" id="fileNames">No files selected</span>
+                                        <label class="file-btn" for="photoInput"><i class="fa-solid fa-upload"></i> Choose photos</label>
+                                        <span class="file-name" id="fileNames">No photos selected</span>
                                     </div>
                                 </div>
                             </div>
@@ -673,7 +673,7 @@ require __DIR__ . '/../includes/header.php';
                     <div class="media-block">
                         <div class="media-section-head">
                             <div>
-                                <h4><i class="fa-solid fa-qrcode"></i> Payment QR Code</h4>
+                                <h4><i class="fa-solid fa-qrcode"></i> Payment QR</h4>
                             </div>
                         </div>
 
@@ -708,7 +708,7 @@ require __DIR__ . '/../includes/header.php';
                                     </div>
                                 </div>
                                 <div class="photo-preview-grid" id="qrPreviewGrid"></div>
-                                <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-upload"></i> Save replacement QR</button>
+                                <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-upload"></i> Save QR image</button>
                             </form>
                         <?php else: ?>
                             <p class="muted" style="font-size: 0.88rem;">No payment QR set yet.</p>
@@ -720,7 +720,7 @@ require __DIR__ . '/../includes/header.php';
                                         <input type="file" id="qrInput" name="payment_qr" accept="image/*">
                                         <div class="dropzone-inner">
                                             <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
-                                            <strong>Drag QR image here</strong>
+                                            <strong>Drag a QR image here</strong>
                                             <span class="muted">or</span>
                                             <label class="file-btn" for="qrInput"><i class="fa-solid fa-upload"></i> Choose QR image</label>
                                             <span class="file-name" id="qrFileName">No file selected</span>
@@ -728,7 +728,7 @@ require __DIR__ . '/../includes/header.php';
                                     </div>
                                 </div>
                                 <div class="photo-preview-grid" id="qrPreviewGrid"></div>
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload QR Code</button>
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Upload QR image</button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -739,11 +739,11 @@ require __DIR__ . '/../includes/header.php';
             <div class="editor-card-footer">
                 <div class="action-footer-left">
                     <button type="button" class="btn btn-outline btn-sm" id="prevTabBtn" style="display: none;"><i class="fa-solid fa-arrow-left"></i> Back</button>
-                    <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
+                    <a href="<?php echo base_url('admin/grounds'); ?>" class="btn btn-ghost btn-sm">Cancel</a>
                 </div>
                 <div class="action-footer-right">
-                    <button type="button" class="btn btn-outline btn-sm" id="nextTabBtn">Next: Pricing &amp; Hours <i class="fa-solid fa-arrow-right"></i></button>
-                    <button type="submit" form="groundForm" class="btn btn-primary" id="saveGroundBtn"><i class="fa-solid fa-floppy-disk"></i> <?php echo $editing ? 'Save Changes' : 'Create Ground'; ?></button>
+                    <button type="button" class="btn btn-outline btn-sm" id="nextTabBtn">Next: Pricing &amp; hours <i class="fa-solid fa-arrow-right"></i></button>
+                    <button type="submit" form="groundForm" class="btn btn-primary" id="saveGroundBtn"><i class="fa-solid fa-floppy-disk"></i> <?php echo $editing ? 'Save changes' : 'Create court'; ?></button>
                 </div>
             </div>
         </div><!-- /.editor-card-unified -->
@@ -783,7 +783,7 @@ require __DIR__ . '/../includes/header.php';
                             </div>
                         </div>
                         <?php if ($editing): ?>
-                            <a href="<?php echo base_url('pages/ground.php?id=' . (int)$editing['id']); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
+                            <a href="<?php echo base_url('courts/' . (int)$editing['id']); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -803,7 +803,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="courts-toolbar reveal">
-        <form method="get" action="<?php echo base_url('admin/grounds.php'); ?>" class="courts-search" data-ajax-results="groundsResults">
+        <form method="get" action="<?php echo base_url('admin/grounds'); ?>" class="courts-search" data-ajax-results="groundsResults">
             <div class="courts-search-main courts-search-main--4">
                 <div class="search-field sf-grow">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -828,7 +828,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="toolbar-actions">
                     <?php if ($f_g_search !== '' || $f_g_active !== '' || $f_g_manager > 0): ?>
-                        <a href="<?php echo base_url('admin/grounds.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
+                        <a href="<?php echo base_url('admin/grounds'); ?>" class="btn btn-outline btn-sm">Clear</a>
                     <?php endif; ?>
                 </div>
             </div>
@@ -838,14 +838,14 @@ require __DIR__ . '/../includes/header.php';
     <?php if (!$groundsAll): ?>
         <div class="empty reveal">
             <span class="big"><i class="fa-solid fa-store"></i></span>
-            <h3>No grounds yet</h3>
+            <h3>No courts yet</h3>
             <p>Add your first futsal court to start taking bookings.</p>
-            <a href="<?php echo base_url('admin/grounds.php?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
+            <a href="<?php echo base_url('admin/grounds?new=1'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Court</a>
         </div>
     <?php elseif (!$grounds): ?>
         <div class="empty reveal"><span class="big"><i class="fa-solid fa-magnifying-glass"></i></span><h3>No courts match your search</h3><p>Try a different name, area, manager or status.</p></div>
     <?php else: ?>
-        <form class="bulk-form" method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>">
+        <form class="bulk-form" method="post" action="<?php echo e(qs_url('admin/grounds', [])); ?>">
             <?php echo csrf_field(); ?>
             <div class="table-wrap reveal">
                 <table class="data-table">
@@ -936,8 +936,8 @@ require __DIR__ . '/../includes/header.php';
                                 </td>
                                 <td data-label="Actions" class="cell-actions" style="text-align: right;">
                                     <div class="court-table-actions">
-                                        <a href="<?php echo base_url('admin/grounds.php?edit=' . $gId); ?>" class="btn btn-primary btn-sm" data-ajax-link="none"><i class="fa-solid fa-pen"></i> Edit</a>
-                                        <a href="<?php echo base_url('pages/ground.php?id=' . $gId); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener" title="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                        <a href="<?php echo base_url('admin/grounds?edit=' . $gId); ?>" class="btn btn-primary btn-sm" data-ajax-link="none"><i class="fa-solid fa-pen"></i> Edit</a>
+                                        <a href="<?php echo base_url('courts/' . $gId); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener" title="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                                         <input type="hidden" name="delete_ground" form="gDel<?php echo $gId; ?>" value="<?php echo $gId; ?>">
                                         <button type="submit" form="gDel<?php echo $gId; ?>" class="btn btn-danger btn-sm" data-confirm="<?php echo e($delConfirm); ?>" data-confirm-title="Delete ground" title="Delete" aria-label="Delete ground"><i class="fa-solid fa-trash"></i></button>
                                     </div>
@@ -962,13 +962,13 @@ require __DIR__ . '/../includes/header.php';
              path honours as well. -->
         <div hidden>
             <?php foreach ($pageGrounds as $g): $fgId = (int)$g['id']; ?>
-                <form method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>" id="gTog<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
-                <form method="post" action="<?php echo e(qs_url('admin/grounds.php', [])); ?>" id="gDel<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
+                <form method="post" action="<?php echo e(qs_url('admin/grounds', [])); ?>" id="gTog<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
+                <form method="post" action="<?php echo e(qs_url('admin/grounds', [])); ?>" id="gDel<?php echo $fgId; ?>"><?php echo csrf_field(); ?></form>
             <?php endforeach; ?>
         </div>
 
         <div style="margin-top: 20px;">
-            <?php echo pagination_html(fn($p) => qs_url('admin/grounds.php', ['page' => $p]), $page, $totalPages, 'Grounds pages', 'groundsResults'); ?>
+            <?php echo pagination_html(fn($p) => qs_url('admin/grounds', ['page' => $p]), $page, $totalPages, 'Grounds pages', 'groundsResults'); ?>
         </div>
     <?php endif; ?>
 </div>
@@ -994,8 +994,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var tabKeys = tabs.map(function (b) { return b.getAttribute('data-tab'); });
     var tabLabels = {
         'details': 'Details',
-        'pricing': 'Pricing & Hours',
-        'location': 'Location & Pin',
+        'pricing': 'Pricing & hours',
+        'location': 'Location & pin',
         'media': 'Media & QR'
     };
 
@@ -1102,7 +1102,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Same messages the server-side validator prints for these fields.
     var detailFields = [
-        { el: document.getElementById('name'), ok: function (v) { return v.trim() !== ''; }, msg: 'Enter a name for this ground.' },
+        { el: document.getElementById('name'), ok: function (v) { return v.trim() !== ''; }, msg: 'Enter a name for this court.' },
         { el: document.getElementById('location'), ok: function (v) { return v.trim() !== ''; }, msg: 'Enter where this court is located.' },
         { el: document.getElementById('capacity'), ok: function (v) { return v !== '' && parseInt(v, 10) >= 1; }, msg: 'Capacity must be at least 1 player.' }
     ];
@@ -1125,14 +1125,24 @@ document.addEventListener('DOMContentLoaded', function () {
         return !firstBad;
     }
 
+    function validatePricingTab() {
+        var priceEl = document.getElementById('price_per_hour');
+        if (!priceEl) { return true; }
+        var ok = priceEl.value !== '' && !isNaN(parseFloat(priceEl.value)) && parseFloat(priceEl.value) > 0;
+        setFieldError(priceEl, ok ? null : 'Price must be greater than zero.');
+        if (!ok) { priceEl.focus(); }
+        return ok;
+    }
+
     if (nextBtn) {
         nextBtn.addEventListener('click', function () {
             var currentTarget = document.querySelector('.editor-tab-btn.active');
             var currentTab = currentTarget ? currentTarget.getAttribute('data-tab') : null;
+            var target = this.getAttribute('data-target');
 
             if (currentTab === 'details' && !validateDetailsTab()) { return; }
+            if (currentTab === 'pricing' && !validatePricingTab()) { return; }
 
-            var target = this.getAttribute('data-target');
             if (target) { switchTab(target); }
         });
     }

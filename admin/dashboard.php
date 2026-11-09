@@ -124,8 +124,8 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="page-title">Admin dashboard</h1>
     </div>
     <div class="actions">
-        <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">All bookings</a>
+        <a href="<?php echo base_url('admin/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm">All bookings</a>
     </div>
 </div>
 
@@ -136,38 +136,38 @@ require __DIR__ . '/../includes/header.php';
     <?php /* Each KPI is a whole-card link (same .stat-link pattern as the Overdue card),
              so the card itself is the hit target - no inner stretched-link markup and no
              extra CSS needed. */ ?>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/bookings.php'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/bookings'); ?>"
        title="Open all bookings">
         <h3>Bookings revenue</h3>
         <p class="stat-amount"><?php echo format_price($revenue); ?></p>
         <span class="muted"><?php echo $totalBookings; ?> total bookings &middot; paid to courts directly</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements'); ?>"
        title="Open manager billing and settlements">
         <h3>Subscription revenue</h3>
         <p class="stat-amount"><?php echo format_price($subRevenue); ?></p>
         <span class="muted"><?php echo $setupCollected; ?> setup fees collected</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/grounds.php'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/grounds'); ?>"
        title="Manage courts">
         <h3>Total courts</h3>
         <p><?php echo $totalGrounds; ?></p>
         <span class="muted">Across <?php echo $managerCount; ?> manager<?php echo $managerCount === 1 ? '' : 's'; ?></span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/users.php?role=user'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/users?role=user'); ?>"
        title="Manage players">
         <h3>Platform players</h3>
         <p><?php echo $roleMap['user']; ?></p>
         <span class="muted"><?php echo $totalUsers; ?> total registered accounts</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php?filter=active'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements?filter=active'); ?>"
        title="Open active subscriptions">
         <h3>Active subscriptions</h3>
         <p><?php echo $activeSubs; ?></p>
         <span class="muted"><?php echo $setupCollected; ?> / <?php echo $managerCount; ?> managers setup</span>
     </a>
     <?php /* Actionable: goes straight to the delinquent accounts, pre-filtered. */ ?>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements.php?filter=overdue'); ?>"
+    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements?filter=overdue'); ?>"
        <?php if ($overdueSubs === 0): ?>aria-disabled="true"<?php endif; ?>>
         <h3>Overdue accounts</h3>
         <p style="color: <?php echo $overdueSubs > 0 ? 'var(--warn)' : 'var(--ink)'; ?>;"><?php echo $overdueSubs; ?></p>
@@ -182,7 +182,7 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if ($setupPendingTotal > 0 && $setupPending): ?>
     <div class="attention-strip reveal">
-        <a href="<?php echo base_url('admin/settlements.php'); ?>" class="attention-item">
+        <a href="<?php echo base_url('admin/settlements'); ?>" class="attention-item">
             <i class="fa-solid fa-file-invoice-dollar"></i>
             <span><strong><?php echo $setupPendingTotal; ?> manager<?php echo $setupPendingTotal > 1 ? "s haven't" : " hasn't"; ?> paid the setup fee:</strong> <em><?php echo e(implode(', ', array_map(fn($m) => $m['name'], array_slice($setupPending, 0, 3)))); ?><?php echo $setupPendingTotal > 3 ? ' +' . ($setupPendingTotal - 3) . ' more' : ''; ?></em></span>
             <i class="fa-solid fa-arrow-right attention-go"></i>
@@ -193,7 +193,7 @@ require __DIR__ . '/../includes/header.php';
 <?php /* Actionable: money sitting on the table, straight into the unpaid list. */ ?>
 <?php if ($unpaidBookings > 0): ?>
     <div class="attention-strip reveal">
-        <a href="<?php echo base_url('admin/bookings.php?payment=unpaid&view=unpaid'); ?>" class="attention-item">
+        <a href="<?php echo base_url('admin/bookings?payment=unpaid&view=unpaid'); ?>" class="attention-item">
             <i class="fa-solid fa-wallet"></i>
             <span><strong><?php echo $unpaidBookings; ?> booking<?php echo $unpaidBookings === 1 ? '' : 's'; ?> unpaid:</strong> <em>partial or full payment still outstanding</em></span>
             <i class="fa-solid fa-arrow-right attention-go"></i>
@@ -235,7 +235,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php /* Bars stay measured against the top earner; the 4% floor keeps a
                              very low earner visible instead of collapsing to a dot. */ ?>
                     <?php $topPct = max(4, round((float)$tg['revenue'] / $maxTop * 100, 1)); ?>
-                    <a class="top-row" href="<?php echo base_url('admin/grounds.php?edit=' . (int)$tg['id']); ?>"
+                    <a class="top-row" href="<?php echo base_url('admin/grounds?edit=' . (int)$tg['id']); ?>"
                        title="Manage <?php echo e($tg['name']); ?>">
                         <span class="top-rank"><?php echo $i + 1; ?></span>
                         <div class="top-main">
@@ -254,7 +254,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="<?php echo empty($todayBookings) ? 'dash-bookings-empty' : ''; ?>">
     <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayBookings) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
         <h3 class="dash-section" style="margin:0;">Today's bookings</h3>
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">All bookings &rarr;</a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm">All bookings &rarr;</a>
     </div>
     <?php bookings_table_html($todayBookings, [
         'show_player' => true,
@@ -266,7 +266,7 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($todayBookingsTotal > count($todayBookings)): ?>
         <p class="muted" style="text-align:center; margin:14px 0 0; font-size:13px;">
             Showing <?php echo count($todayBookings); ?> of <?php echo $todayBookingsTotal; ?> of today's bookings &middot;
-            <a href="<?php echo base_url('admin/bookings.php'); ?>"><strong>Open bookings</strong> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="<?php echo base_url('admin/bookings'); ?>"><strong>Open bookings</strong> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </p>
     <?php endif; ?>
 </div>

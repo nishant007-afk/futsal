@@ -2,13 +2,13 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $verified = $_SESSION['reset_verified'] ?? null;
 if (!$verified || !isset($verified['email']) || !isset($verified['ts']) || time() - (int)$verified['ts'] > 600) {
     unset($_SESSION['reset_verified']);
-    redirect('pages/forgot_password.php');
+    redirect('forgot-password');
 }
 
 $email = $verified['email'];
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             unset($_SESSION['reset_verified']);
             set_flash('success', 'Your password has been updated. You can now log in.');
-            redirect('pages/login.php');
+            redirect('login');
         }
     }
 }
@@ -53,7 +53,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="auth-card form-card">
     <div class="auth-topline">
         <div class="title-back-row">
-            <a href="<?php echo base_url('pages/forgot_password.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('forgot-password'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Choose a new password</h1>
         </div>
         <p>Enter a new password for your account below.</p>
@@ -83,7 +83,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-key"></i> Update password</button>
     </form>
-    <p class="auth-foot">Remembered it? <a href="<?php echo base_url('pages/login.php'); ?>">Log in</a></p>
+    <p class="auth-foot">Remembered it? <a href="<?php echo base_url('login'); ?>">Log in</a></p>
 </div>
 </div>
 

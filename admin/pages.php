@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
             'Unknown page.',
             'That slug is not one of the editable pages.',
             'Pick a page from the list.',
-            'admin/pages.php'
+            'admin/pages'
         );
     } else {
         $d = $legal[$resetSlug];
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
                 'Could not reset the page.',
                 'The pages table may be missing.',
                 'Run the database migration, then try again.',
-                'admin/pages.php'
+                'admin/pages'
             );
         }
     }
@@ -41,7 +41,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="content-hero">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Legal pages</h1>
     </div>
 </div>
@@ -70,8 +70,8 @@ require __DIR__ . '/../includes/header.php';
                     <td data-label="Label"><?php echo e($default['title']); ?></td>
                     <td data-label="Status"><?php echo $modified ? ('Modified ' . e(date('M j, Y', strtotime($liveAt)))) : '<span class="muted">Using defaults</span>'; ?></td>
                     <td class="actions" data-label="">
-                        <a class="btn btn-sm" href="<?php echo e(base_url('admin/edit_page.php?slug=' . urlencode($slug))); ?>">Edit</a>
-                        <a class="btn btn-sm" href="<?php echo e(base_url('pages/page.php?slug=' . urlencode($slug))); ?>"
+                        <a class="btn btn-sm" href="<?php echo e(base_url('admin/edit-page?slug=' . urlencode($slug))); ?>">Edit</a>
+                        <a class="btn btn-sm" href="<?php echo e(base_url('/' . rawurlencode((string)$slug))); ?>"
                            target="_blank" rel="noopener" title="View the live page in a new tab">
                             <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> View live
                         </a>

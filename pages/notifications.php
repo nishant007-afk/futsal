@@ -10,14 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['mark_read'])) {
         mark_notifications_read($userId);
         set_flash('success', 'All notifications marked as read.');
-        redirect('pages/notifications.php');
+        redirect('notifications');
     }
     if (isset($_POST['delete_all'])) {
         $stmt = $conn->prepare('DELETE FROM notifications WHERE user_id = ?');
         $stmt->bind_param('i', $userId);
         $stmt->execute();
         set_flash('success', 'All notifications cleared.');
-        redirect('pages/notifications.php');
+        redirect('notifications');
     }
     if (isset($_POST['delete_notification'])) {
         $nid = (int)$_POST['delete_notification'];
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('ii', $nid, $userId);
         $stmt->execute();
         set_flash('success', 'Notification deleted.');
-        redirect('pages/notifications.php');
+        redirect('notifications');
     }
 }
 
@@ -91,7 +91,7 @@ function notif_url(array $params = []): string
     if (!empty($merged['page']) && (int)$merged['page'] > 1) {
         $q['page'] = (int)$merged['page'];
     }
-    return base_url('pages/notifications.php' . ($q ? '?' . http_build_query($q) : ''));
+    return base_url('notifications' . ($q ? '?' . http_build_query($q) : ''));
 }
 
 
@@ -117,7 +117,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head reveal">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">Notifications</h1>
     </div>
     <?php if ($totalAll > 0): ?>
@@ -165,7 +165,7 @@ require __DIR__ . '/../includes/header.php';
                         </div>
                         <?php foreach ($groupItems as $n): ?>
                             <?php
-                            $targetUrl = !empty($n['link']) ? base_url('pages/notification_details.php?id=' . (int)$n['id']) : base_url('pages/notification_details.php?id=' . (int)$n['id'] . '&view=1');
+                            $targetUrl = !empty($n['link']) ? base_url('notification/' . (int)$n['id']) : base_url('notification/' . (int)$n['id'] . '&view=1');
                             $shortTitle = (mb_strlen($n['title']) > 50) ? (mb_substr($n['title'], 0, 47) . '…') : $n['title'];
                             ?>
                             <div class="notif-item <?php echo $n['is_read'] ? '' : 'notif-unread'; ?>" data-status="<?php echo $n['is_read'] ? 'read' : 'unread'; ?>">

@@ -37,15 +37,15 @@ if ($active_mode === 'login') {
 
 <div class="auth-page-shell">
     <div class="auth-split-card <?php echo $active_mode === 'register' ? 'is-register' : 'is-login'; ?>" id="authSplitCard">
-        
+
         <!-- 1. UNIFIED MOODY FUTSAL MEDIA (Desktop left/right alternate, mobile top banner) -->
         <div class="auth-card-media" id="authMediaSide">
             <div class="auth-media-bg"></div>
             <div class="auth-media-overlay" aria-hidden="true"></div>
-            
+
             <!-- Mobile Navigation Overlay (Visible only on mobile <= 900px) -->
             <div class="auth-mobile-header">
-                <a href="<?php echo base_url('index.php'); ?>" class="auth-mobile-back" aria-label="Back to home" title="Back to GoalSpace home">
+                <a href="<?php echo base_url('/'); ?>" class="auth-mobile-back" aria-label="Back to home" title="Back to GoalSpace home">
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 </a>
                 <span class="auth-mobile-brand">GoalSpace</span>
@@ -54,21 +54,21 @@ if ($active_mode === 'login') {
 
         <!-- 2. AUTH FORM CARD AREA -->
         <div class="auth-card-content">
-            
+
             <!-- Brand Identity & Navigation Header (Both desktop & mobile sheet) -->
             <div class="auth-nav-bar">
-                <a href="<?php echo base_url('index.php'); ?>" class="auth-brand" aria-label="GoalSpace home">
+                <a href="<?php echo base_url('/'); ?>" class="auth-brand" aria-label="GoalSpace home">
                     <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
                     <span class="brand-name">GoalSpace</span>
                 </a>
-                <a href="<?php echo base_url('index.php'); ?>" class="auth-back-link">
+                <a href="<?php echo base_url('/'); ?>" class="auth-back-link">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>Back to Home</span>
                 </a>
             </div>
 
             <div class="auth-panels-wrapper">
-                
+
                 <!-- LOGIN PANEL (Form Left on desktop, or top sheet on mobile) -->
                 <div class="auth-panel auth-panel-login <?php echo $active_mode === 'login' ? 'active-panel' : ''; ?>" id="panelLogin">
                     <div class="auth-panel-body">
@@ -88,7 +88,7 @@ if ($active_mode === 'login') {
                                 <i class="fa-solid fa-triangle-exclamation"></i>
                                 <span>Logins paused for <strong><?php echo e($suspendedEmail); ?></strong>. Contact admin to restore access.</span>
                             </div>
-                            <form method="post" action="<?php echo base_url('pages/contact_submit.php'); ?>" novalidate>
+                            <form method="post" action="<?php echo base_url('contact/submit'); ?>" novalidate>
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="topic" value="login_locked">
                                 <input type="hidden" name="email" value="<?php echo e($suspendedEmail); ?>">
@@ -119,14 +119,14 @@ if ($active_mode === 'login') {
                             <?php endif; ?>
 
                             <!-- Third-Party Auth: Continue with Google -->
-                            <a href="<?php echo base_url('pages/login_google.php?intent=login'); ?>" class="btn-google-auth">
+                            <a href="<?php echo base_url('login/google?intent=login'); ?>" class="btn-google-auth">
                                 <?php google_svg_icon(); ?>
                                 <span>Continue with Google</span>
                             </a>
-                            
+
                             <div class="auth-divider"><span>or sign in with email</span></div>
 
-                            <form method="post" action="<?php echo base_url('pages/login.php'); ?>" class="auth-fields" novalidate id="loginForm">
+                            <form method="post" action="<?php echo base_url('login'); ?>" class="auth-fields" novalidate id="loginForm">
                                 <?php echo csrf_field(); ?>
                                 <?php honeypot_field(); ?>
 
@@ -153,16 +153,16 @@ if ($active_mode === 'login') {
                                         <span class="check-box"><i class="fa-solid fa-check"></i></span>
                                         <span>Remember this device</span>
                                     </label>
-                                    <a href="<?php echo base_url('pages/forgot_password.php'); ?>" class="auth-forgot-link">Forgot password?</a>
+                                    <a href="<?php echo base_url('forgot-password'); ?>" class="auth-forgot-link">Forgot password?</a>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary btn-block auth-submit-btn" <?php echo $lock ? 'disabled' : 'data-autogate=""'; ?>>
                                     <i class="fa-solid fa-right-to-bracket"></i>
                                     <span>Log in</span>
                                 </button>
-                                
+
                                 <p class="auth-switch-prompt">
-                                    Don't have an account? 
+                                    Don't have an account?
                                     <button type="button" class="auth-mode-switch" id="toRegisterBtn" data-target-mode="register">
                                         <strong>Create account</strong>
                                     </button>
@@ -186,7 +186,7 @@ if ($active_mode === 'login') {
                             </div>
                         <?php endif; ?>
 
-                        <form method="post" action="<?php echo base_url('pages/register.php'); ?>" class="auth-fields" novalidate id="registerForm">
+                        <form method="post" action="<?php echo base_url('register'); ?>" class="auth-fields" novalidate id="registerForm">
                             <?php echo csrf_field(); ?>
                             <?php honeypot_field(); ?>
 
@@ -207,7 +207,7 @@ if ($active_mode === 'login') {
                             </div>
 
                             <!-- Third-Party Auth: Continue with Google -->
-                            <a href="<?php echo base_url('pages/login_google.php?intent=signup'); ?>" class="btn-google-auth">
+                            <a href="<?php echo base_url('login/google?intent=signup'); ?>" class="btn-google-auth">
                                 <?php google_svg_icon(); ?>
                                 <span>Continue with Google</span>
                             </a>
@@ -266,7 +266,7 @@ if ($active_mode === 'login') {
                             <label class="check-line compact-check" for="regTerms">
                                 <input type="checkbox" id="regTerms" name="accept" value="1" aria-label="Accept terms" required aria-required="true" <?php echo $regAccept ? 'checked' : ''; ?>>
                                 <span class="check-box"><i class="fa-solid fa-check"></i></span>
-                                <span>I agree to the <a href="<?php echo base_url('pages/page.php?slug=terms'); ?>" target="_blank" rel="noopener">Terms of Service</a> and <a href="<?php echo base_url('pages/page.php?slug=privacy'); ?>" target="_blank" rel="noopener">Privacy Policy</a> <span class="req">*</span></span>
+                                <span>I agree to the <a href="<?php echo base_url('terms'); ?>" target="_blank" rel="noopener">Terms of Service</a> and <a href="<?php echo base_url('privacy'); ?>" target="_blank" rel="noopener">Privacy Policy</a> <span class="req">*</span></span>
                             </label>
                             <?php field_error($regErrors, 'terms'); ?>
 
@@ -274,9 +274,9 @@ if ($active_mode === 'login') {
                                 <i class="fa-solid fa-user-plus"></i>
                                 <span>Create account</span>
                             </button>
-                            
+
                             <p class="auth-switch-prompt">
-                                Already have an account? 
+                                Already have an account?
                                 <button type="button" class="auth-mode-switch" id="toLoginBtn" data-target-mode="login">
                                     <strong>Sign in</strong>
                                 </button>
@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             document.title = 'Sign Up | GoalSpace';
             if (pushUrl) {
-                history.pushState({ mode: 'register' }, '', 'register.php');
+                history.pushState({ mode: 'register' }, '', (window.location.pathname.indexOf('/register') === 0 ? window.location.pathname : '/register'));
             }
         } else {
             card.classList.remove('is-register');
@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             document.title = 'Login | GoalSpace';
             if (pushUrl) {
-                history.pushState({ mode: 'login' }, '', 'login.php');
+                history.pushState({ mode: 'login' }, '', '/login');
             }
         }
 
@@ -372,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
             setAuthMode(e.state.mode, false);
         } else {
             var path = window.location.pathname;
-            if (path.indexOf('register.php') !== -1) {
+            if (path.indexOf('/register') === 0 || path.indexOf('register') !== -1) {
                 setAuthMode('register', false);
             } else {
                 setAuthMode('login', false);

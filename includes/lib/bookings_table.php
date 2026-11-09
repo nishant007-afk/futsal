@@ -132,11 +132,11 @@ function bookings_table_html(array $rows, array $opts = []): void
                         <td class="mbt-actions" data-label="">
                             <div class="mbt-actions-row">
                                 <?php if ($canPay): ?>
-                                    <a href="<?php echo base_url('pages/payment.php?booking_id=' . (int)$b['id']); ?>" class="mb-cta mb-cta-pay"><i class="fa-solid fa-wallet"></i> Pay now</a>
+                                    <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/payment'); ?>" class="mb-cta mb-cta-pay"><i class="fa-solid fa-wallet"></i> Pay now</a>
                                 <?php endif; ?>
                                 <?php if ($canMarkPaid): ?>
                                     <?php echo post_action_form(
-                                        base_url('manager/bookings.php'),
+                                        base_url('manager/bookings'),
                                         'mark_paid',
                                         (string)(int)$b['id'],
                                         '<i class="fa-solid fa-coins"></i> Mark paid',
@@ -161,7 +161,7 @@ function bookings_table_html(array $rows, array $opts = []): void
                                     ); ?>
                                 <?php endif; ?>
                                 <?php if ($detailLink): ?>
-                                    <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"<?php echo $drawer ? ' data-booking-drawer="' . (int)$b['id'] . '"' : ''; ?>><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span class="sr-only">Details</span></a>
+                                    <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="btn btn-outline btn-sm mbt-detail-btn" title="View details"<?php echo $drawer ? ' data-booking-drawer="' . (int)$b['id'] . '"' : ''; ?>><span class="mbt-detail-text">View details</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span class="sr-only">Details</span></a>
                                 <?php endif; ?>
                             </div>
                         </td>

@@ -3,10 +3,10 @@
 // horizontal pill bar on mobile. Expects $activeSettings to be one of:
 // account | notifications | preferences | security
 $settingsSections = [
-    'account'       => ['pages/settings.php',               'fa-user-gear',     'Account'],
-    'notifications' => ['pages/settings_notifications.php', 'fa-bell',          'Notifications'],
-    'preferences'   => ['pages/settings_preferences.php',   'fa-sliders',       'Preferences'],
-    'security'      => ['pages/security.php',               'fa-shield-halved', 'Security'],
+    'account'       => ['settings',               'fa-user-gear',     'Account'],
+    'notifications' => ['settings/notifications', 'fa-bell',          'Notifications'],
+    'preferences'   => ['settings/preferences',   'fa-sliders',       'Preferences'],
+    'security'      => ['security',               'fa-shield-halved', 'Security'],
 ];
 $activeSettings = $activeSettings ?? '';
 ?>

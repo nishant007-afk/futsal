@@ -16,7 +16,7 @@ require __DIR__ . '/../includes/header.php';
     <!-- Main content -->
     <div class="stg-main">
         <div class="stg-main-head bd-title-row">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1 class="page-title">General</h1>
         </div>
 
@@ -26,7 +26,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="stg-content-row">
                     <span class="stg-content-label">Name</span>
                     <span class="stg-content-value"><?php echo e($user['name']); ?></span>
-                    <a href="<?php echo base_url('pages/settings_account.php'); ?>" class="btn btn-outline btn-sm">Edit</a>
+                    <a href="<?php echo base_url('settings/account'); ?>" class="btn btn-outline btn-sm">Edit</a>
                 </div>
                 <div class="stg-content-row">
                     <span class="stg-content-label">Email</span>
@@ -47,7 +47,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="stg-content-row">
                     <span class="stg-content-label">Password</span>
                     <span class="stg-content-value font-mono text-muted">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
-                    <a href="<?php echo base_url('pages/security.php'); ?>" class="btn btn-outline btn-sm">Change</a>
+                    <a href="<?php echo base_url('security'); ?>" class="btn btn-outline btn-sm">Change</a>
                 </div>
             </div>
 
@@ -56,7 +56,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="stg-content-row">
                     <span class="stg-content-label">Delete account</span>
                     <span class="stg-content-value text-muted font-normal">Irreversible action</span>
-                    <a href="<?php echo base_url('pages/security.php'); ?>" class="btn btn-outline btn-sm btn-danger">Delete</a>
+                    <a href="<?php echo base_url('security'); ?>" class="btn btn-outline btn-sm btn-danger">Delete</a>
                 </div>
             </div>
         </div>

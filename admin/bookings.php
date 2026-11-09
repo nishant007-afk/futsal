@@ -25,7 +25,7 @@ function ab_cancel_booking(mysqli $conn, int $id): string
     $stmt->bind_param('i', $id);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         if ($cancelTarget) {
-            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'pages/booking_details.php?id=' . $id);
+            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'booking/' . $id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
         return 'cancelled';
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_cancel']) || is
             'Select at least one booking first.',
             'Tick the checkboxes next to the bookings you want to cancel.',
             'Refresh the bookings list to see the current status.',
-            'admin/bookings.php'
+            'admin/bookings'
         );
     } else {
         $cancelled = 0;
@@ -78,14 +78,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             'This booking could not be cancelled.',
             'It may already be cancelled, so there was nothing left to cancel.',
             'Refresh the bookings list to see the current status.',
-            'admin/bookings.php'
+            'admin/bookings'
         );
     }
     redirect_self();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_booking'])) {
-    redirect('admin/walkin.php');
+    redirect('admin/walkin');
 }
 
 $bookingsAll = $conn->query(
@@ -190,7 +190,7 @@ unset($exportQsBase['export'], $exportQsBase['export_excel'], $exportQsBase['pag
 $exportQs = $exportQsBase ? http_build_query($exportQsBase) . '&' : '';
 
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
-    $csv = [['Reference', 'Ground', 'Manager', 'Customer', 'Customer Email', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Booked At']];
+    $csv = [['Reference', 'Court', 'Manager', 'Customer', 'Customer Email', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Booked At']];
     foreach ($showRows as $b) {
         $csv[] = [
             $b['booking_ref'] ?? '',
@@ -229,7 +229,7 @@ function ab_url(array $over = []): string
     if (isset($q['page']) && (int)$q['page'] <= 1) {
         unset($q['page']);
     }
-    return base_url('admin/bookings.php') . ($q ? '?' . http_build_query($q) : '');
+    return base_url('admin/bookings') . ($q ? '?' . http_build_query($q) : '');
 }
 
 $page_title = 'Manage bookings';
@@ -237,19 +237,19 @@ require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head">
-    <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">All bookings</h1>
         <div class="actions actions-compact">
-            <a href="<?php echo base_url('admin/walkin.php'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
-            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/bookings.php?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+            <a href="<?php echo base_url('admin/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
+            <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+            <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('admin/bookings.php'); ?>" class="courts-search" data-ajax-results="bookingsResults">
+    <form method="get" action="<?php echo base_url('admin/bookings'); ?>" class="courts-search" data-ajax-results="bookingsResults">
         <div class="courts-search-main courts-search-main--4">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -275,12 +275,12 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="toolbar-actions">
                 <?php if ($f_search !== '' || $f_status !== '' || $f_payment !== '' || $f_from !== '' || $f_to !== ''): ?>
-                    <a href="<?php echo base_url('admin/bookings.php'); ?>" class="btn btn-outline btn-sm">Clear</a>
+                    <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
     </form>
-    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings.php', $o), $f_from, $f_to, $f_range, 'bookingsResults'); ?>
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults'); ?>
 </div>
 
 <?php /* Bulk cancel. Structure: the bulk form wraps ONLY the results area - the
@@ -300,7 +300,7 @@ require __DIR__ . '/../includes/header.php';
          pops it, so the shared footer markup ends up DOM-nested inside it. The
          footer contains no form controls, so nothing changes functionally -
          keep it that way. */ ?>
-<form class="bulk-form" method="post" action="<?php echo base_url('admin/bookings.php'); ?>">
+<form class="bulk-form" method="post" action="<?php echo base_url('admin/bookings'); ?>">
     <?php echo csrf_field(); ?>
     <div id="bookingsResults">
         <?php if (!$bookingsAll): ?>
@@ -334,7 +334,7 @@ require __DIR__ . '/../includes/header.php';
                         $sortActive = $f_sort === $sortKey;
                         $sortNextDir = ($sortActive && $f_sort_dir === 'asc') ? 'desc' : 'asc';
                         ?>
-                        <a class="view-tab<?php echo $sortActive ? ' active' : ''; ?>" href="<?php echo e(qs_url('admin/bookings.php', ['sort' => $sortKey, 'dir' => $sortNextDir])); ?>"<?php echo $sortActive ? ' aria-current="true"' : ''; ?>>
+                        <a class="view-tab<?php echo $sortActive ? ' active' : ''; ?>" href="<?php echo e(qs_url('admin/bookings', ['sort' => $sortKey, 'dir' => $sortNextDir])); ?>"<?php echo $sortActive ? ' aria-current="true"' : ''; ?>>
                             <?php echo e($sortLabel); ?>
                             <i class="fa-solid <?php echo $sortActive ? ($f_sort_dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'; ?>" aria-hidden="true"></i>
                             <span class="sr-only"><?php echo $sortActive ? 'Sorted by ' . e($sortLabel) . ' ' . e($f_sort_dir) . ', activate to reverse' : 'Sort by ' . e($sortLabel); ?></span>
@@ -342,14 +342,14 @@ require __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                     <?php if ($f_sort !== ''): ?>
                         <?php $sortToggleDir = $f_sort_dir === 'asc' ? 'desc' : 'asc'; ?>
-                        <a class="view-tab" href="<?php echo e(qs_url('admin/bookings.php', ['sort' => $f_sort, 'dir' => $sortToggleDir])); ?>" aria-label="Sort <?php echo e($sortLabels[$f_sort] ?? 'bookings'); ?> <?php echo $sortToggleDir === 'asc' ? 'ascending' : 'descending'; ?> first" title="Reverse sort direction">
+                        <a class="view-tab" href="<?php echo e(qs_url('admin/bookings', ['sort' => $f_sort, 'dir' => $sortToggleDir])); ?>" aria-label="Sort <?php echo e($sortLabels[$f_sort] ?? 'bookings'); ?> <?php echo $sortToggleDir === 'asc' ? 'ascending' : 'descending'; ?> first" title="Reverse sort direction">
                             <i class="fa-solid fa-sort" aria-hidden="true"></i> Direction
                         </a>
                     <?php endif; ?>
                 </div>
 
                 <table style="display:none;" aria-hidden="true"><tbody><tr><td><form></form></td></tr></tbody></table>
-                <?php bookings_table_html($bookings, ['cancel_action' => 'admin/bookings.php', 'bulk' => true, 'show_player' => true, 'show_ref' => true, 'drawer' => true]); ?>
+                <?php bookings_table_html($bookings, ['cancel_action' => 'admin/bookings', 'bulk' => true, 'show_player' => true, 'show_ref' => true, 'drawer' => true]); ?>
             <?php endif; ?>
 
             <?php if ($totalPages > 1): ?>

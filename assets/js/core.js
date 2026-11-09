@@ -2601,7 +2601,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const a = document.createElement('a');
             a.className = 'hs-item';
             a.setAttribute('role', 'option');
-            a.href = base + '/pages/ground.php?id=' + item.id;
+            a.href = base + '/courts/' + item.id;
             const thumb = document.createElement('span');
             thumb.className = 'hs-thumb';
             if (item.img) {
@@ -2693,7 +2693,7 @@ document.addEventListener('DOMContentLoaded', function () {
             else if (e.key === 'ArrowUp') { move(-1); e.preventDefault(); }
             else if (e.key === 'Enter' && active >= 0 && items[active]) {
                 e.preventDefault();
-                window.location.href = base + '/pages/ground.php?id=' + items[active].id;
+                window.location.href = base + '/courts/' + items[active].id;
             }
         });
 
@@ -3326,10 +3326,15 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Page bfcache restore sync
-    window.addEventListener('pageshow', function () {
+    window.addEventListener('pageshow', function (e) {
         document.querySelectorAll('select[data-gs-enhanced]').forEach(function (sel) {
             if (sel._gsSync) sel._gsSync();
         });
+        // Back-nav can restore a clicked/focused state (e.g. an outline button)
+        // that looks stuck; clear focus when returning from bfcache.
+        if (e && e.persisted && document.activeElement && document.activeElement !== document.body) {
+            try { document.activeElement.blur(); } catch (err) {}
+        }
     });
 
     initCustomSelects();

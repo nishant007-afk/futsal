@@ -47,24 +47,24 @@ function legal_pages_defaults(): array
                     <span class="persona-ico"><i class="fa-solid fa-futbol"></i></span>
                     <h3>Players &amp; Teams</h3>
                     <p>Discover venues by geographic location and amenities, review live availability, secure court time in seconds, and track match records.</p>
-                    <a class="persona-cta" href="' . base_url('pages/courts.php') . '">Explore Courts <i class="fa-solid fa-arrow-right"></i></a>
+                    <a class="persona-cta" href="' . base_url('courts') . '">Explore Courts <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="persona-card">
                     <span class="persona-ico"><i class="fa-solid fa-store"></i></span>
                     <h3>Venue Operators</h3>
                     <p>Modernize front-desk operations, replace physical ledger logs, accept direct digital payments, and manage schedule availability effortlessly.</p>
-                    <a class="persona-cta" href="' . base_url('pages/register.php?role=manager') . '">List Your Facility <i class="fa-solid fa-arrow-right"></i></a>
+                    <a class="persona-cta" href="' . base_url('register/manager') . '">List Your Facility <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="persona-card">
                     <span class="persona-ico"><i class="fa-solid fa-trophy"></i></span>
                     <h3>Tournament Organizers</h3>
                     <p>Identify vetted venues with multi-court capacity, floodlighting installations, and spectator facilities for competitive events.</p>
-                    <a class="persona-cta" href="' . base_url('pages/courts.php') . '">Host an Event <i class="fa-solid fa-arrow-right"></i></a>
+                    <a class="persona-cta" href="' . base_url('courts') . '">Host an Event <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
             </div>
 
             <h2>Inquiries &amp; Partnerships</h2>
-            <p>For strategic partnerships, court onboarding, or platform support, our Kathmandu-based team is accessible via email at <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or through our <a href="' . base_url('pages/page.php?slug=contact') . '">Contact page</a>.</p>
+            <p>For strategic partnerships, court onboarding, or platform support, our Kathmandu-based team is accessible via email at <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or through our <a href="' . base_url('contact') . '">Contact page</a>.</p>
         ',
         ],
         'privacy' => [
@@ -197,13 +197,13 @@ function legal_pages_defaults(): array
             'body'    => '
             <h2 id="for-players">Player Guide</h2>
             <h3>How do I find and book an open futsal court?</h3>
-            <p>Browse courts on the <a href="' . base_url('pages/courts.php') . '">Courts page</a> or search by city and neighborhood. Tap any court to view available dates, then click on your preferred open time slot to begin checkout.</p>
+            <p>Browse courts on the <a href="' . base_url('courts') . '">Courts page</a> or search by city and neighborhood. Tap any court to view available dates, then click on your preferred open time slot to begin checkout.</p>
 
             <h3>How does payment work?</h3>
             <p>GoalSpace supports flexible payment options. You can pay a 20% advance online and settle the balance when you arrive, pay 100% upfront via the court\'s official QR code (Khalti, eSewa, or IME Pay), or pay directly at the venue counter.</p>
 
             <h3>Can I reschedule or cancel my match?</h3>
-            <p>Yes. Go to <a href="' . base_url('pages/my_bookings.php') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund.</p>
+            <p>Yes. Go to <a href="' . base_url('my-bookings') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund.</p>
 
             <h2 id="for-managers">Court Manager Guide</h2>
             <h3>How do I list my futsal ground on GoalSpace?</h3>
@@ -354,7 +354,7 @@ function ground_seo_meta(array $ground): void
         . '. Check real-time availability, prices, and pay securely with GoalSpace.';
     $img = ground_cover($ground['id']);
     $page_image = $img ? absolute_url($img) : absolute_url('assets/img/icon-512.png');
-    $page_url     = absolute_url('pages/ground.php?id=' . (int) $ground['id'] . (isset($ground['slug']) && $ground['slug'] !== '' ? '&slug=' . $ground['slug'] : ''));
+    $page_url     = absolute_url('courts/' . (int) $ground['id'] . (isset($ground['slug']) && $ground['slug'] !== '' ? '&slug=' . $ground['slug'] : ''));
     $og_type      = 'article';
 }
 
@@ -362,9 +362,9 @@ function ground_detail_url(int $ground_id): string
 {
     $slug = ground_slug($ground_id);
     if ($slug !== '') {
-        return base_url('pages/ground.php?id=' . $ground_id . '&slug=' . $slug);
+        return base_url('courts/' . $ground_id . '&slug=' . $slug);
     }
-    return base_url('pages/ground.php?id=' . $ground_id);
+    return base_url('courts/' . $ground_id);
 }
 
 function ground_slug(int $ground_id): string

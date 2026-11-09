@@ -53,8 +53,8 @@ if (!$inv) {
         . '<div class="icon">&#128196;</div>'
         . '<h1>Invoice not found</h1>'
         . '<p>We couldn\'t find that invoice number on your account. It may have been removed, mistyped, or it belongs to another court manager. Your invoice history lives in <strong>Subscription &amp; Billing</strong>.</p>'
-        . '<a class="btn" href="' . e(base_url('manager/subscription.php')) . '">Back to Billing</a>'
-        . '<a class="btn alt" href="' . e(base_url('manager/dashboard.php')) . '">Dashboard</a>'
+        . '<a class="btn" href="' . e(base_url('manager/subscription')) . '">Back to Billing</a>'
+        . '<a class="btn alt" href="' . e(base_url('manager/dashboard')) . '">Dashboard</a>'
         . '</div></body></html>';
     exit;
 }

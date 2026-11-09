@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $clientId = env('GOOGLE_CLIENT_ID');
@@ -14,9 +14,9 @@ if (!$clientId || !$clientSecret || !$redirectUri) {
         'Google sign-in is not configured yet.',
         'Add your Google OAuth credentials to the .env file.',
         'Fill in GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, then try again.',
-        'pages/login.php'
+        'login'
     );
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $intent = ($_GET['intent'] ?? '') === 'signup' ? 'signup' : 'login';

@@ -5,7 +5,7 @@ if (is_logged_in()) {
     // e.g. Google sign-in popup: the opener (this page) reloads after the
     // session is created - hand the player back to their saved state.
     consume_return_path();
-    redirect('index.php');
+    redirect('/');
 }
 
 $email = '';
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'role' => $user['role'],
                         'remember_me' => $rememberMe,
                     ];
-                    redirect('pages/otp_verify.php');
+                    redirect('otp-verify');
                 }
 
                 session_regenerate_id(true);
@@ -121,11 +121,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Back to the court/date/time the player picked before logging in.
                 consume_return_path();
                 if ($user['role'] === 'admin') {
-                    redirect('admin/dashboard.php');
+                    redirect('admin/dashboard');
                 } elseif ($user['role'] === 'manager') {
-                    redirect('manager/dashboard.php');
+                    redirect('manager/dashboard');
                 } else {
-                    redirect('index.php');
+                    redirect('/');
                 }
             }
 

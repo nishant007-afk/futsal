@@ -41,33 +41,33 @@ $is_admin_console = $site_user && $site_user['role'] === 'admin' && in_array($sc
 $admNav = [
     [
         'label' => 'Dashboard', 'icon' => 'fa-solid fa-gauge-high',
-        'items' => [['label' => 'Dashboard', 'href' => 'admin/dashboard.php', 'match' => ['dashboard.php']]],
+        'items' => [['label' => 'Dashboard', 'href' => 'admin/dashboard', 'match' => ['dashboard.php']]],
     ],
     [
         'label' => 'Operations', 'icon' => 'fa-solid fa-diagram-project',
         'items' => [
-            ['label' => 'All Courts', 'href' => 'pages/courts.php', 'match' => ['courts.php']],
-            ['label' => 'Courts Management', 'href' => 'admin/grounds.php', 'match' => ['grounds.php']],
-            ['label' => 'Bookings Management', 'href' => 'admin/bookings.php', 'match' => ['bookings.php']],
-            ['label' => 'Court Reviews', 'href' => 'admin/reviews.php', 'match' => ['reviews.php']],
-            ['label' => 'Add New Court', 'href' => 'admin/grounds.php?new=1', 'match' => []],
+            ['label' => 'All Courts', 'href' => 'courts', 'match' => ['courts.php']],
+            ['label' => 'Courts Management', 'href' => 'admin/grounds', 'match' => ['grounds.php']],
+            ['label' => 'Bookings Management', 'href' => 'admin/bookings', 'match' => ['bookings.php']],
+            ['label' => 'Court Reviews', 'href' => 'admin/reviews', 'match' => ['reviews.php']],
+            ['label' => 'Add New Court', 'href' => 'admin/grounds?new=1', 'match' => []],
         ],
     ],
     [
         'label' => 'Users &amp; Finance', 'icon' => 'fa-solid fa-users-gear',
         'items' => [
-            ['label' => 'User Accounts', 'href' => 'admin/users.php', 'match' => ['users.php', 'edit_user.php']],
-            ['label' => 'Manager Subscriptions', 'href' => 'admin/settlements.php', 'match' => ['settlements.php']],
-            ['label' => 'Platform Promo Codes', 'href' => 'admin/promos.php', 'match' => ['promos.php']],
+            ['label' => 'User Accounts', 'href' => 'admin/users', 'match' => ['users.php', 'edit_user.php']],
+            ['label' => 'Manager Subscriptions', 'href' => 'admin/settlements', 'match' => ['settlements.php']],
+            ['label' => 'Platform Promo Codes', 'href' => 'admin/promos', 'match' => ['promos.php']],
         ],
     ],
     [
         'label' => 'Platform Settings', 'icon' => 'fa-solid fa-sliders',
         'items' => [
-            ['label' => 'Broadcasts &amp; Announcements', 'href' => 'admin/announce.php', 'match' => ['announce.php', 'notify_policy.php']],
-            ['label' => 'Legal Pages &amp; Policies', 'href' => 'admin/pages.php', 'match' => ['pages.php', 'edit_page.php']],
-            ['label' => 'FAQs &amp; Help Content', 'href' => 'pages/faq.php', 'match' => ['faq.php']],
-            ['label' => 'Contact Messages', 'href' => 'admin/contact_messages.php', 'match' => ['contact_messages.php']],
+            ['label' => 'Broadcasts &amp; Announcements', 'href' => 'admin/announce', 'match' => ['announce.php', 'notify_policy.php']],
+            ['label' => 'Legal Pages &amp; Policies', 'href' => 'admin/pages', 'match' => ['pages.php', 'edit_page.php']],
+            ['label' => 'FAQs &amp; Help Content', 'href' => 'faq', 'match' => ['faq.php']],
+            ['label' => 'Contact Messages', 'href' => 'admin/contact-messages', 'match' => ['contact_messages.php']],
         ],
     ],
 ];
@@ -85,7 +85,7 @@ if ($is_admin_console) {
     $body_classes[] = 'has-sidebar';
     $body_classes[] = 'adm-topnav';
 }
-if ($active === 'index.php' && !$site_user) {
+if (in_array($active, ['index.php', '/', ''], true) && !$site_user) {
     $body_classes[] = 'landing';
 }
 if ($active === 'login.php') {
@@ -126,7 +126,7 @@ $body_class = implode(' ', $body_classes);
 // Back button (mobile-first): injected top-left on form/detail pages. Desktop
 // only where there's no persistent nav.
 $pageBack = false;
-$pageBackUrl = base_url('index.php');
+$pageBackUrl = base_url('/');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -239,7 +239,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url('assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css')); ?>">
-    <?php if ($active === 'index.php' && !$site_user): ?>
+    <?php if (in_array($active, ['index.php', '/', ''], true) && !$site_user): ?>
     <link rel="preload" as="image" href="<?php echo base_url('assets/img/hero-futsal-play.webp'); ?>" type="image/webp" fetchpriority="high">
     <?php endif; ?>
 </head>
@@ -255,18 +255,18 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
 <div id="topBar" class="top-bar" aria-hidden="true"><span></span></div>
 <header class="site-header">
     <div class="container header-inner">
-        <a href="<?php echo base_url('index.php'); ?>" class="brand" aria-label="GoalSpace home">
+        <a href="<?php echo base_url('/'); ?>" class="brand" aria-label="GoalSpace home">
             <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
             <span class="brand-name">GoalSpace</span>
         </a>
 
         <nav class="desktop-main-nav" aria-label="Main navigation">
             <?php if ($site_user && $site_user['role'] === 'manager'): ?>
-                <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="dmn-link <?php echo $active === 'dashboard.php' ? 'active' : ''; ?>">Home</a>
-                <a href="<?php echo base_url('manager/grounds.php'); ?>" class="dmn-link <?php echo $active === 'grounds.php' ? 'active' : ''; ?>">My Courts</a>
-                <a href="<?php echo base_url('manager/bookings.php'); ?>" class="dmn-link <?php echo $active === 'bookings.php' ? 'active' : ''; ?>">Bookings</a>
-                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="dmn-link <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">Subscription</a>
-                <a href="<?php echo base_url('pages/faq.php'); ?>" class="dmn-link <?php echo $active === 'faq.php' ? 'active' : ''; ?>">FAQ</a>
+                <a href="<?php echo base_url('manager/dashboard'); ?>" class="dmn-link <?php echo $active === 'dashboard.php' ? 'active' : ''; ?>">Home</a>
+                <a href="<?php echo base_url('manager/grounds'); ?>" class="dmn-link <?php echo $active === 'grounds.php' ? 'active' : ''; ?>">My Courts</a>
+                <a href="<?php echo base_url('manager/bookings'); ?>" class="dmn-link <?php echo $active === 'bookings.php' ? 'active' : ''; ?>">Bookings</a>
+                <a href="<?php echo base_url('manager/subscription'); ?>" class="dmn-link <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">Subscription</a>
+                <a href="<?php echo base_url('faq'); ?>" class="dmn-link <?php echo $active === 'faq.php' ? 'active' : ''; ?>">FAQ</a>
             <?php elseif ($site_user && $site_user['role'] === 'admin'): ?>
                 <?php /* Admin console navigation matching live domain grouped dropdown system. */ ?>
                 <nav class="adm-nav" aria-label="Admin navigation">
@@ -311,15 +311,15 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </ul>
                 </nav>
             <?php else: ?>
-                <a href="<?php echo base_url('index.php'); ?>" class="dmn-link <?php echo $active === 'index.php' ? 'active' : ''; ?>">Home</a>
+                <a href="<?php echo base_url('/'); ?>" class="dmn-link <?php echo in_array($active, ['index.php', '/', ''], true) ? 'active' : ''; ?>">Home</a>
                 <a href="<?php echo grounds_list_url(); ?>" class="dmn-link <?php echo $activeSection === 'grounds' ? 'active' : ''; ?>">Courts</a>
                 <?php if ($site_user && $site_user['role'] === 'user'): ?>
-                    <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="dmn-link <?php echo $activeSection === 'my_bookings' || $active === 'my_bookings.php' ? 'active' : ''; ?>">My bookings</a>
-                    <a href="<?php echo base_url('pages/favorites.php'); ?>" class="dmn-link <?php echo $active === 'favorites.php' ? 'active' : ''; ?>">Saved</a>
+                    <a href="<?php echo base_url('my-bookings'); ?>" class="dmn-link <?php echo $activeSection === 'my_bookings' || $active === 'my_bookings.php' ? 'active' : ''; ?>">My bookings</a>
+                    <a href="<?php echo base_url('favorites'); ?>" class="dmn-link <?php echo $active === 'favorites.php' ? 'active' : ''; ?>">Saved</a>
                 <?php else: ?>
-                    <a href="<?php echo base_url('pages/register.php?role=manager'); ?>" class="dmn-link">Become a Manager</a>
+                    <a href="<?php echo base_url('register/manager'); ?>" class="dmn-link">Become a Manager</a>
                 <?php endif; ?>
-                <a href="<?php echo base_url('pages/faq.php'); ?>" class="dmn-link <?php echo $active === 'faq.php' ? 'active' : ''; ?>">FAQ</a>
+                <a href="<?php echo base_url('faq'); ?>" class="dmn-link <?php echo $active === 'faq.php' ? 'active' : ''; ?>">FAQ</a>
             <?php endif; ?>
         </nav>
 
@@ -338,7 +338,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                         <div class="bell-head">
                             <span class="bell-title-wrap">Notifications<?php if ($unreadCount > 0): ?><span class="bell-head-count"><?php echo $unreadCount; ?></span><?php endif; ?></span>
                             <?php if ($bellNotifications && $unreadCount > 0): ?>
-                                <form method="post" action="<?php echo base_url('pages/notifications.php'); ?>" class="d-inline">
+                                <form method="post" action="<?php echo base_url('notifications'); ?>" class="d-inline">
                                     <?php echo csrf_field(); ?>
                                     <button type="submit" name="mark_read" value="1" class="bell-markall-link" id="bellMarkAll">Mark all read</button>
                                 </form>
@@ -349,7 +349,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                                 <p class="bell-empty">You're all caught up.</p>
                             <?php else: ?>
                                 <?php foreach ($bellNotifications as $n): ?>
-                                    <a href="<?php echo base_url('pages/notification_details.php?id=' . $n['id']); ?>" class="bell-item <?php echo $n['is_read'] ? '' : 'unread'; ?>">
+                                    <a href="<?php echo base_url('notification/' . $n['id']); ?>" class="bell-item <?php echo $n['is_read'] ? '' : 'unread'; ?>">
                                         <span class="bell-icon"><i class="fa-solid <?php echo e($n['icon']); ?>"></i></span>
                                         <span class="bell-text">
                                             <span class="bell-row-top">
@@ -364,7 +364,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                             <?php endif; ?>
                         </div>
                         <div class="bell-foot">
-                            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="bell-viewall">View all notifications <i class="fa-solid fa-arrow-right"></i></a>
+                            <a href="<?php echo base_url('notifications'); ?>" class="bell-viewall">View all notifications <i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
                 </div>
@@ -380,17 +380,17 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                                 <em><?php echo e($site_user['email']); ?></em>
                             </span>
                         </div>
-                        <a href="<?php echo base_url('pages/profile.php'); ?>" role="menuitem"><i class="fa-solid fa-user"></i> My Profile</a>
+                        <a href="<?php echo base_url('profile'); ?>" role="menuitem"><i class="fa-solid fa-user"></i> My Profile</a>
                         <?php if ($site_user && $site_user['role'] === 'manager'): ?>
-                            <a href="<?php echo base_url('manager/promos.php'); ?>" role="menuitem"><i class="fa-solid fa-tags"></i> Promo Codes</a>
+                            <a href="<?php echo base_url('manager/promos'); ?>" role="menuitem"><i class="fa-solid fa-tags"></i> Promo Codes</a>
                         <?php endif; ?>
-                        <a href="<?php echo base_url('pages/settings.php'); ?>" role="menuitem"><i class="fa-solid fa-gear"></i> Settings</a>
+                        <a href="<?php echo base_url('settings'); ?>" role="menuitem"><i class="fa-solid fa-gear"></i> Settings</a>
                         <button type="button" class="pm-theme" id="themeToggle" role="menuitem" aria-label="Toggle dark mode" aria-pressed="false">
                             <i class="fa-solid fa-moon" id="themeIcon"></i>
                             <span>Dark mode</span>
                             <span class="pm-switch" aria-hidden="true"><span class="pm-knob"></span></span>
                         </button>
-                        <form method="post" action="<?php echo base_url('pages/logout.php'); ?>" class="m-0">
+                        <form method="post" action="<?php echo base_url('logout'); ?>" class="m-0">
                             <?php echo csrf_field(); ?>
                             <button type="submit" role="menuitem" class="pm-danger"
                                 data-confirm="Are you sure you want to log out of your account?"
@@ -402,8 +402,8 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </div>
                 </div>
             <?php else: ?>
-                <a href="<?php echo base_url('pages/login.php'); ?>" class="btn btn-ghost btn-sm">Log in</a>
-                <a href="<?php echo base_url('pages/register.php'); ?>" class="btn btn-primary btn-sm">Sign up</a>
+                <a href="<?php echo base_url('login'); ?>" class="btn btn-ghost btn-sm">Log in</a>
+                <a href="<?php echo base_url('register'); ?>" class="btn btn-primary btn-sm">Sign up</a>
             <?php endif; ?>
         </div>
 
@@ -418,7 +418,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
      metrics and charts. This markup is inert: $has_sidebar is false.
      <nav class="nav" id="mainNav" aria-label="Main navigation">
          <div class="nav-sidebar-head">
-             <a href="<?php echo base_url('index.php'); ?>" class="brand" aria-label="GoalSpace home">
+             <a href="<?php echo base_url('/'); ?>" class="brand" aria-label="GoalSpace home">
                  <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
                  <span class="brand-name">GoalSpace</span>
              </a>
@@ -427,17 +427,17 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
              </button>
          </div>
          <?php if ($site_user && $site_user['role'] === 'admin'): ?>
-             <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>"><i class="fa-solid fa-house"></i> <span class="nav-label">Home</span></a>
-             <a href="<?php echo base_url('admin/users.php'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>"><i class="fa-solid fa-users"></i> <span class="nav-label">Users</span></a>
-             <a href="<?php echo base_url('admin/grounds.php'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>"><i class="fa-solid fa-store"></i> <span class="nav-label">Grounds</span></a>
-             <a href="<?php echo base_url('admin/bookings.php'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>"><i class="fa-solid fa-list-check"></i> <span class="nav-label">Bookings</span></a>
-             <a href="<?php echo base_url('admin/announce.php'); ?>" class="<?php echo $active === 'announce.php' ? 'active' : ''; ?>"><i class="fa-solid fa-bullhorn"></i> <span class="nav-label">Announce</span></a>
-             <a href="<?php echo base_url('admin/settlements.php'); ?>" class="<?php echo $active === 'settlements.php' ? 'active' : ''; ?>"><i class="fa-solid fa-hand-holding-dollar"></i> <span class="nav-label">Billing</span></a>
-             <a href="<?php echo base_url('admin/contact_messages.php'); ?>" class="<?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-inbox"></i> <span class="nav-label">Messages</span></a>
-             <a href="<?php echo base_url('admin/pages.php'); ?>" class="<?php echo $active === 'pages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-file-pen"></i> <span class="nav-label">Legal pages</span></a>
-             <a href="<?php echo base_url('admin/notify_policy.php'); ?>" class="<?php echo $active === 'notify_policy.php' ? 'active' : ''; ?>"><i class="fa-solid fa-paper-plane"></i> <span class="nav-label">Announce update</span></a>
+             <a href="<?php echo base_url('admin/dashboard'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>"><i class="fa-solid fa-house"></i> <span class="nav-label">Home</span></a>
+             <a href="<?php echo base_url('admin/users'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>"><i class="fa-solid fa-users"></i> <span class="nav-label">Users</span></a>
+             <a href="<?php echo base_url('admin/grounds'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>"><i class="fa-solid fa-store"></i> <span class="nav-label">Grounds</span></a>
+             <a href="<?php echo base_url('admin/bookings'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>"><i class="fa-solid fa-list-check"></i> <span class="nav-label">Bookings</span></a>
+             <a href="<?php echo base_url('admin/announce'); ?>" class="<?php echo $active === 'announce.php' ? 'active' : ''; ?>"><i class="fa-solid fa-bullhorn"></i> <span class="nav-label">Announce</span></a>
+             <a href="<?php echo base_url('admin/settlements'); ?>" class="<?php echo $active === 'settlements.php' ? 'active' : ''; ?>"><i class="fa-solid fa-hand-holding-dollar"></i> <span class="nav-label">Billing</span></a>
+             <a href="<?php echo base_url('admin/contact-messages'); ?>" class="<?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-inbox"></i> <span class="nav-label">Messages</span></a>
+             <a href="<?php echo base_url('admin/pages'); ?>" class="<?php echo $active === 'pages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-file-pen"></i> <span class="nav-label">Legal pages</span></a>
+             <a href="<?php echo base_url('admin/notify-policy'); ?>" class="<?php echo $active === 'notify_policy.php' ? 'active' : ''; ?>"><i class="fa-solid fa-paper-plane"></i> <span class="nav-label">Announce update</span></a>
          <?php endif; ?>
-         <a href="<?php echo base_url('pages/faq.php'); ?>" class="nav-faq <?php echo $active === 'faq.php' ? 'active' : ''; ?>"><i class="fa-solid fa-circle-question"></i> <span class="nav-label">FAQ</span></a>
+         <a href="<?php echo base_url('faq'); ?>" class="nav-faq <?php echo $active === 'faq.php' ? 'active' : ''; ?>"><i class="fa-solid fa-circle-question"></i> <span class="nav-label">FAQ</span></a>
          <div class="nav-sidebar-foot">
              <div class="nsf-wrap">
                  <p class="nsf-meta">GoalSpace &middot; v1.0</p>
@@ -458,29 +458,29 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     $bnMoreActive = in_array($active, $bnMorePages, true);
     ?>
     <?php if ($site_user && $site_user['role'] === 'user'): ?>
-        <a href="<?php echo base_url('index.php'); ?>" class="<?php echo $active === 'index.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
+        <a href="<?php echo base_url('/'); ?>" class="<?php echo in_array($active, ['index.php', '/', ''], true) ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
         <a href="<?php echo grounds_list_url(); ?>" class="<?php echo $activeSection === 'grounds' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-layer-group"></i><span class="bn-label" hidden>Courts</span></a>
-        <a href="<?php echo base_url('pages/my_bookings.php'); ?>" class="<?php echo in_array($activeSection, ['my_bookings'], true) || $active === 'my_bookings.php' ? 'active' : ''; ?>" title="My bookings" aria-label="My bookings"><i class="fa-solid fa-calendar-check"></i><span class="bn-label" hidden>Bookings</span></a>
-        <a href="<?php echo base_url('pages/profile.php'); ?>" class="<?php echo $activeSection === 'profile' || $active === 'profile.php' ? 'active' : ''; ?>" title="Profile" aria-label="Profile"><i class="fa-solid fa-user"></i><span class="bn-label" hidden>Profile</span></a>
+        <a href="<?php echo base_url('my-bookings'); ?>" class="<?php echo in_array($activeSection, ['my_bookings'], true) || $active === 'my_bookings.php' ? 'active' : ''; ?>" title="My bookings" aria-label="My bookings"><i class="fa-solid fa-calendar-check"></i><span class="bn-label" hidden>Bookings</span></a>
+        <a href="<?php echo base_url('profile'); ?>" class="<?php echo $activeSection === 'profile' || $active === 'profile.php' ? 'active' : ''; ?>" title="Profile" aria-label="Profile"><i class="fa-solid fa-user"></i><span class="bn-label" hidden>Profile</span></a>
     <?php elseif ($site_user && $site_user['role'] === 'manager'): ?>
         <?php
         $mgrMorePages = ['subscription.php', 'promos.php'];
         $mgrMoreActive = in_array($active, $mgrMorePages, true) || $active === 'faq.php';
         ?>
-        <a href="<?php echo base_url('manager/dashboard.php'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
-        <a href="<?php echo base_url('manager/grounds.php'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="My Courts" aria-label="My Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
-        <a href="<?php echo base_url('manager/bookings.php'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
+        <a href="<?php echo base_url('manager/dashboard'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
+        <a href="<?php echo base_url('manager/grounds'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="My Courts" aria-label="My Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
+        <a href="<?php echo base_url('manager/bookings'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
         <button type="button" class="bn-more <?php echo $mgrMoreActive ? 'active' : ''; ?>" id="bnMoreBtn" aria-expanded="false" aria-haspopup="true" title="More" aria-label="More"><i class="fa-solid fa-ellipsis"></i><span class="bn-label" hidden>More</span></button>
     <?php elseif ($site_user && $site_user['role'] === 'admin'): ?>
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
-        <a href="<?php echo base_url('admin/users.php'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>" title="Users" aria-label="Users"><i class="fa-solid fa-users"></i><span class="bn-label" hidden>Users</span></a>
-        <a href="<?php echo base_url('admin/grounds.php'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
-        <a href="<?php echo base_url('admin/bookings.php'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
+        <a href="<?php echo base_url('admin/users'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>" title="Users" aria-label="Users"><i class="fa-solid fa-users"></i><span class="bn-label" hidden>Users</span></a>
+        <a href="<?php echo base_url('admin/grounds'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Courts</span></a>
+        <a href="<?php echo base_url('admin/bookings'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>" title="Bookings" aria-label="Bookings"><i class="fa-solid fa-list-check"></i><span class="bn-label" hidden>Bookings</span></a>
         <button type="button" class="bn-more <?php echo $bnMoreActive ? 'active' : ''; ?>" id="bnMoreBtn" aria-expanded="false" aria-haspopup="true" title="More" aria-label="More"><i class="fa-solid fa-ellipsis"></i><span class="bn-label" hidden>More</span></button>
     <?php else: ?>
-        <a href="<?php echo base_url('index.php'); ?>" class="<?php echo $active === 'index.php' ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
+        <a href="<?php echo base_url('/'); ?>" class="<?php echo in_array($active, ['index.php', '/', ''], true) ? 'active' : ''; ?>" title="Home" aria-label="Home"><i class="fa-solid fa-house"></i><span class="bn-label" hidden>Home</span></a>
         <a href="<?php echo grounds_list_url(); ?>" class="<?php echo $activeSection === 'grounds' ? 'active' : ''; ?>" title="Courts" aria-label="Courts"><i class="fa-solid fa-layer-group"></i><span class="bn-label" hidden>Courts</span></a>
-        <a href="<?php echo base_url('pages/register.php?role=manager'); ?>" title="Become a Manager" aria-label="Become a Manager"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Join as manager</span></a>
+        <a href="<?php echo base_url('register/manager'); ?>" title="Become a Manager" aria-label="Become a Manager"><i class="fa-solid fa-store"></i><span class="bn-label" hidden>Join as manager</span></a>
     <?php endif; ?>
 </nav>
 
@@ -497,7 +497,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
         </div>
         <div class="bn-more-body">
             <?php if ($site_user['role'] === 'manager'): ?>
-                <a href="<?php echo base_url('manager/promos.php'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('manager/promos'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-tags"></i></span>
                     <span class="bn-more-text">
                         <strong>Promos</strong>
@@ -505,7 +505,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('manager/subscription.php'); ?>" class="bn-more-item <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('manager/subscription'); ?>" class="bn-more-item <?php echo $active === 'subscription.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-credit-card"></i></span>
                     <span class="bn-more-text">
                         <strong>Subscription</strong>
@@ -513,7 +513,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('pages/faq.php'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('faq'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-circle-question"></i></span>
                     <span class="bn-more-text">
                         <strong>Help &amp; FAQ</strong>
@@ -522,7 +522,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
             <?php elseif ($site_user['role'] === 'admin'): ?>
-                <a href="<?php echo base_url('admin/promos.php'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/promos'); ?>" class="bn-more-item <?php echo $active === 'promos.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-tags"></i></span>
                     <span class="bn-more-text">
                         <strong>Promo Codes</strong>
@@ -530,7 +530,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('admin/settlements.php'); ?>" class="bn-more-item <?php echo $active === 'settlements.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/settlements'); ?>" class="bn-more-item <?php echo $active === 'settlements.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     <span class="bn-more-text">
                         <strong>Billing &amp; Subs</strong>
@@ -538,7 +538,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('admin/reviews.php'); ?>" class="bn-more-item <?php echo $active === 'reviews.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/reviews'); ?>" class="bn-more-item <?php echo $active === 'reviews.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-star"></i></span>
                     <span class="bn-more-text">
                         <strong>Reviews</strong>
@@ -546,7 +546,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('admin/announce.php'); ?>" class="bn-more-item <?php echo in_array($active, ['announce.php', 'notify_policy.php'], true) ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/announce'); ?>" class="bn-more-item <?php echo in_array($active, ['announce.php', 'notify_policy.php'], true) ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-bullhorn"></i></span>
                     <span class="bn-more-text">
                         <strong>Broadcasts</strong>
@@ -554,7 +554,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('admin/contact_messages.php'); ?>" class="bn-more-item <?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/contact-messages'); ?>" class="bn-more-item <?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-inbox"></i></span>
                     <span class="bn-more-text">
                         <strong>Messages</strong>
@@ -562,7 +562,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('admin/pages.php'); ?>" class="bn-more-item <?php echo $active === 'pages.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('admin/pages'); ?>" class="bn-more-item <?php echo $active === 'pages.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-file-pen"></i></span>
                     <span class="bn-more-text">
                         <strong>Legal Pages</strong>
@@ -570,7 +570,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </span>
                     <i class="fa-solid fa-chevron-right bn-more-arrow"></i>
                 </a>
-                <a href="<?php echo base_url('pages/faq.php'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
+                <a href="<?php echo base_url('faq'); ?>" class="bn-more-item <?php echo $active === 'faq.php' ? 'active' : ''; ?>">
                     <span class="bn-more-icon"><i class="fa-solid fa-circle-question"></i></span>
                     <span class="bn-more-text">
                         <strong>Help &amp; FAQ</strong>

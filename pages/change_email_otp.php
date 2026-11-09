@@ -2,12 +2,12 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (!is_logged_in()) {
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $pending = $_SESSION['pending_email_change'] ?? null;
 if (!$pending || !isset($pending['user_id'], $pending['new_email']) || (int)$pending['user_id'] !== (int)$_SESSION['user_id']) {
-    redirect('pages/profile.php');
+    redirect('profile');
 }
 
 $me = current_user();
@@ -39,14 +39,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'You\'re sending codes too quickly.',
                 'Wait ' . format_otp_wait($cooldown) . ' before requesting another code.',
                 'Check your inbox for the latest code, or try again shortly.',
-                'pages/change_email_otp.php'
+                'change-email-otp'
             );
-            redirect('pages/change_email_otp.php');
+            redirect('change-email-otp');
         }
         $code = issue_otp($newEmail, 'email_change');
         if (send_otp_mail($newEmail, $code, 'email_change')) {
             set_flash('success', 'A new verification code has been sent to ' . $newEmail . '.');
-            redirect('pages/change_email_otp.php');
+            redirect('change-email-otp');
         } else {
             error_log('OTP email delivery failed for purpose: email_change');
             $codeSent = true;
@@ -64,16 +64,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'That email is already in use.',
                     'Another account is already registered with ' . $newEmail . '.',
                     'Go back and choose a different email address.',
-                    'pages/profile.php'
+                    'profile'
                 );
-                redirect('pages/profile.php');
+                redirect('profile');
             }
             $stmt = $conn->prepare('UPDATE users SET email = ? WHERE id = ?');
             $stmt->bind_param('si', $newEmail, $me['id']);
             $stmt->execute();
             unset($_SESSION['pending_email_change']);
             set_flash('success', 'Your email has been updated to ' . $newEmail . '.');
-            redirect('pages/profile.php');
+            redirect('profile');
         } else {
             $errors['otp'] = otp_error_message($newEmail, 'email_change', $otp);
         }
@@ -87,7 +87,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="form-card lg">
  <div class="form-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('index.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Confirm new email</h1>
     </div>
  </div>
@@ -134,7 +134,7 @@ require __DIR__ . '/../includes/header.php';
             </span>
         </button>
     </form>
-    <p class="form-foot"><a href="<?php echo base_url('pages/profile.php'); ?>">Cancel and go back</a></p>
+    <p class="form-foot"><a href="<?php echo base_url('profile'); ?>">Cancel and go back</a></p>
 </div>
 
 <script>

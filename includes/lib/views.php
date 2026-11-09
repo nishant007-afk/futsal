@@ -99,7 +99,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
     $cardSale = $cardDisc > 0 && $cardDisc < $cardPrice;
     $cardOff = $cardSale ? (int)round((1 - $cardDisc / $cardPrice) * 100) : 0;
     ?>
-    <div class="card <?php echo $full ? 'card-full' : ''; ?><?php echo $extraClass !== '' ? ' ' . e($extraClass) : ''; ?>" data-city="<?php echo e($features['city']); ?>" data-href="<?php echo base_url('pages/ground.php?id=' . (int)$ground['id']); ?>">
+    <div class="card <?php echo $full ? 'card-full' : ''; ?><?php echo $extraClass !== '' ? ' ' . e($extraClass) : ''; ?>" data-city="<?php echo e($features['city']); ?>" data-href="<?php echo base_url('courts/' . (int)$ground['id']); ?>">
         <div class="card-img">
             <?php if ($cover): ?>
                 <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($cover)); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false" onerror="this.onerror=null;this.src='<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>';">
@@ -136,7 +136,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
         </div>
         <div class="card-body">
             <h3 class="card-title">
-                <a href="<?php echo base_url('pages/ground.php?id=' . (int)$ground['id']); ?>"><?php echo e($ground['name']); ?></a>
+                <a href="<?php echo base_url('courts/' . (int)$ground['id']); ?>"><?php echo e($ground['name']); ?></a>
             </h3>
             <?php
             $subs = [
@@ -159,7 +159,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
                         <?php endif; ?>
                     </div>
                 </div>
-                <a href="<?php echo base_url('pages/ground.php?id=' . (int)$ground['id']); ?>" class="btn btn-primary btn-sm card-action-btn">
+                <a href="<?php echo base_url('courts/' . (int)$ground['id']); ?>" class="btn btn-primary btn-sm card-action-btn">
                     <span>Book slot</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </a>
@@ -274,27 +274,27 @@ function settings_sidebar(string $active): void
     $user = current_user();
     $links = [
         ['section' => 'Account', 'items' => [
-            ['page' => 'settings.php',           'key' => 'settings',      'icon' => 'fa-sliders',      'label' => 'General'],
-            ['page' => 'settings_account.php',   'key' => 'account',       'icon' => 'fa-user-pen',     'label' => 'Edit profile'],
-            ['page' => 'security.php',           'key' => 'security',      'icon' => 'fa-lock',         'label' => 'Password'],
+            ['page' => 'settings',            'key' => 'settings',      'icon' => 'fa-sliders',      'label' => 'General'],
+            ['page' => 'settings/account',    'key' => 'account',       'icon' => 'fa-user-pen',     'label' => 'Edit profile'],
+            ['page' => 'security',            'key' => 'security',      'icon' => 'fa-lock',         'label' => 'Password'],
         ]],
         ['section' => 'Preferences', 'items' => [
-            ['page' => 'settings_notifications.php', 'key' => 'notifications', 'icon' => 'fa-bell',       'label' => 'Notifications'],
-            ['page' => 'settings_preferences.php',   'key' => 'appearance',    'icon' => 'fa-palette',    'label' => 'Appearance'],
+            ['page' => 'settings/notifications', 'key' => 'notifications', 'icon' => 'fa-bell',       'label' => 'Notifications'],
+            ['page' => 'settings/preferences',   'key' => 'appearance',    'icon' => 'fa-palette',    'label' => 'Appearance'],
         ]],
         ['section' => 'Support', 'items' => [
-            ['page' => 'faq.php',                    'key' => '',  'icon' => 'fa-circle-question', 'label' => 'Help & FAQ'],
-            ['page' => 'page.php?slug=terms',        'key' => '',  'icon' => 'fa-file-lines',     'label' => 'Terms'],
-            ['page' => 'page.php?slug=privacy',      'key' => '',  'icon' => 'fa-shield-halved',  'label' => 'Privacy'],
+            ['page' => 'faq',     'key' => '',  'icon' => 'fa-circle-question', 'label' => 'Help & FAQ'],
+            ['page' => 'terms',   'key' => '',  'icon' => 'fa-file-lines',      'label' => 'Terms'],
+            ['page' => 'privacy', 'key' => '',  'icon' => 'fa-shield-halved',   'label' => 'Privacy'],
         ]],
     ];
     ?>
     <nav class="stg-sidebar" aria-label="Settings navigation">
         <div class="stg-sidebar-head">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Settings</h1>
         </div>
-        <a href="<?php echo base_url('pages/profile.php'); ?>" class="stg-sidebar-user">
+        <a href="<?php echo base_url('profile'); ?>" class="stg-sidebar-user">
             <span class="stg-sidebar-avatar">
                 <?php if (!empty($user['avatar'])): ?>
                     <img src="<?php echo base_url('uploads/avatars/' . rawurlencode($user['avatar'])); ?>" alt="Profile photo" loading="lazy" decoding="async">
@@ -311,12 +311,12 @@ function settings_sidebar(string $active): void
         <div class="stg-sidebar-section">
             <span class="stg-sidebar-label"><?php echo e($group['section']); ?></span>
             <?php foreach ($group['items'] as $link): ?>
-            <a href="<?php echo base_url('pages/' . $link['page']); ?>" class="stg-sidebar-link<?php echo $link['key'] === $active ? ' active' : ''; ?>"><i class="fa-solid <?php echo $link['icon']; ?>"></i> <?php echo $link['label']; ?></a>
+            <a href="<?php echo base_url($link['page']); ?>" class="stg-sidebar-link<?php echo $link['key'] === $active ? ' active' : ''; ?>"><i class="fa-solid <?php echo $link['icon']; ?>"></i> <?php echo $link['label']; ?></a>
             <?php endforeach; ?>
         </div>
         <?php endforeach; ?>
         <div class="stg-sidebar-section">
-            <form method="post" action="<?php echo base_url('pages/logout.php'); ?>" class="m-0">
+            <form method="post" action="<?php echo base_url('logout'); ?>" class="m-0">
                 <?php echo csrf_field(); ?>
                 <button type="submit" class="stg-sidebar-link stg-sidebar-danger"
                     data-confirm="Are you sure you want to log out of your account?"
@@ -328,11 +328,11 @@ function settings_sidebar(string $active): void
         </div>
     </nav>
     <nav class="stg-mobile-nav" aria-label="Settings navigation">
-        <a href="<?php echo base_url('pages/settings.php'); ?>" class="stg-mob-tab<?php echo $active === 'settings' ? ' active' : ''; ?>">General</a>
-        <a href="<?php echo base_url('pages/settings_account.php'); ?>" class="stg-mob-tab<?php echo $active === 'account' ? ' active' : ''; ?>">Profile</a>
-        <a href="<?php echo base_url('pages/security.php'); ?>" class="stg-mob-tab<?php echo $active === 'security' ? ' active' : ''; ?>">Password</a>
-        <a href="<?php echo base_url('pages/settings_notifications.php'); ?>" class="stg-mob-tab<?php echo $active === 'notifications' ? ' active' : ''; ?>">Notifications</a>
-        <a href="<?php echo base_url('pages/settings_preferences.php'); ?>" class="stg-mob-tab<?php echo $active === 'appearance' ? ' active' : ''; ?>">Appearance</a>
+        <a href="<?php echo base_url('settings'); ?>" class="stg-mob-tab<?php echo $active === 'settings' ? ' active' : ''; ?>">General</a>
+        <a href="<?php echo base_url('settings/account'); ?>" class="stg-mob-tab<?php echo $active === 'account' ? ' active' : ''; ?>">Profile</a>
+        <a href="<?php echo base_url('security'); ?>" class="stg-mob-tab<?php echo $active === 'security' ? ' active' : ''; ?>">Password</a>
+        <a href="<?php echo base_url('settings/notifications'); ?>" class="stg-mob-tab<?php echo $active === 'notifications' ? ' active' : ''; ?>">Notifications</a>
+        <a href="<?php echo base_url('settings/preferences'); ?>" class="stg-mob-tab<?php echo $active === 'appearance' ? ' active' : ''; ?>">Appearance</a>
     </nav>
     <?php
 }

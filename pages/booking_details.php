@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (!is_logged_in()) {
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $me = current_user();
@@ -37,17 +37,22 @@ if ($b) {
 }
 
 /* Where "back" goes for this viewer. */
-$backUrl = $me['role'] === 'admin' ? 'admin/bookings.php'
-    : ($me['role'] === 'manager' ? 'manager/bookings.php' : 'pages/my_bookings.php');
+$backUrl = $me['role'] === 'admin' ? 'admin/bookings'
+    : ($me['role'] === 'manager' ? 'manager/bookings' : 'my-bookings');
 $backLabel = $me['role'] === 'user' ? 'Back to my bookings' : 'Back to bookings';
 
 if (!$b || !$allowed) {
     http_error_page(404, 'Booking not found', 'We couldn\'t find that booking. It may have been cancelled, or you may not have access to it.', 'Back to bookings', $backUrl);
 }
 
-$policy = booking_refund_policy($b['booking_date'], $b['start_time'], (float)$b['amount_paid']);
 $netDue = (float)$b['total_price'] - (float)$b['discount'];
-$balance = max(0, $netDue - (float)$b['amount_paid']);
+$paidSoFar = (float)$b['amount_paid'];
+if (($b['payment_status'] ?? '') === 'paid' && $paidSoFar <= 0 && $netDue > 0) {
+    $paidSoFar = $netDue; // derive for fully-paid records missing amount_paid
+}
+$paidSoFar = min($paidSoFar, $netDue);
+$balance = max(0, $netDue - $paidSoFar);
+$policy = booking_refund_policy($b['booking_date'], $b['start_time'], $paidSoFar);
 
 // Duration calculation
 $startTs = strtotime($b['start_time']);
@@ -75,7 +80,13 @@ if ($b['status'] === 'cancelled') {
     $singleStatusLabel = 'Paid in full';
 } elseif ($isPartial) {
     $singleStatusClass = 'status-held';
-    $singleStatusLabel = 'Awaiting balance';
+    $singleStatusLabel = (($b['payment_method'] ?? '') === 'qr') ? 'Partial (QR submitted)' : 'Awaiting balance';
+} elseif (($b['payment_method'] ?? '') === 'qr') {
+    $singleStatusClass = 'status-unpaid';
+    $singleStatusLabel = 'QR submitted, awaiting verification';
+} elseif (($b['payment_method'] ?? '') === 'at_court') {
+    $singleStatusClass = 'status-unpaid';
+    $singleStatusLabel = 'Pay at court';
 } else {
     $singleStatusClass = 'status-unpaid';
     $singleStatusLabel = 'Awaiting payment';
@@ -83,7 +94,7 @@ if ($b['status'] === 'cancelled') {
 
 // URLs and clean zero-emoji sharing text
 $bookingRefCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
-$matchUrl = absolute_url('pages/match.php?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$matchUrl = absolute_url('match?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
 $destQuery = !empty($b['address']) ? ($b['ground_name'] . ', ' . $b['address']) : ($b['ground_name'] . ', ' . $b['location']);
 $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
 
@@ -99,18 +110,16 @@ require __DIR__ . '/../includes/header.php';
         <div class="bd-title-row">
             <a href="<?php echo base_url($backUrl); ?>" class="page-back-arrow" data-back aria-label="<?php echo e($backLabel); ?>"><i class="fa-solid fa-arrow-left"></i></a>
             <div class="bd-title-main">
-                <h1 class="bd-venue-title"><?php echo e($b['ground_name']); ?></h1>
-
-                <p class="bd-venue-subtitle">
-                    <span class="bd-venue-loc"><?php echo e($b['address'] ?: $b['location']); ?></span>
-                    <span class="bd-venue-court"><?php echo e($courtName); ?> (<?php echo e($courtFormat); ?>)</span>
-                </p>
-
-                <div class="bd-status-row">
+                <div class="bd-title-head">
+                    <h1 class="bd-venue-title"><?php echo e($b['ground_name']); ?></h1>
                     <span class="bd-status-badge <?php echo $singleStatusClass; ?>">
                         <span><?php echo $singleStatusLabel; ?></span>
                     </span>
                 </div>
+
+                <p class="bd-venue-subtitle">
+                    <span class="bd-venue-loc"><?php echo e($b['address'] ?: $b['location']); ?></span>
+                </p>
             </div>
         </div>
 
@@ -125,7 +134,7 @@ require __DIR__ . '/../includes/header.php';
                     <span>Call venue</span>
                 </a>
             <?php else: ?>
-                <a href="<?php echo base_url('pages/ground.php?id=' . (int)$b['ground_id']); ?>" class="bd-action-btn">
+                <a href="<?php echo base_url('courts/' . (int)$b['ground_id']); ?>" class="bd-action-btn">
                     <svg class="bd-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     <span>Venue info</span>
                 </a>
@@ -189,7 +198,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <?php if ($me['role'] === 'manager' && $b['status'] !== 'cancelled' && $b['payment_status'] !== 'paid'): ?>
                         <div style="margin-top:12px;">
-                            <?php echo post_action_form(base_url('manager/bookings.php'), 'mark_paid', (string)(int)$b['id'], 'Mark paid at venue', 'bd-btn-secondary', 'Mark this booking as paid (cash/QR verified at court)?', 'Mark paid', [], 'Mark as paid?'); ?>
+                            <?php echo post_action_form(base_url('manager/bookings'), 'mark_paid', (string)(int)$b['id'], 'Mark paid at venue', 'bd-btn-secondary', 'Mark this booking as paid (cash/QR verified at court)?', 'Mark paid', [], 'Mark as paid?'); ?>
                         </div>
                     <?php endif; ?>
                 </section>
@@ -219,7 +228,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
                     <div class="bd-price-row">
                         <span>Paid so far</span>
-                        <strong>Rs <?php echo number_format((float)$b['amount_paid'], 0); ?></strong>
+                        <strong>Rs <?php echo number_format($paidSoFar, 0); ?></strong>
                     </div>
 
                     <div class="bd-price-divider"></div>
@@ -233,9 +242,9 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($b['status'] !== 'cancelled'): ?>
                     <?php if ($me['role'] === 'user' && $balance > 0): ?>
                         <?php if ($isPartial): ?>
-                            <p class="bd-pay-helper">Advance paid (Rs <?php echo number_format((float)$b['amount_paid'], 0); ?>). Remaining balance is due prior to kickoff.</p>
+                            <p class="bd-pay-helper">Advance paid (Rs <?php echo number_format($paidSoFar, 0); ?>). Remaining balance is due prior to kickoff.</p>
                         <?php endif; ?>
-                        <a href="<?php echo base_url('pages/payment.php?booking_id=' . (int)$b['id']); ?>" class="bd-main-pay-btn">
+                        <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/payment'); ?>" class="bd-main-pay-btn">
                             Pay Rs <?php echo number_format($balance, 0); ?> now
                         </a>
                     <?php elseif ($balance == 0): ?>
@@ -255,32 +264,26 @@ require __DIR__ . '/../includes/header.php';
     <footer class="bd-footer-utilities">
         <div class="bd-footer-btn-row">
             <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
-                <a href="<?php echo base_url('pages/reschedule.php?booking_id=' . (int)$b['id']); ?>" class="bd-footer-btn">
+                <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="bd-footer-btn">
                     Reschedule slot
                 </a>
             <?php endif; ?>
 
-            <?php if ($isPaid): ?>
-                <a href="<?php echo base_url('pages/receipt.php?booking_id=' . (int)$b['id']); ?>" class="bd-footer-btn">
-                    Download receipt
-                </a>
-            <?php else: ?>
-                <a href="<?php echo base_url('pages/receipt_pdf.php?booking_id=' . (int)$b['id']); ?>" class="bd-footer-btn">
-                    Download receipt
-                </a>
-            <?php endif; ?>
+            <a href="<?php echo base_url('booking/' . (int)$b['id'] . ($isPaid ? '/receipt-pdf' : '/receipt')); ?>" class="bd-footer-btn">
+                <?php echo $isPaid ? 'Download receipt' : 'View receipt'; ?>
+            </a>
 
             <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
                 <?php if ($me['role'] === 'user'): ?>
                     <?php if ((int)$b['repeat_weeks'] > 1): ?>
-                        <?php echo post_action_form(base_url('pages/my_bookings.php'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this whole weekly series of ' . (int)$b['repeat_weeks'] . '?', 'Cancel series', ['cancel_series' => '1'], 'Cancel series?'); ?>
+                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this whole weekly series of ' . (int)$b['repeat_weeks'] . '?', 'Cancel series', ['cancel_series' => '1'], 'Cancel series?'); ?>
                     <?php else: ?>
-                        <?php echo post_action_form(base_url('pages/my_bookings.php'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
                     <?php endif; ?>
                 <?php elseif ($me['role'] === 'manager'): ?>
-                    <?php echo post_action_form(base_url('manager/bookings.php'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                    <?php echo post_action_form(base_url('manager/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
                 <?php elseif ($me['role'] === 'admin'): ?>
-                    <?php echo post_action_form(base_url('admin/bookings.php'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                    <?php echo post_action_form(base_url('admin/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

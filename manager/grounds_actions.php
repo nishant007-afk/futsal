@@ -9,19 +9,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_ground'])) {
         $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ? AND manager_id = ?');
         $stmt->bind_param('ii', $id, $_SESSION['user_id']);
         if ($stmt->execute() && $stmt->affected_rows > 0) {
-            set_flash('success', 'Ground deleted.');
+            set_flash('success', 'Court deleted.');
         } else {
-            set_flash('error', 'Could not delete ground.');
+            set_flash('error', 'Could not delete court.');
         }
     } else {
         set_flash_error(
             'You can only manage your own grounds.',
             'This action was for a court that isn\'t linked to your account.',
             'Use your dashboard to manage the courts assigned to you.',
-            'manager/dashboard.php'
+            'manager/dashboard'
         );
     }
-    redirect('manager/grounds.php');
+    redirect('manager/grounds');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) {
@@ -31,9 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
             'You can\'t duplicate courts right now.',
             'Your subscription is ' . strtolower($subStatus['label']) . '.',
             'Renew your subscription with the platform to keep managing courts.',
-            'manager/dashboard.php'
+            'manager/dashboard'
         );
-        redirect('manager/grounds.php');
+        redirect('manager/grounds');
     }
     $id = (int)$_POST['duplicate_ground'];
     if (user_owns_ground($id)) {
@@ -65,18 +65,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
                 }
                 // The copy inherits is_active, so say out loud whether players can see it yet.
                 $copyVisibility = !empty($g['is_active']) ? 'Active — visible to players' : 'Inactive — hidden from players';
-                set_flash('success', 'Ground duplicated as "' . $newName . '" (' . $copyVisibility . '). You can now edit the copy.');
-                redirect('manager/grounds.php?edit=' . $newId);
+                set_flash('success', 'Court duplicated as "' . $newName . '" (' . $copyVisibility . '). You can now edit the copy.');
+                redirect('manager/grounds?edit=' . $newId);
             } else {
-                set_flash_error('Could not duplicate ground.', 'Database error.', 'Try again.', 'manager/grounds.php');
+                set_flash_error('Could not duplicate court.', 'Database error.', 'Try again.', 'manager/grounds');
             }
         } else {
-            set_flash_error('Ground not found.', 'It may have been deleted.', 'Check your grounds list.', 'manager/grounds.php');
+            set_flash_error('Court not found.', 'It may have been deleted.', 'Check your courts list.', 'manager/grounds');
         }
     } else {
-        set_flash_error('You can only duplicate your own grounds.', 'This action was for a court that isn\'t linked to your account.', 'Use your dashboard to manage the courts assigned to you.', 'manager/dashboard.php');
+        set_flash_error('You can only duplicate your own grounds.', 'This action was for a court that isn\'t linked to your account.', 'Use your dashboard to manage the courts assigned to you.', 'manager/dashboard');
     }
-    redirect('manager/grounds.php');
+    redirect('manager/grounds');
 }
 
 // Quick activate/deactivate from the My Courts cards. Same guards as the save
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_active'])) {
             'You can\'t change court visibility right now.',
             'Your subscription is ' . strtolower($subStatus['label']) . '.',
             'Renew your subscription with the platform to keep managing courts.',
-            'manager/dashboard.php'
+            'manager/dashboard'
         );
         redirect_self();
     }
@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_active'])) {
             'You can only manage your own grounds.',
             'This action was for a court that isn\'t linked to your account.',
             'Use your dashboard to manage the courts assigned to you.',
-            'manager/dashboard.php'
+            'manager/dashboard'
         );
     }
     redirect_self();
@@ -139,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_block'])) {
         if ($isAjax) {
             $blockJson(['ok' => false, 'error' => $what . ($why ? ' ' . $why : '')]);
         }
-        set_flash_error($what, $why, 'Pick another date and try again.', 'manager/grounds.php');
+        set_flash_error($what, $why, 'Pick another date and try again.', 'manager/grounds');
         redirect_self();
     };
 
@@ -197,9 +197,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ground_core'])) 
             'You can\'t add or edit courts right now.',
             'Your subscription is ' . strtolower($subStatus['label']) . '.',
             'Renew your subscription with the platform to keep managing courts.',
-            'manager/dashboard.php'
+            'manager/dashboard'
         );
-        redirect('manager/grounds.php');
+        redirect('manager/grounds');
     }
     $name = trim($_POST['name'] ?? '');
     $location = trim($_POST['location'] ?? '');
@@ -219,7 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ground_core'])) 
     $id = (int)($_POST['id'] ?? 0);
 
     if ($name === '') {
-        $errors['name'] = 'Enter a name for this ground.';
+        $errors['name'] = 'Enter a name for this court.';
     }
     if ($location === '') {
         $errors['location'] = 'Enter where this court is located.';
@@ -259,22 +259,22 @@ if (!$errors) {
                 'You can only edit your own courts.',
                 'That court is not linked to your account.',
                 'Manage the courts from your own list instead.',
-                'manager/grounds.php'
+                'manager/grounds'
             );
-            redirect('manager/grounds.php');
+            redirect('manager/grounds');
         }
         if ($id > 0) {
             $stmt = $conn->prepare(
                 'UPDATE grounds SET name = ?, location = ?, description = ?, price_per_hour = ?, discount_price = ?, capacity = ?, is_active = ?, open_time = ?, close_time = ?, slot_interval = ?, price_weekend = ?, address = ?, court_number = ?, latitude = ?, longitude = ? WHERE id = ? AND manager_id = ?'
             );
             $stmt->bind_param('sssddiissidssddii', $name, $location, $description, $price, $discount_price, $capacity, $is_active, $open_time, $close_time, $slot_interval, $price_weekend, $address, $court_number, $latitude, $longitude, $id, $_SESSION['user_id']);
-            $msg = 'Ground updated.';
+            $msg = 'Court updated.';
         } else {
             $stmt = $conn->prepare(
                 'INSERT INTO grounds (name, location, description, price_per_hour, discount_price, capacity, manager_id, is_active, open_time, close_time, slot_interval, price_weekend, address, court_number, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->bind_param('sssddiiissidssdd', $name, $location, $description, $price, $discount_price, $capacity, $_SESSION['user_id'], $is_active, $open_time, $close_time, $slot_interval, $price_weekend, $address, $court_number, $latitude, $longitude);
-            $msg = 'Ground added.';
+            $msg = 'Court added.';
         }
         if ($stmt->execute()) {
             if ($id === 0) {
@@ -299,15 +299,15 @@ if (!$errors) {
                         'Could not save the payment QR code.',
                         $res['error'],
                         'Try a clear image of your payment QR code.',
-                        'manager/grounds.php?edit=' . $new_id
+                        'manager/grounds?edit=' . $new_id
                     );
                 }
-                redirect('manager/grounds.php?edit=' . $new_id);
+                redirect('manager/grounds?edit=' . $new_id);
             }
             set_flash('success', $msg);
-            redirect('manager/grounds.php');
+            redirect('manager/grounds');
         } else {
-            $errors['general'] = 'Could not save ground.';
+            $errors['general'] = 'Could not save court.';
         }
     }
 }
@@ -332,7 +332,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_photo'])) {
             set_flash('success', 'Photo removed.');
         }
     }
-    redirect('manager/grounds.php?edit=' . $ground_id . '#media');
+    redirect('manager/grounds?edit=' . $ground_id . '#media');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photos']) && !empty($editing)) {
@@ -347,10 +347,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photos']) && !
             $failed . ' photo(s) could not be uploaded.',
             'Only JPG, PNG, WebP or GIF images are accepted.',
             'Convert the images to one of those formats and try again.',
-            'manager/grounds.php?edit=' . $ground_id . '#media'
+            'manager/grounds?edit=' . $ground_id . '#media'
         );
     }
-    redirect('manager/grounds.php?edit=' . $ground_id . '#media');
+    redirect('manager/grounds?edit=' . $ground_id . '#media');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_qr']) && !empty($editing)) {
@@ -364,10 +364,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_qr']) && !empt
             'Could not save the payment QR code.',
             $res['error'],
             'Try a clear image of your payment QR code.',
-            'manager/grounds.php?edit=' . $ground_id . '#media'
+            'manager/grounds?edit=' . $ground_id . '#media'
         );
     }
-    redirect('manager/grounds.php?edit=' . $ground_id . '#media');
+    redirect('manager/grounds?edit=' . $ground_id . '#media');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr_ground'])) {
@@ -375,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr_ground'])) 
     $ground_id = (int)$_POST['delete_qr_ground'];
     if (!user_owns_ground($ground_id)) {
         set_flash('error', 'You can only manage your own grounds.');
-        redirect('manager/grounds.php');
+        redirect('manager/grounds');
     }
     $oldQr = ground_qr($ground_id);
     $stmt = $conn->prepare('UPDATE grounds SET payment_qr = \'\' WHERE id = ? AND manager_id = ?');
@@ -388,7 +388,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_qr_ground'])) 
         }
     }
     set_flash('success', 'Payment QR code removed.');
-    redirect('manager/grounds.php?edit=' . $ground_id . '#media');
+    redirect('manager/grounds?edit=' . $ground_id . '#media');
 }
 
 

@@ -169,13 +169,13 @@ function notify_waitlist_freed(int $ground_id, string $booking_date, string $sta
     $stmt->execute();
     $rows = $stmt->get_result();
     while ($row = $rows->fetch_assoc()) {
-        notify_user((int)$row['user_id'], 'A slot opened up', $groundName . ' is free on ' . $label . '. Book before someone else does.', 'fa-bell', 'pages/ground.php?id=' . (int)$ground_id . '&date=' . urlencode($booking_date));
+        notify_user((int)$row['user_id'], 'A slot opened up', $groundName . ' is free on ' . $label . '. Book before someone else does.', 'fa-bell', 'courts/' . (int)$ground_id . '?date=' . urlencode($booking_date));
         $uStmt = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
         $uStmt->bind_param('i', $row['user_id']);
         $uStmt->execute();
         $uRow = $uStmt->get_result()->fetch_assoc();
         if ($uRow) {
-            $bookUrl = absolute_url('pages/ground.php?id=' . (int)$ground_id . '&date=' . urlencode($booking_date));
+            $bookUrl = absolute_url('courts/' . (int)$ground_id . '?date=' . urlencode($booking_date));
             send_booking_email(
                 $uRow['email'],
                 'A slot opened at ' . $groundName,

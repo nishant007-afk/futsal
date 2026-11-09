@@ -28,12 +28,13 @@ function booking_price_html(array $b): void
  * with money still owed reads "Payment pending"/"Partially paid", not "Confirmed".
  *
  * Returns ['text' => string, 'icon' => string, 'tone' => ok|warn|danger, 'key' => canonical].
- * key: cancelled | pending | paid | confirmed | partial | unpaid
+ * key: cancelled | pending | paid | confirmed | partial | unpaid | verifying
  */
 function booking_status_info(array $b): array
 {
     $status = (string)($b['status'] ?? '');
     $pay    = (string)($b['payment_status'] ?? '');
+    $method = (string)($b['payment_method'] ?? '');
     $netDue = max(0, (float)($b['total_price'] ?? 0) - (float)($b['discount'] ?? 0));
     $paid   = (float)($b['amount_paid'] ?? 0);
 
@@ -50,7 +51,16 @@ function booking_status_info(array $b): array
         return ['text' => 'Confirmed',       'icon' => 'fa-circle-check',        'tone' => 'ok',     'key' => 'confirmed'];
     }
     if ($pay === 'partial') {
+        if ($method === 'qr') {
+            return ['text' => 'Partial (QR submitted)', 'icon' => 'fa-circle-half-stroke', 'tone' => 'warn', 'key' => 'partial'];
+        }
         return ['text' => 'Partial',         'icon' => 'fa-circle-half-stroke',  'tone' => 'warn',   'key' => 'partial'];
+    }
+    if ($method === 'qr') {
+        return ['text' => 'Awaiting verification', 'icon' => 'fa-qrcode',          'tone' => 'warn',   'key' => 'verifying'];
+    }
+    if ($method === 'at_court') {
+        return ['text' => 'Pay at court',    'icon' => 'fa-store',               'tone' => 'warn',   'key' => 'unpaid'];
     }
     return     ['text' => 'Unpaid',          'icon' => 'fa-clock',               'tone' => 'warn',   'key' => 'unpaid'];
 }
@@ -100,7 +110,7 @@ function booking_card_mini(array $b, string $show = '', string $search = '', ?st
             <div class="mb-actions">
                 <?php // $actions_html must be built with e()/base_url() by the caller; never pass raw user input.
                 if ($actions_html !== null): ?><?php echo $actions_html; ?><?php endif; ?>
-                <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$b['id']); ?>" class="mb-cta mb-cta-more">Details <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="mb-cta mb-cta-more">Details <i class="fa-solid fa-arrow-right"></i></a>
             </div>
         </div>
     </div>
@@ -118,22 +128,28 @@ function booking_payment_method_html(array $b): string
     if ($method === '') {
         return '';
     }
-    if ($status === 'partial' && $method === 'qr') {
-        return '<span class="mb-paymethod pm-qr"><i class="fa-solid fa-qrcode"></i> Partially paid via QR</span>';
+    if ($status === 'paid') {
+        $map = [
+            'qr'       => ['Paid via QR', 'fa-qrcode', 'pm-qr'],
+            'at_court' => ['Paid at court', 'fa-coins', 'pm-court'],
+            'online'   => ['Paid online', 'fa-credit-card', 'pm-online'],
+        ];
+        if (!isset($map[$method])) {
+            return '';
+        }
+        [$label, $icon, $class] = $map[$method];
+        return '<span class="mb-paymethod ' . $class . '"><i class="fa-solid ' . $icon . '"></i> ' . $label . '</span>';
     }
-    if ($status !== 'paid') {
-        return '';
+    if ($method === 'qr') {
+        if ($status === 'partial') {
+            return '<span class="mb-paymethod pm-qr"><i class="fa-solid fa-qrcode"></i> Partially paid via QR</span>';
+        }
+        return '<span class="mb-paymethod pm-qr"><i class="fa-solid fa-qrcode"></i> QR submitted, awaiting verification</span>';
     }
-    $map = [
-        'qr'       => ['Paid via QR', 'fa-qrcode', 'pm-qr'],
-        'at_court' => ['Paid at court', 'fa-coins', 'pm-court'],
-        'online'   => ['Paid online', 'fa-credit-card', 'pm-online'],
-    ];
-    if (!isset($map[$method])) {
-        return '';
+    if ($method === 'at_court' && $status !== 'paid') {
+        return '<span class="mb-paymethod pm-court"><i class="fa-solid fa-store"></i> Pay at court</span>';
     }
-    [$label, $icon, $class] = $map[$method];
-    return '<span class="mb-paymethod ' . $class . '"><i class="fa-solid ' . $icon . '"></i> ' . $label . '</span>';
+    return '';
 }
 
 function booking_refund_policy(string $booking_date, string $start_time, float $amount_paid): array
@@ -170,5 +186,5 @@ function cancellation_policy_html(): string
 {
     return '<div class="cancel-policy-notice"><i class="fa-solid fa-circle-info"></i> '
         . '<strong>Cancellation:</strong> Free up to 24h before. Within 24h: 50% fee. After start: no refund. '
-        . '<a href="' . e(base_url('pages/page.php?slug=terms')) . '" class="inline-link">Full terms</a>.</div>';
+        . '<a href="' . e(base_url('terms')) . '" class="inline-link">Full terms</a>.</div>';
 }

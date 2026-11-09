@@ -93,7 +93,7 @@ function require_login(): void
 {
     if (!is_logged_in()) {
         remember_return_path();
-        header('Location: ' . base_url('pages/login.php'));
+        header('Location: ' . base_url('login'));
         exit;
     }
 }
@@ -102,7 +102,7 @@ function require_admin(): void
 {
     header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
     if (!is_admin()) {
-        header('Location: ' . base_url('index.php'));
+        header('Location: ' . base_url('/'));
         exit;
     }
 
@@ -112,7 +112,7 @@ function require_admin(): void
         $current = $_SERVER['REMOTE_ADDR'] ?? '';
         $isLocal = in_array($current, ['127.0.0.1', '::1'], true) && (in_array('127.0.0.1', $allowed, true) || in_array('::1', $allowed, true));
         if (!$isLocal && !in_array($current, $allowed, true)) {
-            header('Location: ' . base_url('index.php'));
+            header('Location: ' . base_url('/'));
             exit;
         }
     }
@@ -122,7 +122,7 @@ function require_manager(): void
 {
     header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
     if (!is_manager() && !is_admin()) {
-        header('Location: ' . base_url('index.php'));
+        header('Location: ' . base_url('/'));
         exit;
     }
 
@@ -132,7 +132,7 @@ function require_manager(): void
         $current = $_SERVER['REMOTE_ADDR'] ?? '';
         $isLocal = in_array($current, ['127.0.0.1', '::1'], true) && (in_array('127.0.0.1', $allowed, true) || in_array('::1', $allowed, true));
         if (!$isLocal && !in_array($current, $allowed, true)) {
-            header('Location: ' . base_url('index.php'));
+            header('Location: ' . base_url('/'));
             exit;
         }
     }
@@ -146,11 +146,11 @@ function require_player(): void
 {
     if (!is_logged_in()) {
         remember_return_path();
-        header('Location: ' . base_url('pages/login.php'));
+        header('Location: ' . base_url('login'));
         exit;
     }
     if (!is_player()) {
-        header('Location: ' . base_url('index.php'));
+        header('Location: ' . base_url('/'));
         exit;
     }
 }

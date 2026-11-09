@@ -17,7 +17,7 @@ $stmt->execute();
 $ground = $stmt->get_result()->fetch_assoc();
 
 if (!$ground) {
-    http_error_page(404, 'Court not found', 'We couldn\'t find that court. It may have been removed or is no longer active.', 'Browse all courts', 'pages/courts.php');
+    http_error_page(404, 'Court not found', 'We couldn\'t find that court. It may have been removed or is no longer active.', 'Browse all courts', 'courts');
 }
 
 ground_seo_meta($ground);
@@ -100,18 +100,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             'You need to be logged in to leave a review.',
             'Reviews are tied to your account so other players can trust them.',
             'Log in, then come back to post your review.',
-            'pages/login.php'
+            'login'
         );
-        redirect('pages/ground.php?id=' . (int)$ground['id']);
+        redirect('courts/' . (int)$ground['id']);
     }
     if (!is_player()) {
         set_flash_error(
             'Only player accounts can leave reviews.',
             'Manager and admin accounts don\'t play at the court.',
             'Sign in with a player account to share your experience.',
-            'pages/login.php'
+            'login'
         );
-        redirect('pages/ground.php?id=' . (int)$ground['id']);
+        redirect('courts/' . (int)$ground['id']);
     }
     // Rate limit: max 3 review submissions per user per 5 minutes
     if (rate_limit_exceeded('review:' . $_SESSION['user_id'], 3, 300)) {
@@ -119,9 +119,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             'Slow down.',
             'You\'re submitting reviews too quickly.',
             'Wait a few minutes before trying again.',
-            'pages/ground.php?id=' . (int)$ground['id']
+            'courts/' . (int)$ground['id']
         );
-        redirect('pages/ground.php?id=' . (int)$ground['id']);
+        redirect('courts/' . (int)$ground['id']);
     }
     $rating_val = (int)($_POST['rating'] ?? 0);
     $comment = trim($_POST['comment'] ?? '');
@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             'No star rating was selected.',
             'A review needs a rating to be counted.',
             'Tap a star from 1 to 5, then submit again.',
-            'pages/ground.php?id=' . (int)$ground['id']
+            'courts/' . (int)$ground['id']
         );
     } else {
         if ($my_review) {
@@ -151,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             set_flash('success', 'Your review has been posted.');
         }
     }
-    redirect('pages/ground.php?id=' . (int)$ground['id']);
+    redirect('courts/' . (int)$ground['id']);
 }
 
 $page_title = $ground['name'];
@@ -163,7 +163,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="title-back-row">
         <a href="<?php echo grounds_list_url(); ?>" class="page-back-arrow" data-back aria-label="Back to courts"><i class="fa-solid fa-arrow-left"></i></a>
         <nav class="breadcrumb">
-            <a href="<?php echo base_url('index.php'); ?>">Home</a> &nbsp;/&nbsp;
+            <a href="<?php echo base_url('/'); ?>">Home</a> &nbsp;/&nbsp;
             <a href="<?php echo grounds_list_url(); ?>">Courts</a> &nbsp;/&nbsp;
             <span><?php echo e($ground['name']); ?></span>
         </nav>
@@ -205,7 +205,7 @@ require __DIR__ . '/../includes/header.php';
                     <span class="fav-text"><?php echo favorite_exists((int)$ground['id']) ? 'Saved' : 'Save'; ?></span>
                 </button>
             <?php else: ?>
-                <a href="<?php echo base_url('pages/login.php?redirect=' . urlencode('pages/ground.php?id=' . (int)$ground['id'])); ?>"
+                <a href="<?php echo base_url('login?redirect=' . urlencode('courts/' . (int)$ground['id'])); ?>"
                    class="fav-toggle card-fav gallery-fav"
                    aria-label="Save this court"
                    title="Log in to save this court">
@@ -362,7 +362,7 @@ require __DIR__ . '/../includes/header.php';
                 }
             }
             ?>
-            <form method="post" action="<?php echo base_url('pages/book.php'); ?>" class="bp-cta-form" novalidate>
+            <form method="post" action="<?php echo base_url('book'); ?>" class="bp-cta-form" novalidate>
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="ground_id" value="<?php echo (int)$ground['id']; ?>">
                 <input type="hidden" name="booking_date" value="<?php echo e($selected_date); ?>">
@@ -417,13 +417,13 @@ require __DIR__ . '/../includes/header.php';
                 <?php if (!is_logged_in()): ?>
                     <?php
                     // Preserve this court/date so login returns here.
-                    $returnTo = 'pages/ground.php?id=' . (int)$ground['id'];
+                    $returnTo = 'courts/' . (int)$ground['id'];
                     if (!empty($selected_date)) {
-                        $returnTo .= '&date=' . rawurlencode((string)$selected_date);
+                        $returnTo .= '?date=' . rawurlencode((string)$selected_date);
                     }
                     $_SESSION['return_path'] = $returnTo;
                     ?>
-                    <a href="<?php echo base_url('pages/login.php'); ?>" class="btn btn-primary btn-block btn-lg">Log in to book</a>
+                    <a href="<?php echo base_url('login'); ?>" class="btn btn-primary btn-block btn-lg">Log in to book</a>
                 <?php else: ?>
                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="bookBtn" disabled>Select a time first</button>
                     <?php if (!is_player()): ?>
@@ -442,7 +442,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php foreach ($takenSlots as $ts): ?>
                         <?php $wcount = waitlist_count((int)$ground['id'], $selected_date, $ts['start']); ?>
                         <?php $joined = is_logged_in() && on_waitlist((int)$ground['id'], $selected_date, $ts['start'], (int)$site_user['id']); ?>
-                        <form method="post" action="<?php echo base_url('pages/book.php'); ?>" data-fullscreen-loader novalidate>
+                        <form method="post" action="<?php echo base_url('book'); ?>" data-fullscreen-loader novalidate>
                             <?php echo csrf_field(); ?>
                             <input type="hidden" name="ground_id" value="<?php echo (int)$ground['id']; ?>">
                             <input type="hidden" name="booking_date" value="<?php echo e($selected_date); ?>">
@@ -632,7 +632,7 @@ require __DIR__ . '/../includes/header.php';
                     Write a review
                 </button>
             <?php elseif (!is_logged_in()): ?>
-                <a href="<?php echo base_url('pages/login.php'); ?>" class="btn btn-outline btn-sm">
+                <a href="<?php echo base_url('login'); ?>" class="btn btn-outline btn-sm">
                     <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
                     <span>Sign in to review</span>
                 </a>

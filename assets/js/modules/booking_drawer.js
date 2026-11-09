@@ -154,7 +154,7 @@
 
         // Fetch the trigger's own href rather than rebuilding the path: the bookings list
         // lives at /manager/bookings.php and /admin/bookings.php, so a relative
-        // "pages/booking_details.php" would resolve under those directories and 404.
+        // "booking/details" would resolve under those directories and 404.
         fetch(url, {
             credentials: 'same-origin',
             headers: { 'X-Requested-With': 'fetch' }

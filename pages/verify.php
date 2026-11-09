@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $email = trim($_POST['email'] ?? ($_GET['email'] ?? ''));
@@ -22,14 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$user) {
             set_flash('info', 'This email is already verified or no pending account exists.');
-            redirect('pages/login.php');
+            redirect('login');
         }
 
         if ($resend) {
             $cooldown = otp_send_cooldown($email, 'email_verify');
             if ($cooldown > 0) {
                 set_flash('info', 'Please wait ' . format_otp_wait($cooldown) . ' before requesting another code. Your previous code is still active.');
-                redirect('pages/verify.php?email=' . urlencode($email));
+                redirect('verify?email=' . urlencode($email));
             }
             $otp = issue_otp($email, 'email_verify');
             $sent = send_otp_mail($email, $otp, 'email_verify');
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 set_flash('success', 'Your email is verified. You can now log in.');
-                redirect('pages/login.php');
+                redirect('login');
             } else {
                 $errors['code'] = otp_error_message($email, 'email_verify', $code);
             }
@@ -66,7 +66,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="form-card">
     <div class="form-head">
         <div class="title-back-row">
-            <a href="<?php echo base_url('pages/register.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('register'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Verify your email</h1>
         </div>
         <p class="muted">Enter the 6-digit verification code sent to your email.</p>
@@ -74,7 +74,7 @@ require __DIR__ . '/../includes/header.php';
 
     <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
 
-    <form method="post" action="<?php echo base_url('pages/verify.php'); ?>" class="mt-18" novalidate>
+    <form method="post" action="<?php echo base_url('verify'); ?>" class="mt-18" novalidate>
         <?php echo csrf_field(); ?>
         <input type="hidden" name="email" value="<?php echo e($email); ?>">
         <input type="hidden" name="resend" value="0">
@@ -101,7 +101,7 @@ require __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-arrow-right"></i> Verify email</button>
         <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-8"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
     </form>
-    <p class="form-foot"><a href="<?php echo base_url('pages/register.php'); ?>">Create a new account</a></p>
+    <p class="form-foot"><a href="<?php echo base_url('register'); ?>">Create a new account</a></p>
 </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

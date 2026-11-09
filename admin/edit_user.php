@@ -4,7 +4,7 @@ require_admin();
 
 $id = (int)($_GET['id'] ?? 0);
 if ($id <= 0) {
-    redirect('admin/users.php');
+    redirect('admin/users');
 }
 
 $stmt = $conn->prepare('SELECT id, name, email, phone, role, email_verified, created_at FROM users WHERE id = ?');
@@ -13,7 +13,7 @@ $stmt->execute();
 $user = $stmt->get_result()->fetch_assoc();
 if (!$user) {
     set_flash('error', 'User not found.');
-    redirect('admin/users.php');
+    redirect('admin/users');
 }
 
 $errors = [];
@@ -65,7 +65,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="container py-lg-40">
     <div class="page-top">
-        <a href="<?php echo base_url('admin/users.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/users'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Edit user</h1>
     </div>
 
@@ -97,7 +97,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <p class="form-hint">Role: <strong><?php echo e(ucfirst($user['role'])); ?></strong> &middot; Member since <?php echo date('M j, Y', strtotime($user['created_at'])); ?></p>
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save changes</button>
-                <a href="<?php echo base_url('admin/users.php'); ?>" class="btn btn-outline" style="margin-inline-start:8px;"><i class="fa-solid fa-xmark"></i> Cancel</a>
+                <a href="<?php echo base_url('admin/users'); ?>" class="btn btn-outline" style="margin-inline-start:8px;"><i class="fa-solid fa-xmark"></i> Cancel</a>
             </form>
         </div>
     </div>

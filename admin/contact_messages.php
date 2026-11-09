@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || i
             'Select at least one message first.',
             'Tick the checkboxes next to the messages you want to action.',
             'Refresh the messages list and try again.',
-            'admin/contact_messages.php'
+            'admin/contact-messages'
         );
     } else {
         $in = implode(',', array_fill(0, count($ids), '?'));
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || i
                 $touched = $stmt->affected_rows;
                 set_flash('success', 'Marked ' . $touched . ' message' . ($touched === 1 ? '' : 's') . ' as resolved.');
             } else {
-                set_flash_error('Could not resolve the selected messages.', 'Nothing was changed.', 'Refresh the messages list and try again.', 'admin/contact_messages.php');
+                set_flash_error('Could not resolve the selected messages.', 'Nothing was changed.', 'Refresh the messages list and try again.', 'admin/contact-messages');
             }
         } else {
             $stmt = $conn->prepare('DELETE FROM contact_messages WHERE id IN (' . $in . ')');
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || i
                 $deleted = $stmt->affected_rows;
                 set_flash('success', 'Deleted ' . $deleted . ' message' . ($deleted === 1 ? '' : 's') . '.');
             } else {
-                set_flash_error('Could not delete the selected messages.', 'Nothing was removed.', 'Refresh the messages list and try again.', 'admin/contact_messages.php');
+                set_flash_error('Could not delete the selected messages.', 'Nothing was removed.', 'Refresh the messages list and try again.', 'admin/contact-messages');
             }
         }
     }
@@ -163,11 +163,11 @@ require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head dash-page-head has-export">
-    <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
+    <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Back to dashboard"><i class="fa-solid fa-arrow-left"></i></a>
     <div class="dash-head-main">
         <h1 class="page-title">Contact messages</h1>
         <div class="actions">
-            <a href="<?php echo e(base_url('admin/contact_messages.php?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
+            <a href="<?php echo e(base_url('admin/contact-messages?' . http_build_query($exportQs))); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV</a>
         </div>
     </div>
 </div>
@@ -181,22 +181,22 @@ require __DIR__ . '/../includes/header.php';
         (Update: ?filter=resolved - which the backend always supported - is now
         surfaced as a "Resolved" tab too.) */ ?>
 <nav class="subtabs" aria-label="Message views">
-    <a class="subtab<?php echo $filter === 'all' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact_messages.php', ['filter' => ''])); ?>"<?php echo $filter === 'all' ? ' aria-current="page"' : ''; ?>>
+    <a class="subtab<?php echo $filter === 'all' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact-messages', ['filter' => ''])); ?>"<?php echo $filter === 'all' ? ' aria-current="page"' : ''; ?>>
         <i class="fa-solid fa-layer-group" aria-hidden="true"></i> All <span class="subtab-count"><?php echo (int)$msgCounts['all_n']; ?></span>
     </a>
-    <a class="subtab<?php echo $filter === 'open' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact_messages.php', ['filter' => 'open'])); ?>"<?php echo $filter === 'open' ? ' aria-current="page"' : ''; ?>>
+    <a class="subtab<?php echo $filter === 'open' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact-messages', ['filter' => 'open'])); ?>"<?php echo $filter === 'open' ? ' aria-current="page"' : ''; ?>>
         <i class="fa-solid fa-envelope-open" aria-hidden="true"></i> Open <span class="subtab-count"><?php echo (int)$msgCounts['open_n']; ?></span>
     </a>
-    <a class="subtab<?php echo $filter === 'resolved' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact_messages.php', ['filter' => 'resolved'])); ?>"<?php echo $filter === 'resolved' ? ' aria-current="page"' : ''; ?>>
+    <a class="subtab<?php echo $filter === 'resolved' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact-messages', ['filter' => 'resolved'])); ?>"<?php echo $filter === 'resolved' ? ' aria-current="page"' : ''; ?>>
         <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Resolved <span class="subtab-count"><?php echo (int)$msgCounts['resolved_n']; ?></span>
     </a>
-    <a class="subtab<?php echo $filter === 'login_locked' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact_messages.php', ['filter' => 'login_locked'])); ?>"<?php echo $filter === 'login_locked' ? ' aria-current="page"' : ''; ?>>
+    <a class="subtab<?php echo $filter === 'login_locked' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact-messages', ['filter' => 'login_locked'])); ?>"<?php echo $filter === 'login_locked' ? ' aria-current="page"' : ''; ?>>
         <i class="fa-solid fa-lock" aria-hidden="true"></i> Login locked <span class="subtab-count"><?php echo (int)$msgCounts['locked_n']; ?></span>
     </a>
 </nav>
 
 <div class="courts-toolbar reveal">
-    <form method="get" action="<?php echo base_url('admin/contact_messages.php'); ?>" class="courts-search">
+    <form method="get" action="<?php echo base_url('admin/contact-messages'); ?>" class="courts-search">
         <div class="toolbar-flex-main">
             <input type="hidden" name="filter" value="<?php echo e($filter); ?>">
             <div class="search-field sf-grow">
@@ -205,7 +205,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
             <?php if ($f_search !== ''): ?>
-                <a href="<?php echo e(qs_url('admin/contact_messages.php', ['search' => ''])); ?>" class="btn btn-outline btn-sm">Clear</a>
+                <a href="<?php echo e(qs_url('admin/contact-messages', ['search' => ''])); ?>" class="btn btn-outline btn-sm">Clear</a>
             <?php endif; ?>
         </div>
     </form>
@@ -227,7 +227,7 @@ require __DIR__ . '/../includes/header.php';
              (hidden) forms rendered below via the HTML form="" attribute, so no <form>
              is nested inside this bulk form - nesting one would make the parser drop
              the inner form tag and leak that card's action into the bulk submission. */ ?>
-    <form class="bulk-form" method="post" action="<?php echo base_url('admin/contact_messages.php'); ?>">
+    <form class="bulk-form" method="post" action="<?php echo base_url('admin/contact-messages'); ?>">
         <?php echo csrf_field(); ?>
         <label class="bulk-select-all" style="display:inline-flex; align-items:center; gap:8px; margin:0 0 12px; font-size:13.5px; font-weight:600; cursor:pointer;">
             <input type="checkbox" class="bulk-all"> Select all
@@ -256,7 +256,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?php if ($m['user_id']): ?>
                                     <span><i class="fa-solid fa-id-card" aria-hidden="true"></i>
                                         <?php if (filter_var($m['email'], FILTER_VALIDATE_EMAIL)): ?>
-                                            <a href="<?php echo e(base_url('admin/users.php?search=' . rawurlencode($m['email']))); ?>">User #<?php echo (int)$m['user_id']; ?></a>
+                                            <a href="<?php echo e(base_url('admin/users?search=' . rawurlencode($m['email']))); ?>">User #<?php echo (int)$m['user_id']; ?></a>
                                         <?php else: ?>
                                             User #<?php echo (int)$m['user_id']; ?>
                                         <?php endif; ?>
@@ -297,19 +297,19 @@ require __DIR__ . '/../includes/header.php';
     <div hidden>
         <?php foreach ($messages as $m): ?>
             <?php if (!$m['is_resolved']): ?>
-                <form method="post" action="<?php echo base_url('admin/contact_messages.php'); ?>" id="msg-res-<?php echo (int)$m['id']; ?>">
+                <form method="post" action="<?php echo base_url('admin/contact-messages'); ?>" id="msg-res-<?php echo (int)$m['id']; ?>">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="resolve_msg" value="<?php echo (int)$m['id']; ?>">
                 </form>
             <?php endif; ?>
-            <form method="post" action="<?php echo base_url('admin/contact_messages.php'); ?>" id="msg-del-<?php echo (int)$m['id']; ?>">
+            <form method="post" action="<?php echo base_url('admin/contact-messages'); ?>" id="msg-del-<?php echo (int)$m['id']; ?>">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="delete_msg" value="<?php echo (int)$m['id']; ?>">
             </form>
         <?php endforeach; ?>
     </div>
 
-    <?php echo pagination_html(fn($p) => qs_url('admin/contact_messages.php', ['page' => $p]), $page, $totalPages, 'Message pages'); ?>
+    <?php echo pagination_html(fn($p) => qs_url('admin/contact-messages', ['page' => $p]), $page, $totalPages, 'Message pages'); ?>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

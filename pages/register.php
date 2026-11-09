@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $name = $email = $phone = '';
@@ -132,7 +132,7 @@ if (isset($verification_email)) {
             <i class="fa-solid fa-envelope-circle-check"></i>
             <span><?php echo $verification_sent ? 'Check your inbox (and spam folder). The code expires in 5 minutes.' : 'Email delivery is unavailable right now. Please open Verify Email and tap Resend in a minute.'; ?></span>
         </div>
-        <form method="post" action="<?php echo base_url('pages/verify.php'); ?>" class="mt-22" novalidate>
+        <form method="post" action="<?php echo base_url('verify'); ?>" class="mt-22" novalidate>
             <?php echo csrf_field(); ?>
             <input type="hidden" name="email" value="<?php echo e($verification_email); ?>">
             <input type="hidden" name="resend" value="0">
@@ -151,7 +151,7 @@ if (isset($verification_email)) {
             <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-check"></i> Verify email</button>
             <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-10"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
         </form>
-        <p class="form-foot mt-20">Already verified? <a href="<?php echo base_url('pages/login.php'); ?>">Log in</a></p>
+        <p class="form-foot mt-20">Already verified? <a href="<?php echo base_url('login'); ?>">Log in</a></p>
     </div>
     <?php
     require __DIR__ . '/../includes/footer.php';

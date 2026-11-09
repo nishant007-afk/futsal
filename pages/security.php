@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             'user_id' => (int)$user['id'],
             'hash' => password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 12]),
         ];
-        redirect('pages/change_password_otp.php');
+        redirect('change-password-otp');
     }
 }
 
@@ -55,15 +55,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             'Admins can\'t delete their own account.',
             'Removing the last admin would lock everyone out.',
             'Contact another admin to downgrade your role first.',
-            'pages/security.php'
+            'security'
         );
-        redirect('pages/security.php');
+        redirect('security');
     }
     $_SESSION['pending_account_delete'] = [
         'user_id' => (int)$user['id'],
         'email' => $user['email'],
     ];
-    redirect('pages/delete_account_otp.php');
+    redirect('delete-account-otp');
 }
 
 $page_title = 'Account Security';
@@ -75,7 +75,7 @@ require __DIR__ . '/../includes/header.php';
 
     <div class="stg-main">
         <div class="stg-main-head bd-title-row">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1 class="page-title">Password</h1>
         </div>
         <div class="stg-content-card">
@@ -91,7 +91,7 @@ require __DIR__ . '/../includes/header.php';
                             <button type="button" class="pw-toggle" data-target="pwCurrent" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
                         </div>
                         <?php field_error($pwErrors, 'current_password'); ?>
-                        <p class="form-hint mt-8"><a href="<?php echo base_url('pages/forgot_password.php'); ?>">Forgot your password?</a></p>
+                        <p class="form-hint mt-8"><a href="<?php echo base_url('forgot-password'); ?>">Forgot your password?</a></p>
                     </div>
                     <div class="form-group<?php echo has_error($pwErrors, 'new_password'); ?>">
                         <div class="input-group floating">

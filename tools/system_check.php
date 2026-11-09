@@ -70,7 +70,7 @@ $public = [
     '/pages/courts.php'                       => 200,
     '/pages/login.php'                        => 200,
     '/pages/register.php'                     => 200,
-    '/pages/ground.php?id=' . $activeGroundId => 200,
+    '/courts/' . $activeGroundId => 200,
     '/pages/forgot_password.php'              => 200,
     '/assets/css/style.css?v=258'             => 200,
     '/assets/vendor/fontawesome/css/all.min.css' => 200,

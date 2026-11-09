@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (!is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -36,4 +36,4 @@ session_regenerate_id(true);
 
 set_flash('success', 'You have been logged out successfully.');
 
-redirect('index.php?logged_out=1');
+redirect('/?logged_out=1');

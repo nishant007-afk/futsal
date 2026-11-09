@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_promo'])) {
     $stmt->execute();
     $stmt->close();
     set_flash('success', 'Promo code status updated.');
-    redirect('admin/promos.php');
+    redirect('admin/promos');
 }
 
 // Handle delete
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_promo'])) {
         set_flash('success', 'Promo code deleted.');
     }
     $stmt->close();
-    redirect('admin/promos.php');
+    redirect('admin/promos');
 }
 
 // Handle create promo
@@ -61,14 +61,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_promo'])) {
     }
 
     if ($errors) {
-        set_flash_error('Could not create promo code.', implode(' ', $errors), 'Please correct the fields and try again.', 'admin/promos.php');
+        set_flash_error('Could not create promo code.', implode(' ', $errors), 'Please correct the fields and try again.', 'admin/promos');
     } else {
         $chk = $conn->prepare('SELECT id FROM promo_codes WHERE code = ?');
         $chk->bind_param('s', $code);
         $chk->execute();
         if ($chk->get_result()->num_rows > 0) {
             $chk->close();
-            set_flash_error('Code already exists.', 'A promo code with this exact text is already registered.', 'Choose a different code name.', 'admin/promos.php');
+            set_flash_error('Code already exists.', 'A promo code with this exact text is already registered.', 'Choose a different code name.', 'admin/promos');
         } else {
             $chk->close();
             $stmt = $conn->prepare('INSERT INTO promo_codes (manager_id, code, discount_type, discount_value, min_total, max_uses, starts_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -76,12 +76,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_promo'])) {
             if ($stmt->execute()) {
                 set_flash('success', 'Promo code ' . $code . ' created successfully.');
             } else {
-                set_flash_error('Database error.', 'Could not save promo code.', 'Try again later.', 'admin/promos.php');
+                set_flash_error('Database error.', 'Could not save promo code.', 'Try again later.', 'admin/promos');
             }
             $stmt->close();
         }
     }
-    redirect('admin/promos.php');
+    redirect('admin/promos');
 }
 
 // Filter and search
@@ -131,7 +131,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title">Platform promo codes</h1>
     </div>
     <div class="actions">
@@ -163,19 +163,19 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="court-location-pills" role="tablist" aria-label="Filter promos" style="margin-bottom: 20px;">
-    <a class="loc-pill<?php echo $scopeFilter === 'all' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos.php', ['scope' => 'all']); ?>">
+    <a class="loc-pill<?php echo $scopeFilter === 'all' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos', ['scope' => 'all']); ?>">
         <span>All promos</span>
     </a>
-    <a class="loc-pill<?php echo $scopeFilter === 'platform' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos.php', ['scope' => 'platform']); ?>">
-        <span>Platform-wide (All venues)</span>
+    <a class="loc-pill<?php echo $scopeFilter === 'platform' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos', ['scope' => 'platform']); ?>">
+        <span>Platform-wide (all venues)</span>
     </a>
-    <a class="loc-pill<?php echo $scopeFilter === 'manager' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos.php', ['scope' => 'manager']); ?>">
+    <a class="loc-pill<?php echo $scopeFilter === 'manager' ? ' active' : ''; ?>" href="<?php echo qs_url('admin/promos', ['scope' => 'manager']); ?>">
         <span>Manager-specific</span>
     </a>
 </div>
 
 <div class="courts-toolbar reveal mb-16">
-    <form method="get" action="<?php echo base_url('admin/promos.php'); ?>" class="courts-search">
+    <form method="get" action="<?php echo base_url('admin/promos'); ?>" class="courts-search">
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -187,7 +187,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="toolbar-actions">
                 <button type="submit" class="btn btn-outline btn-sm">Search</button>
                 <?php if ($search !== ''): ?>
-                    <a href="<?php echo qs_url('admin/promos.php', ['search' => '']); ?>" class="btn btn-ghost btn-sm">Clear</a>
+                    <a href="<?php echo qs_url('admin/promos', ['search' => '']); ?>" class="btn btn-ghost btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -265,7 +265,7 @@ require __DIR__ . '/../includes/header.php';
                         </td>
                         <td style="text-align:right;">
                             <div style="display:inline-flex; align-items:center; gap:6px;">
-                                <form method="post" action="<?php echo base_url('admin/promos.php'); ?>" style="display:inline; margin:0;">
+                                <form method="post" action="<?php echo base_url('admin/promos'); ?>" style="display:inline; margin:0;">
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="toggle_promo" value="<?php echo (int)$p['id']; ?>">
                                     <button type="submit" class="btn btn-outline btn-xs" title="<?php echo (int)$p['is_active'] === 1 ? 'Pause code' : 'Activate code'; ?>">
@@ -276,7 +276,7 @@ require __DIR__ . '/../includes/header.php';
                                         <?php endif; ?>
                                     </button>
                                 </form>
-                                <form method="post" action="<?php echo base_url('admin/promos.php'); ?>" style="display:inline; margin:0;">
+                                <form method="post" action="<?php echo base_url('admin/promos'); ?>" style="display:inline; margin:0;">
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="delete_promo" value="<?php echo (int)$p['id']; ?>">
                                     <button type="submit" class="btn btn-outline btn-xs text-danger" title="Delete promo"
@@ -303,7 +303,7 @@ require __DIR__ . '/../includes/header.php';
             <h2 id="createPromoTitle"><i class="fa-solid fa-ticket"></i> Create Promo Code</h2>
             <button type="button" class="modal-close" onclick="document.getElementById('createPromoModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
-        <form method="post" action="<?php echo base_url('admin/promos.php'); ?>">
+        <form method="post" action="<?php echo base_url('admin/promos'); ?>">
             <?php echo csrf_field(); ?>
             <div class="modal-body" style="padding:18px 22px; display:flex; flex-direction:column; gap:14px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">

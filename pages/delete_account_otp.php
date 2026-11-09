@@ -2,12 +2,12 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (!is_logged_in()) {
-    redirect('pages/login.php');
+    redirect('login');
 }
 
 $pending = $_SESSION['pending_account_delete'] ?? null;
 if (!$pending || !isset($pending['user_id'], $pending['email']) || (int)$pending['user_id'] !== (int)$_SESSION['user_id']) {
-    redirect('pages/security.php');
+    redirect('security');
 }
 
 $me = current_user();
@@ -38,14 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'You\'re sending codes too quickly.',
                 'Wait ' . format_otp_wait($cooldown) . ' before requesting another code.',
                 'Check your inbox for the latest code, or try again shortly.',
-                'pages/delete_account_otp.php'
+                'delete-account-otp'
             );
-            redirect('pages/delete_account_otp.php');
+            redirect('delete-account-otp');
         }
         $code = issue_otp($email, 'delete_account');
         if (send_otp_mail($email, $code, 'delete_account')) {
             set_flash('success', 'A new security code has been sent to your email.');
-            redirect('pages/delete_account_otp.php');
+            redirect('delete-account-otp');
         } else {
             error_log('OTP email delivery failed for purpose: delete_account');
             $codeSent = true;
@@ -59,15 +59,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 session_destroy();
                 session_start();
                 set_flash('success', 'Your account has been deleted. We\'re sorry to see you go.');
-                redirect('index.php');
+                redirect('/');
             }
             set_flash_error(
                 'We couldn\'t delete your account.',
                 'The server hit an error while removing your data.',
                 'Please try again in a moment.',
-                'pages/security.php'
+                'security'
             );
-            redirect('pages/security.php');
+            redirect('security');
         } else {
             $errors['otp'] = otp_error_message($email, 'delete_account', $otp);
         }
@@ -81,7 +81,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="form-card lg">
  <div class="form-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('pages/security.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('security'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Confirm account deletion</h1>
     </div>
  </div>
@@ -110,7 +110,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="otp-sub-actions">
-            <a href="<?php echo base_url('pages/security.php'); ?>" class="otp-cancel-link">Cancel and keep my account</a>
+            <a href="<?php echo base_url('security'); ?>" class="otp-cancel-link">Cancel and keep my account</a>
             <button type="submit" form="resendForm" id="resendBtn" class="btn-resend-link"
                 <?php if ($cooldown > 0): ?>disabled<?php endif; ?>>
                 <i class="fa-solid fa-rotate-right"></i>

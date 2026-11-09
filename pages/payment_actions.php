@@ -23,20 +23,20 @@ if (isset($_POST['apply_promo'])) {
     $code = strtoupper(trim($_POST['promo_code'] ?? ''));
     if ($discount > 0) {
         set_flash('info', 'A promo is already applied to this booking.');
-        redirect('pages/payment.php?booking_id=' . $booking_id);
+        redirect('booking/' . $booking_id . '/payment');
     }
     if ($code === '') {
         // No toast notification: inline error only
         $_SESSION['promo_error'] = 'Empty promo code';
         $_SESSION['promo_entered'] = '';
-        redirect('pages/payment.php?booking_id=' . $booking_id);
+        redirect('booking/' . $booking_id . '/payment');
     }
     $result = validate_promo_code($code, $total, $booking['ground_id'], (int)$_SESSION['user_id']);
     if (isset($result['error'])) {
         // No toast notification: inline error only
         $_SESSION['promo_error'] = 'Wrong promo code';
         $_SESSION['promo_entered'] = $code;
-        redirect('pages/payment.php?booking_id=' . $booking_id);
+        redirect('booking/' . $booking_id . '/payment');
     }
     unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
     $discount = $result['discount'];
@@ -47,7 +47,7 @@ if (isset($_POST['apply_promo'])) {
     // Count the redemption toward the code's usage cap (atomic + capped in helper).
     increment_promo_usage($promoId);
     set_flash('success', 'Promo applied! You save Rs ' . number_format($discount, 0));
-    redirect('pages/payment.php?booking_id=' . $booking_id);
+    redirect('booking/' . $booking_id . '/payment');
 }
 
 if (isset($_POST['remove_promo'])) {
@@ -65,7 +65,7 @@ if (isset($_POST['remove_promo'])) {
         decrement_promo_usage($prevPromoId);
     }
     set_flash('info', 'Promo removed.');
-    redirect('pages/payment.php?booking_id=' . $booking_id);
+    redirect('booking/' . $booking_id . '/payment');
 }
 
 $action = $_POST['payment_action'] ?? '';
@@ -73,7 +73,7 @@ $action = $_POST['payment_action'] ?? '';
 if ($action === 'pay_court') {
     if ($isPartial) {
         set_flash_error('You already paid an advance online. Please pay the remaining balance via QR or at the counter.');
-        redirect('pages/payment.php?booking_id=' . $booking_id);
+        redirect('booking/' . $booking_id . '/payment');
     }
 
     $stmt = $conn->prepare(
@@ -90,12 +90,12 @@ if ($action === 'pay_court') {
             'New booking (Pay at court)',
             $booking['ground_name'] . ' · Rs ' . number_format($netTotal, 0) . ' due · ' . $booking['booking_ref'],
             'fa-store',
-            'pages/booking_details.php?id=' . $booking_id
+            'booking/' . $booking_id
         );
     }
 
     set_flash('success', 'Booking confirmed! Your slot is locked. Please arrive 15 minutes before kickoff and pay Rs ' . number_format($netTotal, 0) . ' at the counter.');
-    redirect('pages/thank_you.php?id=' . $booking_id);
+    redirect('thank-you?id=' . $booking_id);
 }
 
 if ($action === 'pay_qr') {
@@ -137,13 +137,10 @@ if ($action === 'pay_qr') {
             'QR payment submitted  -  verify',
             $notifMsg,
             'fa-qrcode',
-            'pages/booking_details.php?id=' . $booking_id
+            'booking/' . $booking_id
         );
     }
 
-    set_flash(
-        'success',
-        'QR payment submitted. The court will verify your transfer and mark it paid  -  usually within a few minutes. Keep your transaction ID handy.'
-    );
-    redirect('pages/thank_you.php?id=' . $booking_id . '&paid=1');
+    set_flash('success', 'Payment submitted. The court will verify it shortly.');
+    redirect('thank-you?id=' . $booking_id . '&paid=1');
 }

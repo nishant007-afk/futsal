@@ -29,10 +29,154 @@
     Require all denied
 </FilesMatch>
 
-# Serve a dynamic XML sitemap (relative – works at domain root or /futsal/)
+# Clean/professional URLs: 301 legacy -> clean, then rewrite clean -> PHP handlers
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^sitemap.xml$ pages/sitemap.xml.php [L]
+
+    # sitemap
+    RewriteRule ^sitemap\.xml$ pages/sitemap.xml.php [L,QSA]
+
+    # --- 301 redirects for legacy .php / pages URLs (GET) ---
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^index\.php$ ./ [R=301,L]
+
+    # page.php?slug=about -> /about
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)slug=([a-z0-9\-]+)(&|$) [NC]
+    RewriteRule ^pages/page\.php$ %2? [R=301,L,NC]
+
+    # ground.php?id=5 -> /courts/5 (preserve other params except id)
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^id=(\d+)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%1? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^id=(\d+)&(.*)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%1?%2 [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^(.*)&id=(\d+)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%2?%1 [R=301,L,NC]
+
+    # booking-linked pages: ?booking_id= -> /booking/{id}/...
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/payment\.php$ booking/%2/payment? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/receipt\.php$ booking/%2/receipt? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/receipt_pdf\.php$ booking/%2/receipt-pdf? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/reschedule\.php$ booking/%2/reschedule? [R=301,L,NC]
+
+    # booking_details.php?id= -> /booking/{id}
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/booking_details\.php$ booking/%2? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/notification_details\.php$ notification/%2? [R=301,L,NC]
+
+    # register role
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)role=manager(&|$) [NC]
+    RewriteRule ^pages/register\.php$ register/manager? [R=301,L,NC]
+
+    # generic pages/*.php -> clean (underscore to hyphen)
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^pages/my_bookings\.php$ my-bookings [R=301,L,QSA]
+    RewriteRule ^pages/forgot_password\.php$ forgot-password [R=301,L,QSA]
+    RewriteRule ^pages/reset_password\.php$ reset-password [R=301,L,QSA]
+    RewriteRule ^pages/otp_verify\.php$ otp-verify [R=301,L,QSA]
+    RewriteRule ^pages/change_email_otp\.php$ change-email-otp [R=301,L,QSA]
+    RewriteRule ^pages/change_password_otp\.php$ change-password-otp [R=301,L,QSA]
+    RewriteRule ^pages/delete_account_otp\.php$ delete-account-otp [R=301,L,QSA]
+    RewriteRule ^pages/notification_details\.php$ notification [R=301,L,QSA]
+    RewriteRule ^pages/settings_account\.php$ settings/account [R=301,L,QSA]
+    RewriteRule ^pages/settings_notifications\.php$ settings/notifications [R=301,L,QSA]
+    RewriteRule ^pages/settings_preferences\.php$ settings/preferences [R=301,L,QSA]
+    RewriteRule ^pages/booking_details\.php$ booking/details [R=301,L,QSA]
+    RewriteRule ^pages/payment_actions\.php$ payment/actions [R=301,L,QSA]
+    RewriteRule ^pages/receipt_pdf\.php$ receipt-pdf [R=301,L,QSA]
+    RewriteRule ^pages/booking_ics\.php$ booking/ics [R=301,L,QSA]
+    RewriteRule ^pages/thank_you\.php$ thank-you [R=301,L,QSA]
+    RewriteRule ^pages/contact_submit\.php$ contact/submit [R=301,L,QSA]
+    RewriteRule ^pages/login_google\.php$ login/google [R=301,L,QSA]
+    RewriteRule ^pages/google_setup\.php$ google/setup [R=301,L,QSA]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^pages/([a-z0-9_]+)\.php$ $1 [R=301,L,QSA,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^(admin|manager)/([a-z0-9_]+)\.php$ $1/$2 [R=301,L,QSA,NC]
+
+    # --- internal rewrites for clean URLs (serve existing PHP) ---
+    # static/real files pass through
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^login$ pages/login.php [L,QSA]
+    RewriteRule ^register/manager$ pages/register.php?role=manager [L,QSA]
+    RewriteRule ^register$ pages/register.php [L,QSA]
+    RewriteRule ^logout$ pages/logout.php [L,QSA]
+    RewriteRule ^forgot-password$ pages/forgot_password.php [L,QSA]
+    RewriteRule ^reset-password$ pages/reset_password.php [L,QSA]
+    RewriteRule ^otp-verify$ pages/otp_verify.php [L,QSA]
+    RewriteRule ^change-email-otp$ pages/change_email_otp.php [L,QSA]
+    RewriteRule ^change-password-otp$ pages/change_password_otp.php [L,QSA]
+    RewriteRule ^delete-account-otp$ pages/delete_account_otp.php [L,QSA]
+    RewriteRule ^my-bookings$ pages/my_bookings.php [L,QSA]
+    RewriteRule ^faq$ pages/faq.php [L,QSA]
+    RewriteRule ^favorites$ pages/favorites.php [L,QSA]
+    RewriteRule ^notifications$ pages/notifications.php [L,QSA]
+    RewriteRule ^notification/(\d+)$ pages/notification_details.php?id=$1 [L,QSA]
+    RewriteRule ^notification$ pages/notification_details.php [L,QSA]
+    RewriteRule ^profile$ pages/profile.php [L,QSA]
+    RewriteRule ^settings/account$ pages/settings_account.php [L,QSA]
+    RewriteRule ^settings/notifications$ pages/settings_notifications.php [L,QSA]
+    RewriteRule ^settings/preferences$ pages/settings_preferences.php [L,QSA]
+    RewriteRule ^settings$ pages/settings.php [L,QSA]
+    RewriteRule ^security$ pages/security.php [L,QSA]
+    RewriteRule ^courts/(\d+)/book$ pages/ground.php?id=$1 [L,QSA]
+    RewriteRule ^courts/(\d+)$ pages/ground.php?id=$1 [L,QSA]
+    RewriteRule ^courts$ pages/courts.php [L,QSA]
+    RewriteRule ^book$ pages/book.php [L,QSA]
+    RewriteRule ^booking/(\d+)/payment$ pages/payment.php?booking_id=$1 [L,QSA]
+    RewriteRule ^booking/(\d+)/receipt-pdf$ pages/receipt_pdf.php?booking_id=$1 [L,QSA]
+    RewriteRule ^booking/(\d+)/receipt$ pages/receipt.php?booking_id=$1 [L,QSA]
+    RewriteRule ^booking/(\d+)/reschedule$ pages/reschedule.php?booking_id=$1 [L,QSA]
+    RewriteRule ^booking/(\d+)$ pages/booking_details.php?id=$1 [L,QSA]
+    RewriteRule ^booking/details$ pages/booking_details.php [L,QSA]
+    RewriteRule ^booking/ics$ pages/booking_ics.php [L,QSA]
+    RewriteRule ^payment/actions$ pages/payment_actions.php [L,QSA]
+    RewriteRule ^payment$ pages/payment.php [L,QSA]
+    RewriteRule ^receipt-pdf$ pages/receipt_pdf.php [L,QSA]
+    RewriteRule ^receipt$ pages/receipt.php [L,QSA]
+    RewriteRule ^reschedule$ pages/reschedule.php [L,QSA]
+    RewriteRule ^thank-you$ pages/thank_you.php [L,QSA]
+    RewriteRule ^match$ pages/match.php [L,QSA]
+    RewriteRule ^contact/submit$ pages/contact_submit.php [L,QSA]
+    RewriteRule ^login/google$ pages/login_google.php [L,QSA]
+    RewriteRule ^google/setup$ pages/google_setup.php [L,QSA]
+    RewriteRule ^verify$ pages/verify.php [L,QSA]
+    RewriteRule ^403$ pages/403.php [L,QSA]
+    RewriteRule ^404$ pages/404.php [L,QSA]
+    RewriteRule ^500$ pages/500.php [L,QSA]
+
+    # slug pages
+    RewriteRule ^(about|contact|terms|privacy|help)$ pages/page.php?slug=$1 [L,QSA]
+
+    # admin/manager
+    RewriteRule ^admin$ admin/dashboard.php [L,QSA]
+    RewriteRule ^manager$ manager/dashboard.php [L,QSA]
+    RewriteRule ^(admin|manager)/grounds-actions$ $1/grounds_actions.php [L,QSA]
+    RewriteRule ^(admin|manager)/invoice-pdf$ $1/invoice_pdf.php [L,QSA]
+    RewriteRule ^(admin|manager)/dashboard-chart$ $1/dashboard_chart.php [L,QSA]
+    RewriteRule ^(admin|manager)/contact-messages$ $1/contact_messages.php [L,QSA]
+    RewriteRule ^(admin|manager)/notify-policy$ $1/notify_policy.php [L,QSA]
+    RewriteRule ^(admin|manager)/edit-user$ $1/edit_user.php [L,QSA]
+    RewriteRule ^(admin|manager)/edit-page$ $1/edit_page.php [L,QSA]
+    RewriteRule ^(admin|manager)/([a-z0-9\-]+)$ $1/$2.php [L,QSA,NC]
 </IfModule>
 
 # Serve styled error pages (works both in /futsal/ subdirectory and domain root)

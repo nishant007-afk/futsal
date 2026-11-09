@@ -22,14 +22,14 @@ if (!$booking || $booking['status'] === 'cancelled') {
         'We couldn\'t find that booking.',
         'It may have been cancelled, or the link may be out of date.',
         'Open the booking from My bookings to see its current status.',
-        'pages/my_bookings.php'
+        'my-bookings'
     );
-    redirect('pages/my_bookings.php');
+    redirect('my-bookings');
 }
 
 if ($booking['payment_status'] === 'paid') {
     set_flash('success', 'This booking is already fully paid.');
-    redirect('pages/booking_details.php?id=' . $booking_id);
+    redirect('booking/' . $booking_id);
 }
 
 $total = (float)$booking['total_price'];
@@ -62,9 +62,17 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
 <div class="checkout-wrap reveal">
     <div class="title-back-row bd-title-row">
-        <a href="<?php echo base_url('pages/booking_details.php?id=' . $booking_id); ?>" class="page-back-arrow" data-back aria-label="Back to booking"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('booking/' . $booking_id); ?>" class="page-back-arrow" data-back aria-label="Back to booking"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title"><?php echo $isPartial ? 'Pay remaining balance' : 'Complete your booking'; ?></h1>
     </div>
+    <?php if (($booking['payment_method'] ?? '') === 'qr'): ?>
+        <div class="notice-alert reveal" role="status" style="margin-top:12px;">
+            <i class="fa-solid fa-qrcode notice-alert-icon" aria-hidden="true"></i>
+            <div class="notice-alert-body">
+                <strong>QR payment submitted.</strong> The court will verify it shortly. If you still need to pay, you can scan and submit again below.
+            </div>
+        </div>
+    <?php endif; ?>
 
     <div class="checkout-grid">
         <div class="checkout-main">

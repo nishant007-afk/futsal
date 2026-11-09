@@ -47,10 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     'user_id' => (int)$_SESSION['user_id'],
                     'new_email' => $email,
                 ];
-                redirect('pages/change_email_otp.php');
+                redirect('change-email-otp');
             }
             set_flash('success', 'Profile updated.');
-            redirect('pages/settings_account.php');
+            redirect('settings/account');
         } else {
             $errors['general'] = 'Could not save your changes. Please try again.';
         }
@@ -66,7 +66,7 @@ require __DIR__ . '/../includes/header.php';
 
     <div class="stg-main">
         <div class="stg-main-head bd-title-row">
-            <a href="<?php echo base_url('pages/profile.php'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow stg-mob-back" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
             <h1 class="page-title">Edit profile</h1>
         </div>
         <div class="stg-content-card">

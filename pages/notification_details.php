@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('ii', $nid, $uid);
         $stmt->execute();
         set_flash('success', 'Notification deleted.');
-        redirect('pages/notifications.php');
+        redirect('notifications');
     }
 }
 
@@ -24,13 +24,13 @@ $n = $stmt->get_result()->fetch_assoc();
 
 if (!$n) {
     set_flash('info', 'That notification could not be found.');
-    redirect('pages/notifications.php');
+    redirect('notifications');
 }
 
 $relatedBooking = null;
     if (preg_match('/booking_details\.php\?id=(\d+)/', (string)$n['link'], $m)) {
         $statement = $conn->prepare(
-            'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.status, b.total_price, b.payment_status,
+            'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.status, b.total_price, b.payment_status, b.payment_method, b.amount_paid, b.discount,
                     g.name AS ground_name, g.location
              FROM bookings b
              JOIN grounds g ON g.id = b.ground_id
@@ -75,16 +75,16 @@ require __DIR__ . '/../includes/header.php';
 <div class="nd-wrap reveal">
     <div class="nd-top-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <div class="title-back-row">
-            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="page-back-arrow" data-back aria-label="Back to all notifications"><i class="fa-solid fa-arrow-left"></i></a>
+            <a href="<?php echo base_url('notifications'); ?>" class="page-back-arrow" data-back aria-label="Back to all notifications"><i class="fa-solid fa-arrow-left"></i></a>
             <span style="font-size:15px; font-weight:600; color:var(--ink);">Notification details</span>
         </div>
         <?php if ($prevN || $nextN): ?>
             <div class="nd-quick-pager" style="display:flex; align-items:center; gap:8px;">
                 <?php if ($nextN): ?>
-                    <a href="<?php echo base_url('pages/notification_details.php?id=' . (int)$nextN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($nextN['title']); ?>"><i class="fa-solid fa-chevron-left"></i> Newer</a>
+                    <a href="<?php echo base_url('notification/' . (int)$nextN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($nextN['title']); ?>"><i class="fa-solid fa-chevron-left"></i> Newer</a>
                 <?php endif; ?>
                 <?php if ($prevN): ?>
-                    <a href="<?php echo base_url('pages/notification_details.php?id=' . (int)$prevN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($prevN['title']); ?>">Older <i class="fa-solid fa-chevron-right"></i></a>
+                    <a href="<?php echo base_url('notification/' . (int)$prevN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($prevN['title']); ?>">Older <i class="fa-solid fa-chevron-right"></i></a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
@@ -138,12 +138,13 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="nd-grid-item">
                         <span class="nd-label">Payment status</span>
-                        <div><span class="badge badge-<?php echo $relatedBooking['payment_status'] === 'paid' ? 'paid' : ($relatedBooking['payment_status'] === 'partial' ? 'partial' : 'unpaid'); ?>"><?php echo ucfirst(e($relatedBooking['payment_status'])); ?></span></div>
+                        <?php $payInfo = booking_status_info($relatedBooking); $payLabel = $payInfo['text']; $payBadge = $relatedBooking['payment_status'] === 'paid' ? 'paid' : (($relatedBooking['payment_status'] === 'partial' || ($relatedBooking['payment_method'] ?? '') === 'qr') ? 'partial' : 'unpaid'); ?>
+                        <div><span class="badge badge-<?php echo e($payBadge); ?>"><?php echo e($payLabel); ?></span></div>
                     </div>
                 </div>
 
                 <div class="nd-booking-cta">
-                    <a href="<?php echo base_url('pages/booking_details.php?id=' . (int)$relatedBooking['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open booking details</a>
+                    <a href="<?php echo base_url('booking/' . (int)$relatedBooking['id']); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open booking details</a>
                 </div>
             </div>
         <?php endif; ?>
@@ -152,7 +153,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if (!empty($n['link']) && !$relatedBooking): ?>
                 <a href="<?php echo e(base_url($n['link'])); ?>" class="btn btn-primary"><i class="fa-solid fa-arrow-up-right-from-square"></i> Go to related page</a>
             <?php endif; ?>
-            <a href="<?php echo base_url('pages/notifications.php'); ?>" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> All notifications</a>
+            <a href="<?php echo base_url('notifications'); ?>" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> All notifications</a>
             <?php
             $shortTitle = (mb_strlen($n['title']) > 50) ? (mb_substr($n['title'], 0, 47) . '…') : $n['title'];
             ?>

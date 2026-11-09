@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($subject === '' || $message === '') {
-        set_flash_error('Subject and message are required.', 'Both fields must be filled in.', 'Fill in the form and try again.', 'admin/announce.php');
+        set_flash_error('Subject and message are required.', 'Both fields must be filled in.', 'Fill in the form and try again.', 'admin/announce');
     } else {
         // Duplicate guard: the same subject + scope + body within two minutes is
         // almost always a double click on Send.
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Already sent ' . date('g:i A', $earlier) . '.',
                 'The identical announcement went out to ' . ($scopeNames[$scope] ?? $scope) . ' moments ago.',
                 'Wait two minutes, or change the message, if you really meant to send it again.',
-                'admin/announce.php'
+                'admin/announce'
             );
         } else {
             $n = notify_announcement($subject, $message, $scope, $sendMail);
@@ -142,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : 'No users matched that scope.');
         }
     }
-    redirect('admin/announce.php');
+    redirect('admin/announce');
 }
 
 $announceHistory = announce_history_read();
@@ -153,7 +153,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="content-hero">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Broadcasts &amp; announcements</h1>
     </div>
     <p class="muted">Broadcast notification and email to platform users.</p>
@@ -163,13 +163,13 @@ require __DIR__ . '/../includes/header.php';
        entries ("Announce" and "Announce update") with no visible relationship between
        them. They are now one Platform Settings section with two sub-tabs. */ ?>
 <nav class="subtabs" aria-label="Broadcast type">
-    <a class="subtab is-active" href="<?php echo base_url('admin/announce.php'); ?>" aria-current="page"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> General announcement</a>
-    <a class="subtab" href="<?php echo base_url('admin/notify_policy.php'); ?>"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Policy update notice</a>
+    <a class="subtab is-active" href="<?php echo base_url('admin/announce'); ?>" aria-current="page"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> General announcement</a>
+    <a class="subtab" href="<?php echo base_url('admin/notify-policy'); ?>"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Policy update notice</a>
 </nav>
 
 <div class="announce-layout">
     <div class="announce-form-pane">
-        <form method="post" action="" id="announceForm" novalidate data-count-url="<?php echo e(base_url('admin/announce.php')); ?>">
+        <form method="post" action="" id="announceForm" novalidate data-count-url="<?php echo e(base_url('admin/announce')); ?>">
             <?php echo csrf_field(); ?>
             <div class="form-group">
                 <div class="input-group floating">

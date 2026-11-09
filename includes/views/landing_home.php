@@ -222,7 +222,7 @@ foreach ($gridGrounds as $g) {
         </div>
 
         <?php if (!$gridGrounds): ?>
-            <?php empty_state('fa-solid fa-futbol', 'No grounds available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>
+            <?php empty_state('fa-solid fa-futbol', 'No courts available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>
         <?php else: ?>
             <div class="courts-grid" id="landingCourtsGrid">
                 <?php foreach ($gridGrounds as $ground) { ground_card_html($ground); } ?>

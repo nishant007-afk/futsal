@@ -8,9 +8,9 @@ $last = date('c');
 $urls = [];
 
 $urls[] = ['loc' => absolute_url('/'), 'changefreq' => 'daily', 'priority' => '1.0'];
-$urls[] = ['loc' => absolute_url('pages/courts.php'), 'changefreq' => 'daily', 'priority' => '0.9'];
-$urls[] = ['loc' => absolute_url('pages/faq.php'), 'changefreq' => 'weekly', 'priority' => '0.7'];
-$urls[] = ['loc' => absolute_url('pages/page.php?slug=contact'), 'changefreq' => 'monthly', 'priority' => '0.5'];
+$urls[] = ['loc' => absolute_url('courts'), 'changefreq' => 'daily', 'priority' => '0.9'];
+$urls[] = ['loc' => absolute_url('faq'), 'changefreq' => 'weekly', 'priority' => '0.7'];
+$urls[] = ['loc' => absolute_url('contact'), 'changefreq' => 'monthly', 'priority' => '0.5'];
 $legal = legal_pages_defaults();
 foreach ($legal as $slug => $info) {
     $urls[] = ['loc' => absolute_url('pages/page.php?slug=' . $slug), 'changefreq' => 'monthly', 'priority' => '0.3'];
@@ -20,7 +20,7 @@ $res = $conn->query('SELECT id, slug, updated_at FROM grounds WHERE is_active = 
 if ($res) {
     while ($row = $res->fetch_assoc()) {
         $urls[] = [
-            'loc'        => absolute_url('pages/ground.php?id=' . (int) $row['id'] . '&slug=' . $row['slug']),
+            'loc'        => absolute_url('courts/' . (int) $row['id'] . '&slug=' . $row['slug']),
             'lastmod'    => isset($row['updated_at']) ? substr($row['updated_at'], 0, 10) : '',
             'changefreq' => 'weekly',
             'priority'   => '0.8',

@@ -2,20 +2,20 @@
 require_once __DIR__ . '/../config/db.php';
 
 if (is_logged_in()) {
-    redirect('index.php');
+    redirect('/');
 }
 
 $pending = $_SESSION['google_pending'] ?? null;
 if (!is_array($pending) || empty($pending['email']) || empty($pending['name'])) {
     unset($_SESSION['google_pending']);
-    redirect('pages/register.php');
+    redirect('register');
 }
 
 $gName = trim($pending['name']);
 $gEmail = trim($pending['email']);
-$back = in_array($pending['back'] ?? '', ['pages/login.php', 'pages/register.php'], true)
+$back = in_array($pending['back'] ?? '', ['login', 'register'], true)
     ? $pending['back']
-    : 'pages/login.php';
+    : 'login';
 
 $role = in_array($pending['role'] ?? '', ['user', 'manager'], true) ? $pending['role'] : 'user';
 $errors = [];
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('success', 'Welcome to GoalSpace, ' . $gName . '! Your account is ready.');
             // Keep the player's saved court/date/time if they started there.
             consume_return_path();
-            redirect('index.php');
+            redirect('/');
         }
     }
 }
@@ -126,7 +126,7 @@ require __DIR__ . '/../includes/header.php';
             <label class="check-line mb-18">
                 <input type="checkbox" id="termsCheck" name="accept" value="1" required aria-required="true">
                 <span class="check-box"><i class="fa-solid fa-check"></i></span>
-                <span>I accept the <a href="<?php echo base_url('pages/page.php?slug=terms'); ?>" target="_blank" rel="noopener">Terms of Service</a> and <a href="<?php echo base_url('pages/page.php?slug=privacy'); ?>" target="_blank" rel="noopener">Privacy Policy</a></span>
+                <span>I accept the <a href="<?php echo base_url('terms'); ?>" target="_blank" rel="noopener">Terms of Service</a> and <a href="<?php echo base_url('privacy'); ?>" target="_blank" rel="noopener">Privacy Policy</a></span>
             </label>
             <?php field_error($errors, 'terms'); ?>
         </div>

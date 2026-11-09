@@ -26,14 +26,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reminder'])) {
             'Manager not found.',
             'That account no longer exists.',
             'Refresh the billing list and try again.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif (!$reminderDue) {
         set_flash_error(
             'No reminder needed.',
             $remindRow['name'] . ' has no outstanding subscription payment.',
             'Only overdue or setup-fee-due accounts can be reminded.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } else {
         notify_user(
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reminder'])) {
             'Subscription payment reminder',
             'Your subscription is overdue — your courts are hidden until payment. Renew from your Subscription page.',
             'fa-bell',
-            'manager/subscription.php'
+            'manager/subscription'
         );
         set_flash('success', 'Payment reminder sent to ' . $remindRow['name'] . '.');
     }
@@ -68,8 +68,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_month_paid'])) {
     $mStmt->close();
 
     if (!$mgrInfo) {
-        set_flash_error('Manager not found.', 'Could not find that manager account.', 'Please refresh and try again.', 'admin/settlements.php');
-        redirect('admin/settlements.php');
+        set_flash_error('Manager not found.', 'Could not find that manager account.', 'Please refresh and try again.', 'admin/settlements');
+        redirect('admin/settlements');
     }
 
     $sub = manager_subscription($target_manager_id);
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_month_paid'])) {
         'Subscription payment confirmed',
         $admin_message,
         'fa-calendar-check',
-        'manager/subscription.php'
+        'manager/subscription'
     );
 
     $receiptMsg = $invoice['ok'] ? ' (Invoice ' . $invoice['receipt_no'] . ' issued)' : '';
@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
             'No subscription record found.',
             'This manager has no subscription row to update.',
             'Create the subscription record first, then mark the setup fee paid.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif ($sub['setup_paid_at'] !== null) {
         set_flash('info', 'That setup fee was already marked as paid.');
@@ -133,14 +133,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
             'Payment channel is required.',
             'Choose how the manager paid (eSewa, Khalti or bank transfer) so an invoice can be issued.',
             'Pick a channel and enter the transaction reference, then save again.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif ($txn_ref === '') {
         set_flash_error(
             'Transaction reference is required.',
             'The reference from the payment receipt is printed on the manager\'s invoice.',
             'Enter the transaction ID from the receipt, then save again.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } else {
         // Period is computed in PHP (not with CURDATE()/DATE_ADD in SQL) so the
@@ -155,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
         $stmt->bind_param('sssi', $period_start, $period_start, $period_end, $manager_id);
         if ($stmt->execute()) {
             $invoice = record_subscription_payment($manager_id, 'setup', $setupFee, $channel, $txn_ref, $period_start, $period_end);
-            notify_user($manager_id, 'Setup fee received', 'Welcome aboard! Your Rs ' . number_format($setupFee, 0) . ' setup fee is confirmed and your courts are now live.', 'fa-store', 'manager/dashboard.php');
+            notify_user($manager_id, 'Setup fee received', 'Welcome aboard! Your Rs ' . number_format($setupFee, 0) . ' setup fee is confirmed and your courts are now live.', 'fa-store', 'manager/dashboard');
             if ($invoice['ok']) {
                 set_flash('success', 'Setup fee marked as paid. Invoice ' . $invoice['receipt_no'] . ' issued.');
             } else {
@@ -178,28 +178,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['renew'])) {
             'Setup fee still due.',
             'Record the setup fee before the first monthly charge.',
             'Use "Mark setup paid" first, then record the monthly charge.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif (!$sub) {
         set_flash_error(
             'No subscription record found.',
             'This manager has no subscription row to renew.',
             'Create the subscription record first, then record the monthly charge.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif (!in_array($channel, subscription_payment_channels(), true)) {
         set_flash_error(
             'Payment channel is required.',
             'Choose how the manager paid so an invoice can be issued.',
             'Pick a channel and enter the transaction reference, then save again.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } elseif ($txn_ref === '') {
         set_flash_error(
             'Transaction reference is required.',
             'The reference from the payment receipt is printed on the manager\'s invoice.',
             'Enter the transaction ID from the receipt, then save again.',
-            'admin/settlements.php'
+            'admin/settlements'
         );
     } else {
         $period_start = $sub['period_end'] && $sub['period_end'] >= date('Y-m-d') ? $sub['period_end'] : date('Y-m-d');
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['renew'])) {
         $stmt->bind_param('ssi', $period_start, $period_end, $manager_id);
         if ($stmt->execute()) {
             $invoice = record_subscription_payment($manager_id, 'renewal', $monthlyFee, $channel, $txn_ref, $period_start, $period_end);
-            notify_user($manager_id, 'Monthly charge paid', 'Thanks! Your subscription is active until ' . date('M j, Y', strtotime($period_end)) . '.', 'fa-calendar-check', 'manager/dashboard.php');
+            notify_user($manager_id, 'Monthly charge paid', 'Thanks! Your subscription is active until ' . date('M j, Y', strtotime($period_end)) . '.', 'fa-calendar-check', 'manager/dashboard');
             if ($invoice['ok']) {
                 set_flash('success', 'Monthly charge recorded. Invoice ' . $invoice['receipt_no'] . ' issued.');
             } else {
@@ -227,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_fees'])) {
     save_setting('manager_setup_fee', (string)$newSetup);
     save_setting('manager_monthly_fee', (string)$newMonthly);
     set_flash('success', 'Platform subscription pricing updated (Setup: Rs ' . number_format($newSetup, 0) . ', Monthly: Rs ' . number_format($newMonthly, 0) . ').');
-    redirect('admin/settlements.php');
+    redirect('admin/settlements');
 }
 
 $managerRows = $conn->query(
@@ -294,7 +294,7 @@ $activeTotal = count(array_filter($searchRows, $isActive));
 
 // qs_url keeps the active search (and every other param) when the pill changes.
 $billingFilterUrl = function (string $key): string {
-    return qs_url('admin/settlements.php', ['filter' => $key]);
+    return qs_url('admin/settlements', ['filter' => $key]);
 };
 
 // Export links keep the active filter + search (unlike qs_url, which strips the
@@ -307,7 +307,7 @@ $exportUrl = function (array $over): string {
             unset($q[$k]);
         }
     }
-    return base_url('admin/settlements.php' . ($q ? '?' . http_build_query($q) : ''));
+    return base_url('admin/settlements' . ($q ? '?' . http_build_query($q) : ''));
 };
 
 // KEPT (removed per request): the export iterated $managerRows, so the CSV and
@@ -647,15 +647,15 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="page-head">
     <div class="title-back-row">
-        <a href="<?php echo base_url('admin/dashboard.php'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+        <a href="<?php echo base_url('admin/dashboard'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title"><?php echo $showHistory ? 'Payment history' : 'Manager billing'; ?></h1>
     </div>
     <div class="actions">
         <?php if ($showHistory): ?>
             <span class="courts-count-pill"><?php echo $historyTotal; ?> invoice<?php echo $historyTotal === 1 ? '' : 's'; ?></span>
-            <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to billing</a>
+            <a href="<?php echo e(qs_url('admin/settlements', ['history' => '', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to billing</a>
         <?php else: ?>
-            <a href="<?php echo e(qs_url('admin/settlements.php', ['history' => '1', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Payment history</a>
+            <a href="<?php echo e(qs_url('admin/settlements', ['history' => '1', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Payment history</a>
             <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit fees</button>
             <a href="<?php echo e($exportUrl(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
             <a href="<?php echo e($exportUrl(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
@@ -669,7 +669,7 @@ require __DIR__ . '/../includes/header.php';
             <h2 id="feeModalTitle"><i class="fa-solid fa-sliders"></i> Platform subscription fees</h2>
             <button type="button" class="modal-close" onclick="document.getElementById('feeConfigModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
-        <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
+        <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>
             <div class="modal-body" style="padding:16px 20px;">
                 <p class="muted" style="margin-bottom:14px; font-size:13px;">Configure the default setup and monthly subscription fees charged to managers.</p>
@@ -707,7 +707,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="courts-toolbar reveal" style="margin-top: 18px; margin-bottom: 20px;">
-    <form method="get" action="<?php echo e(base_url('admin/settlements.php')); ?>" class="courts-search">
+    <form method="get" action="<?php echo e(base_url('admin/settlements')); ?>" class="courts-search">
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -725,7 +725,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="toolbar-actions">
                 <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
                 <?php if ($search !== '' || $billingFilter !== ''): ?>
-                    <a href="<?php echo e(base_url('admin/settlements.php')); ?>" class="btn btn-outline btn-sm">Clear</a>
+                    <a href="<?php echo e(base_url('admin/settlements')); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -946,7 +946,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php else: /* ---- Payment history view ---- */ ?>
 
 <?php echo date_range_toolbar(function (array $over): string {
-    return qs_url('admin/settlements.php', $over);
+    return qs_url('admin/settlements', $over);
 }, $drFrom, $drTo, $drRange); ?>
 
 <div class="table-wrap settlements-table-wrap reveal">
@@ -1012,7 +1012,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <div style="display:flex; justify-content:center; margin-top:18px;">
     <?php echo pagination_html(
-        fn(int $p): string => qs_url('admin/settlements.php', ['page' => $p]),
+        fn(int $p): string => qs_url('admin/settlements', ['page' => $p]),
         $historyPage,
         $historyTotalPages,
         'Payment history pages'
@@ -1027,7 +1027,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <h2 id="markSetupTitle"><i class="fa-solid fa-receipt"></i> Mark setup fee paid</h2>
             <button type="button" class="modal-close" onclick="document.getElementById('markSetupModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
-        <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
+        <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="manager_id" id="setupManagerId" value="">
             <div class="modal-body" style="padding:20px 24px; display:flex; flex-direction:column; gap:16px;">
@@ -1070,7 +1070,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <h2 id="markPaidTitle"><i class="fa-solid fa-gift"></i> Mark 1-month subscription paid</h2>
             <button type="button" class="modal-close" onclick="document.getElementById('markPaidModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
-        <form method="post" action="<?php echo base_url('admin/settlements.php'); ?>">
+        <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="manager_id" id="paidManagerId" value="">
             <div class="modal-body" style="padding:20px 24px; display:flex; flex-direction:column; gap:16px;">

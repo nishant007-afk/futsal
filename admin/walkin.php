@@ -672,7 +672,7 @@ require __DIR__ . '/../includes/header.php';
 
             <div class="walkin-summary-row" id="sumBalanceRow">
                 <span class="muted">Balance Due</span>
-                <strong id="sumBalance" style="color:var(--danger, #ef4444);">Rs 0</strong>
+                <strong id="sumBalance">Rs 0</strong>
             </div>
 
             <div style="margin-top:20px;">
@@ -1181,6 +1181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // after a failed maintenance POST the sections/money rows must match the
     // checked card right away.
     updateBookingType(isMaintenanceMode ? 'maintenance' : 'walkin');
+    updateBalanceDue();
 });
 </script>
 

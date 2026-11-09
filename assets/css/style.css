@@ -346,6 +346,17 @@ to { transform: rotate(360deg); }
 
 .btn-danger:hover { background: var(--danger); color: #fff; }
 
+html[data-theme="dark"] .btn-danger {
+    background: transparent !important;
+    color: var(--danger) !important;
+    border-color: var(--danger) !important;
+}
+
+html[data-theme="dark"] .btn-danger:hover {
+    background: var(--danger) !important;
+    color: #fff !important;
+}
+
 .btn-block { display: flex; width: 100%; }
 
 .btn-sm { padding: 8px 16px; font-size: 13px; min-height: 36px; }
@@ -19245,8 +19256,9 @@ html[data-theme="dark"] #sumDiscount {
 html[data-theme="dark"] #sumPaid {
     color: #f0fdf4 !important;
 }
+/* no !important: JS sets this green when balance is zero, red when owed */
 html[data-theme="dark"] #sumBalance {
-    color: #f87171 !important;
+    color: #f87171;
 }
 
 /* Walkin Help / Guidelines Card */

@@ -450,7 +450,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="form-group<?php echo has_error($errors, 'min_total'); ?>">
                 <div class="input-group floating">
                     <input type="number" id="minTotal" name="min_total" step="0.01" min="0" value="<?php echo e($pv('min_total', '0')); ?>" placeholder=" ">
-                    <label for="minTotal">Minimum Booking Amount</label>
+                    <label for="minTotal">Min. booking amount</label>
                 </div>
                 <p class="field-hint">Leave 0 for no minimum amount</p>
                 <?php field_error($errors, 'min_total'); ?>

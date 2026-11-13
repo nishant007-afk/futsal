@@ -1,0 +1,4 @@
+# Block script execution in uploads
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phps|pl|py|cgi|sh|pht|svg|shtml)$">
+    Require all denied
+</FilesMatch>

@@ -1120,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }, {
             okText: el.dataset.confirmOk || confirmOkLabel(el.dataset.confirm),
-            cancelText: el.dataset.confirmCancel || 'Cancel',
+            cancelText: el.dataset.confirmCancel || undefined,
             title: el.dataset.confirmTitle || '',
             type: el.dataset.confirmType || '',
             hold: el.dataset.confirmHold === 'true' || el.dataset.confirmHold === '1',
@@ -2048,7 +2048,7 @@ document.addEventListener('DOMContentLoaded', function () {
             (message && /delete (your |this )?account/i.test(message));
 
         const modal = document.createElement('div');
-        modal.className = 'modal' + (isLogout ? ' modal-logout' : '') + (isDeleteAccount ? ' modal-delete-account' : '') + ' open';
+        modal.className = 'modal modal-confirm' + (isLogout ? ' modal-logout' : '') + (isDeleteAccount ? ' modal-delete-account' : '') + ' open';
         modal.setAttribute('role', 'alertdialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'confirmModalTitle');
@@ -2056,7 +2056,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (isLogout) {
             modal.innerHTML =
-                '<button type="button" class="modal-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
                 '<div class="modal-head">' +
                     '<span class="modal-icon modal-icon-logout"><i class="fa-solid fa-right-from-bracket"></i></span>' +
                     '<h3 id="confirmModalTitle">' + esc(labels.title || 'Log out?') + '</h3>' +
@@ -2069,7 +2068,6 @@ document.addEventListener('DOMContentLoaded', function () {
         } else if (isDeleteAccount) {
             const okText = labels.okText || 'Hold to delete';
             modal.innerHTML =
-                '<button type="button" class="modal-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
                 '<div class="modal-head">' +
                     '<span class="modal-icon modal-icon-danger"><i class="fa-solid fa-triangle-exclamation"></i></span>' +
                     '<h3 id="confirmModalTitle">' + esc(labels.title || 'Delete account?') + '</h3>' +
@@ -2081,16 +2079,19 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<button type="button" class="btn btn-danger btn-hold-confirm" data-modal-ok data-modal-hold="true"><i class="fa-solid fa-trash-can"></i> ' + esc(okText) + '</button>' +
                 '</div>';
         } else {
+            const msgLower = String(message || '').toLowerCase();
+            const isCancelAction = msgLower.indexOf('cancel') !== -1;
+            const defaultCancel = isCancelAction ? 'No, keep booking' : 'Cancel';
+            const defaultOk = labels.okText || confirmOkLabel(message) || (isCancelAction ? 'Yes, cancel' : 'Yes, continue');
             modal.innerHTML =
-                '<button type="button" class="modal-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
                 '<div class="modal-head">' +
                     '<span class="modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>' +
                     '<h3 id="confirmModalTitle">' + esc(labels.title || 'Are you sure?') + '</h3>' +
                 '</div>' +
                 '<p class="modal-msg" id="confirmModalMsg">' + esc(message) + '</p>' +
                 '<div class="modal-actions">' +
-                    '<button type="button" class="btn btn-ghost" data-modal-cancel>' + esc(labels.cancelText || 'Cancel') + '</button>' +
-                    '<button type="button" class="btn btn-danger" data-modal-ok>' + esc(labels.okText || 'Yes, continue') + '</button>' +
+                    '<button type="button" class="btn btn-ghost" data-modal-cancel>' + esc(labels.cancelText || defaultCancel) + '</button>' +
+                    '<button type="button" class="btn btn-danger" data-modal-ok>' + esc(defaultOk) + '</button>' +
                 '</div>';
         }
         document.body.appendChild(modal);
@@ -2778,25 +2779,68 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
     function applyTheme(theme) {
+        // Prevent transition lag and backdrop-filter jank when toggling theme
+        const noTrans = document.createElement('style');
+        noTrans.appendChild(
+            document.createTextNode(
+                '*, *::before, *::after { -webkit-transition: none !important; -moz-transition: none !important; -o-transition: none !important; -ms-transition: none !important; transition: none !important; }'
+            )
+        );
+        document.head.appendChild(noTrans);
+
         document.documentElement.setAttribute('data-theme', theme);
+        const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (colorSchemeMeta) {
+            colorSchemeMeta.content = theme === 'dark' ? 'dark' : (theme === 'light' ? 'light' : 'light dark');
+        }
+        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) {
+            themeColorMeta.content = theme === 'dark' ? '#0a0f0c' : '#ffffff';
+        }
         if (themeToggle) { syncThemeUI(theme); }
+
+        // Sync settings options if present on page
+        const themeOptions = document.getElementById('themeOptions');
+        if (themeOptions) {
+            const opts = themeOptions.querySelectorAll('.theme-option');
+            for (let i = 0; i < opts.length; i++) {
+                const active = opts[i].getAttribute('data-theme') === theme;
+                opts[i].classList.toggle('active', active);
+                opts[i].setAttribute('aria-checked', active ? 'true' : 'false');
+            }
+        }
+
+        // Force reflow and restore transition rules on the next frame
+        window.getComputedStyle(document.body).opacity;
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                if (noTrans.parentNode) noTrans.parentNode.removeChild(noTrans);
+            });
+        });
     }
+    window.applyTheme = applyTheme;
+
+    if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+            const stored = themeFromStorage();
+            if (!stored || stored === 'system') {
+                applyTheme(currentTheme());
+            }
+        });
+    }
+
+    window.addEventListener('storage', function (e) {
+        if (e.key === THEME_KEY) {
+            applyTheme(currentTheme());
+        }
+    });
+
     if (themeToggle) {
         applyTheme(currentTheme());
         themeToggle.addEventListener('click', function () {
             const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
             applyTheme(next);
             try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage unavailable */ }
-            // keep any open settings picker in sync
-            const themeOptions = document.getElementById('themeOptions');
-            if (themeOptions) {
-                const opts = themeOptions.querySelectorAll('.theme-option');
-                for (let i = 0; i < opts.length; i++) {
-                    const active = opts[i].getAttribute('data-theme') === next;
-                    opts[i].classList.toggle('active', active);
-                    opts[i].setAttribute('aria-checked', active ? 'true' : 'false');
-                }
-            }
         });
     }
 

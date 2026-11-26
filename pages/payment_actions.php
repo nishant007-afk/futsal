@@ -21,47 +21,56 @@ verify_csrf();
 
 if (isset($_POST['apply_promo'])) {
     $code = strtoupper(trim($_POST['promo_code'] ?? ''));
+    if (($booking['status'] ?? '') === 'cancelled' || ($booking['payment_status'] ?? '') === 'paid') {
+        set_flash_error('This booking cannot be changed.');
+        redirect('booking/' . $booking_id . '/payment');
+    }
     if ($discount > 0) {
         set_flash('info', 'A promo is already applied to this booking.');
         redirect('booking/' . $booking_id . '/payment');
     }
     if ($code === '') {
-        // No toast notification: inline error only
         $_SESSION['promo_error'] = 'Empty promo code';
         $_SESSION['promo_entered'] = '';
         redirect('booking/' . $booking_id . '/payment');
     }
     $result = validate_promo_code($code, $total, $booking['ground_id'], (int)$_SESSION['user_id']);
     if (isset($result['error'])) {
-        // No toast notification: inline error only
         $_SESSION['promo_error'] = 'Wrong promo code';
         $_SESSION['promo_entered'] = $code;
         redirect('booking/' . $booking_id . '/payment');
     }
     unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
-    $discount = $result['discount'];
+    $discountAmt = $result['discount'];
     $promoId = (int)$result['promo']['id'];
-    $stmt = $conn->prepare('UPDATE bookings SET discount = ?, promo_code = ?, promo_id = ? WHERE id = ? AND user_id = ?');
-    $stmt->bind_param('dsiii', $discount, $code, $promoId, $booking_id, $_SESSION['user_id']);
+    $stmt = $conn->prepare('UPDATE bookings SET discount = ?, promo_code = ?, promo_id = ? WHERE id = ? AND user_id = ? AND status != "cancelled" AND payment_status != "paid"');
+    $stmt->bind_param('dsiii', $discountAmt, $code, $promoId, $booking_id, $_SESSION['user_id']);
     $stmt->execute();
-    // Count the redemption toward the code's usage cap (atomic + capped in helper).
-    increment_promo_usage($promoId);
-    set_flash('success', 'Promo applied! You save Rs ' . number_format($discount, 0));
+    if ($stmt->affected_rows > 0) {
+        increment_promo_usage($promoId);
+        set_flash('success', 'Promo applied! You save Rs ' . number_format($discountAmt, 0));
+    } else {
+        set_flash_error('Could not apply promo to this booking.');
+    }
     redirect('booking/' . $booking_id . '/payment');
 }
 
 if (isset($_POST['remove_promo'])) {
-    // Look up the code being detached so its usage count can be given back.
-    $prevStmt = $conn->prepare('SELECT promo_id FROM bookings WHERE id = ? AND user_id = ? AND promo_id IS NOT NULL');
+    if (($booking['status'] ?? '') === 'cancelled' || ($booking['payment_status'] ?? '') === 'paid') {
+        set_flash_error('This booking cannot be changed.');
+        redirect('booking/' . $booking_id . '/payment');
+    }
+    $prevStmt = $conn->prepare('SELECT promo_id FROM bookings WHERE id = ? AND user_id = ? AND promo_id IS NOT NULL AND status != "cancelled" AND payment_status != "paid"');
     $prevStmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     $prevStmt->execute();
-    $prevPromoId = (int)($prevStmt->get_result()->fetch_assoc()['promo_id'] ?? 0);
+    $prevRow = $prevStmt->get_result()->fetch_assoc();
+    $prevPromoId = (int)($prevRow['promo_id'] ?? 0);
     $prevStmt->close();
 
-    $stmt = $conn->prepare('UPDATE bookings SET discount = 0, promo_code = NULL, promo_id = NULL WHERE id = ? AND user_id = ?');
+    $stmt = $conn->prepare('UPDATE bookings SET discount = 0, promo_code = NULL, promo_id = NULL WHERE id = ? AND user_id = ? AND status != "cancelled" AND payment_status != "paid"');
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     $stmt->execute();
-    if ($prevPromoId > 0) {
+    if ($stmt->affected_rows > 0 && $prevPromoId > 0) {
         decrement_promo_usage($prevPromoId);
     }
     set_flash('info', 'Promo removed.');

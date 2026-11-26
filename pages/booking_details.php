@@ -124,17 +124,17 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="bd-venue-actions">
-            <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="bd-action-btn">
+            <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
                 <svg class="bd-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
                 <span>Get directions</span>
             </a>
             <?php if (!empty($b['manager_phone'])): ?>
-                <a href="tel:<?php echo e($b['manager_phone']); ?>" class="bd-action-btn">
+                <a href="tel:<?php echo e($b['manager_phone']); ?>" class="btn btn-outline btn-sm">
                     <svg class="bd-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                     <span>Call venue</span>
                 </a>
             <?php else: ?>
-                <a href="<?php echo base_url('courts/' . (int)$b['ground_id']); ?>" class="bd-action-btn">
+                <a href="<?php echo base_url('courts/' . (int)$b['ground_id']); ?>" class="btn btn-outline btn-sm">
                     <svg class="bd-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     <span>Venue info</span>
                 </a>
@@ -148,20 +148,20 @@ require __DIR__ . '/../includes/header.php';
         <!-- 3. LEFT COLUMN (Match Info & Team) -->
         <div class="bd-col-left">
 
-            <!-- Match Schedule Card -->
+            <!-- Match details -->
             <section class="bd-card bd-card-schedule">
-                <h2 class="bd-card-title">Match schedule</h2>
+                <h2 class="bd-card-title">Match details</h2>
                 <div class="bd-subgrid">
                     <div class="bd-subbox">
                         <span class="bd-subbox-label">Date</span>
                         <span class="bd-subbox-value"><?php echo e(date('D, M j, Y', strtotime($b['booking_date']))); ?></span>
                     </div>
                     <div class="bd-subbox">
-                        <span class="bd-subbox-label">Pitch assigned</span>
+                        <span class="bd-subbox-label">Assigned court</span>
                         <span class="bd-subbox-value"><?php echo e($courtName); ?> &bull; <?php echo e($courtFormat); ?></span>
                     </div>
                     <div class="bd-subbox">
-                        <span class="bd-subbox-label">Time &amp; duration</span>
+                        <span class="bd-subbox-label">Time and duration</span>
                         <span class="bd-subbox-value"><?php echo e(substr($b['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($b['end_time'], 0, 5)); ?> (<?php echo $durationHours; ?>h)</span>
                     </div>
                     <div class="bd-subbox">
@@ -185,7 +185,7 @@ require __DIR__ . '/../includes/header.php';
             <!-- Manager / Admin View -->
             <?php if ($me['role'] !== 'user'): ?>
                 <section class="bd-card bd-card-admin">
-                    <h2 class="bd-card-title">Customer info</h2>
+                    <h2 class="bd-card-title">Customer details</h2>
                     <div class="bd-subgrid">
                         <div class="bd-subbox">
                             <span class="bd-subbox-label">Player</span>
@@ -198,7 +198,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <?php if ($me['role'] === 'manager' && $b['status'] !== 'cancelled' && $b['payment_status'] !== 'paid'): ?>
                         <div style="margin-top:12px;">
-                            <?php echo post_action_form(base_url('manager/bookings'), 'mark_paid', (string)(int)$b['id'], 'Mark paid at venue', 'bd-btn-secondary', 'Mark this booking as paid (cash/QR verified at court)?', 'Mark paid', [], 'Mark as paid?'); ?>
+                            <?php echo post_action_form(base_url('manager/bookings'), 'mark_paid', (string)(int)$b['id'], 'Mark paid at venue', 'btn btn-outline btn-sm', 'Mark this booking as paid (cash/QR verified at court)?', 'Mark paid', [], 'Mark as paid?'); ?>
                         </div>
                     <?php endif; ?>
                 </section>
@@ -244,7 +244,7 @@ require __DIR__ . '/../includes/header.php';
                         <?php if ($isPartial): ?>
                             <p class="bd-pay-helper">Advance paid (Rs <?php echo number_format($paidSoFar, 0); ?>). Remaining balance is due prior to kickoff.</p>
                         <?php endif; ?>
-                        <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/payment'); ?>" class="bd-main-pay-btn">
+                        <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/payment'); ?>" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;">
                             Pay Rs <?php echo number_format($balance, 0); ?> now
                         </a>
                     <?php elseif ($balance == 0): ?>
@@ -264,26 +264,26 @@ require __DIR__ . '/../includes/header.php';
     <footer class="bd-footer-utilities">
         <div class="bd-footer-btn-row">
             <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
-                <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="bd-footer-btn">
-                    Reschedule slot
+                <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
+                    Reschedule booking
                 </a>
             <?php endif; ?>
 
-            <a href="<?php echo base_url('booking/' . (int)$b['id'] . ($isPaid ? '/receipt-pdf' : '/receipt')); ?>" class="bd-footer-btn">
+            <a href="<?php echo base_url('booking/' . (int)$b['id'] . ($isPaid ? '/receipt-pdf' : '/receipt')); ?>" class="btn btn-outline">
                 <?php echo $isPaid ? 'Download receipt' : 'View receipt'; ?>
             </a>
 
             <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
                 <?php if ($me['role'] === 'user'): ?>
                     <?php if ((int)$b['repeat_weeks'] > 1): ?>
-                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this whole weekly series of ' . (int)$b['repeat_weeks'] . '?', 'Cancel series', ['cancel_series' => '1'], 'Cancel series?'); ?>
+                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel the weekly series at ' . e($b['ground_name']) . ' (' . (int)$b['repeat_weeks'] . ' bookings)?', 'Cancel booking', ['cancel_series' => '1'], 'Cancel booking?'); ?>
                     <?php else: ?>
-                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
                     <?php endif; ?>
                 <?php elseif ($me['role'] === 'manager'): ?>
-                    <?php echo post_action_form(base_url('manager/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                    <?php echo post_action_form(base_url('manager/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
                 <?php elseif ($me['role'] === 'admin'): ?>
-                    <?php echo post_action_form(base_url('admin/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'bd-footer-btn danger', 'Cancel this booking?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                    <?php echo post_action_form(base_url('admin/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

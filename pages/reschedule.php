@@ -26,6 +26,16 @@ if (!$booking || $booking['status'] !== 'confirmed') {
     );
     redirect('my-bookings');
 }
+// Block reschedule if the booking time has already passed/started
+if (strtotime($booking['booking_date'] . ' ' . $booking['end_time']) <= time()) {
+    set_flash_error(
+        'This booking cannot be rescheduled.',
+        'The scheduled time has already passed.',
+        'You can view it in My bookings.',
+        'my-bookings'
+    );
+    redirect('my-bookings');
+}
 
 $selected_date = $_GET['date'] ?? $booking['booking_date'];
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {

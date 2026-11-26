@@ -203,7 +203,7 @@ $createdCount = 0;
 $skipped = [];
 $first_id = 0;
 $first_ref = '';
-$repeat_of = 0;
+$first_week_price = 0.0;
 
 for ($w = 0; $w < $repeat_weeks; $w++) {
     $week_date = date('Y-m-d', strtotime($booking_date . " +{$w} week"));
@@ -221,10 +221,27 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
         $skipped[] = date('M j', strtotime($week_date));
         continue;
     }
+    // For repeats, also check for holds by others on this week (best-effort race reduction)
+    if ($repeat_weeks > 1) {
+        cleanup_expired_slot_holds();
+        $wHv = $conn->prepare(
+            'SELECT id FROM slot_holds
+             WHERE ground_id = ? AND booking_date = ? AND user_id != ? AND expires_at > NOW()
+               AND start_time = ?'
+        );
+        $holdUidW = (int)($_SESSION['user_id'] ?? 0);
+        $wHv->bind_param('isis', $ground_id, $week_date, $holdUidW, $start_time);
+        $wHv->execute();
+        if ($wHv->get_result()->num_rows > 0) {
+            $skipped[] = date('M j', strtotime($week_date)) . ' (held)';
+            continue;
+        }
+    }
     $hourly = ground_price_for_date($ground_id, (float)$ground['price_per_hour'], $week_date);
     $durHrs = max(0.25, (strtotime($end_time) - strtotime($start_time)) / 3600);
     $week_price = round($hourly * $durHrs, 2);
     $booking_ref = 'GS-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
+    $repeat_of_val = ($createdCount === 0) ? 0 : $first_id;
     $stmt = $conn->prepare(
         'INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time, end_time, total_price, status, repeat_of, repeat_weeks)
          VALUES (?, ?, ?, ?, ?, ?, ?, "confirmed", ?, ?)'
@@ -238,11 +255,10 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
         $start_time,
         $end_time,
         $week_price,
-        $repeat_of,
+        $repeat_of_val,
         $repeat_weeks
     );
     if (!$stmt->execute()) {
-        // Race on UNIQUE slot: skip this week instead of aborting the whole series.
         if ((int)$stmt->errno === 1062) {
             $skipped[] = date('M j', strtotime($week_date));
             continue;
@@ -260,7 +276,7 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
     if ($createdCount === 0) {
         $first_id = (int)$stmt->insert_id;
         $first_ref = $booking_ref;
-        $repeat_of = $first_id;
+        $first_week_price = $week_price;
     }
     $createdCount++;
 }
@@ -309,10 +325,10 @@ if ($user) {
             'Court' => $ground['name'],
             'Date' => date('D, M j, Y', strtotime($booking_date)),
             'Time' => substr($start_time, 0, 5) . ' - ' . substr($end_time, 0, 5),
-            'Price' => format_price($week_price),
+            'Price' => format_price($first_week_price) . ($createdCount > 1 ? ' (first slot; other weeks may vary)' : ''),
         ],
         $createdCount > 1
-            ? 'This is a weekly repeat for the same slot. You can view all upcoming sessions under My bookings.'
+            ? 'This is a weekly repeat for the same slot. You can view all upcoming sessions and prices under My bookings.'
             : 'Pay advance online to confirm immediately, or pay the remaining balance at the ground desk on arrival.',
         $user['name'] ?? ''
     );

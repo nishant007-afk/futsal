@@ -66,11 +66,15 @@ require __DIR__ . '/../includes/header.php';
                 opt.setAttribute('aria-checked', isActive ? 'true' : 'false');
             });
             var theme = activeTheme();
-            document.documentElement.setAttribute('data-theme', theme);
-            var themeToggle = document.getElementById('themeToggle');
-            var themeIcon = document.getElementById('themeIcon');
-            if (themeToggle) { themeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false'); }
-            if (themeIcon) { themeIcon.className = 'fa-solid ' + (theme === 'dark' ? 'fa-sun' : 'fa-moon'); }
+            if (typeof window.applyTheme === 'function') {
+                window.applyTheme(theme);
+            } else {
+                document.documentElement.setAttribute('data-theme', theme);
+                var themeToggle = document.getElementById('themeToggle');
+                var themeIcon = document.getElementById('themeIcon');
+                if (themeToggle) { themeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false'); }
+                if (themeIcon) { themeIcon.className = 'fa-solid ' + (theme === 'dark' ? 'fa-sun' : 'fa-moon'); }
+            }
         }
         themeOptions.addEventListener('click', function (e) {
             var opt = e.target.closest('.theme-option');

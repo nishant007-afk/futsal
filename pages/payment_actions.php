@@ -43,13 +43,21 @@ if (isset($_POST['apply_promo'])) {
     unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
     $discountAmt = $result['discount'];
     $promoId = (int)$result['promo']['id'];
+
+    // Atomically claim usage first to eliminate race condition
+    if (!increment_promo_usage($promoId)) {
+        $_SESSION['promo_error'] = 'That promo code has reached its usage limit.';
+        $_SESSION['promo_entered'] = $code;
+        redirect('booking/' . $booking_id . '/payment');
+    }
+
     $stmt = $conn->prepare('UPDATE bookings SET discount = ?, promo_code = ?, promo_id = ? WHERE id = ? AND user_id = ? AND status != "cancelled" AND payment_status != "paid"');
     $stmt->bind_param('dsiii', $discountAmt, $code, $promoId, $booking_id, $_SESSION['user_id']);
     $stmt->execute();
     if ($stmt->affected_rows > 0) {
-        increment_promo_usage($promoId);
         set_flash('success', 'Promo applied! You save Rs ' . number_format($discountAmt, 0));
     } else {
+        decrement_promo_usage($promoId);
         set_flash_error('Could not apply promo to this booking.');
     }
     redirect('booking/' . $booking_id . '/payment');
@@ -84,14 +92,25 @@ if ($action === 'pay_court') {
         set_flash_error('You already paid an advance online. Please pay the remaining balance via QR or at the counter.');
         redirect('booking/' . $booking_id . '/payment');
     }
+    // A pending QR claim must not be silently overwritten: the court may already
+    // be verifying that receipt, and switching to cash would double-charge.
+    if (($booking['payment_method'] ?? '') === 'qr') {
+        set_flash('info', 'You already submitted a QR payment for this booking. The court will verify it shortly - please don\'t pay twice.');
+        redirect('booking/' . $booking_id . '/payment');
+    }
 
     $stmt = $conn->prepare(
         'UPDATE bookings SET payment_method = "at_court", payment_type = "full", amount_paid = 0, payment_status = "unpaid"
-         WHERE id = ? AND user_id = ? AND status = "confirmed"'
+         WHERE id = ? AND user_id = ? AND status = "confirmed" AND payment_status != "paid"'
     );
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     $stmt->execute();
     $stmt->close();
+
+    if (!booking_row_is_payable($conn, $booking_id, (int)$_SESSION['user_id'])) {
+        set_flash_error('We could not update this booking.', 'It may have been cancelled or already paid while you were on this page.', 'Open My bookings to check its status.', 'my-bookings');
+        redirect('my-bookings');
+    }
 
     if ((int)$booking['manager_id'] > 0) {
         notify_user(
@@ -127,13 +146,25 @@ if ($action === 'pay_qr') {
     }
 
     // Keep payment_status as-is (unpaid/partial)  -  only record method + intent.
+    // The transaction reference and the claimed amount are stored so staff can
+    // actually verify the transfer (previously they were only in a notification).
     $stmt = $conn->prepare(
-        'UPDATE bookings SET payment_method = "qr", payment_type = ?
-         WHERE id = ? AND user_id = ? AND status = "confirmed"'
+        'UPDATE bookings
+         SET payment_method = "qr", payment_type = ?,
+             transaction_ref = COALESCE(NULLIF(?, ""), transaction_ref),
+             claimed_amount = ?
+         WHERE id = ? AND user_id = ? AND status = "confirmed" AND payment_status != "paid"'
     );
-    $stmt->bind_param('sii', $payment_type, $booking_id, $_SESSION['user_id']);
+    $stmt->bind_param('ssdii', $payment_type, $txRef, $amount_claimed, $booking_id, $_SESSION['user_id']);
     $stmt->execute();
     $stmt->close();
+
+    // Re-submitting identical values reports 0 changed rows, so confirm the row
+    // is still payable before telling the player (and the court) that it worked.
+    if (!booking_row_is_payable($conn, $booking_id, (int)$_SESSION['user_id'])) {
+        set_flash_error('We could not record your payment.', 'This booking may have been cancelled or already paid while you were on this page.', 'Open My bookings to check its current status.', 'my-bookings');
+        redirect('my-bookings');
+    }
 
     $notifMsg = $booking['ground_name'] . ' · ' . $claimLabel . ' Rs ' . number_format($amount_claimed, 0)
         . ' awaiting verification · ' . $booking['booking_ref'];

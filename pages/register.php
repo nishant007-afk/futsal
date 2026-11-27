@@ -121,26 +121,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (isset($verification_email)) {
     session_regenerate_id(true);
     $page_title = 'Verify Your Email';
+    $active = 'verify.php';
+    $cooldown = otp_send_cooldown($verification_email, 'email_verify', 60);
     require __DIR__ . '/../includes/header.php';
     ?>
-    <div class="form-card lg">
-        <div class="form-head">
-            <h1>Verify your email</h1>
-            <p class="muted mt-12 lh-15">Enter the 6-digit code we sent to <strong><?php echo e($verification_email); ?></strong> to activate your account.</p>
+    <div class="auth-wrap">
+    <div class="auth-card form-card otp-card">
+        <div class="auth-topline">
+            <div class="title-back-row">
+                <a href="<?php echo base_url('register'); ?>" class="page-back-arrow" data-back aria-label="Go back" title="Go back to register"><i class="fa-solid fa-arrow-left"></i></a>
+                <h1>Verify your email</h1>
+            </div>
+            <p class="otp-subtext"><span class="otp-sent-to">We sent a 6-digit code to <strong><?php echo e($verification_email); ?></strong>.</span><br>Enter it below to activate your account.</p>
         </div>
         <div class="notice">
             <i class="fa-solid fa-envelope-circle-check"></i>
             <span><?php echo $verification_sent ? 'Check your inbox (and spam folder). The code expires in 5 minutes.' : 'Email delivery is unavailable right now. Please open Verify Email and tap Resend in a minute.'; ?></span>
         </div>
-        <form method="post" action="<?php echo base_url('verify'); ?>" class="mt-22" novalidate>
+        <form method="post" action="<?php echo base_url('verify'); ?>" class="mt-22" novalidate id="otpForm">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="email" value="<?php echo e($verification_email); ?>">
             <input type="hidden" name="resend" value="0">
             <div class="form-group">
-                <label for="vcode">Verification code</label>
+                <label for="vcode" class="sr-only">Verification code</label>
                 <input type="hidden" name="code" class="otp-source" required aria-required="true">
                 <div class="otp-boxes" role="group" aria-label="Verification code">
-                    <input class="otp-box" type="tel" id="vcode" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="one-time-code" aria-label="First digit">
+                    <input class="otp-box" type="tel" id="vcode" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="one-time-code" spellcheck="false" aria-label="First digit">
                     <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Second digit">
                     <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Third digit">
                     <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Fourth digit">
@@ -149,10 +155,67 @@ if (isset($verification_email)) {
                 </div>
             </div>
             <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-check"></i> Verify email</button>
-            <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-10"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
         </form>
-        <p class="form-foot mt-20">Already verified? <a href="<?php echo base_url('login'); ?>">Log in</a></p>
+        <div class="otp-resend">
+            <form method="post" action="<?php echo base_url('verify'); ?>" id="resendForm" novalidate>
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="email" value="<?php echo e($verification_email); ?>">
+                <input type="hidden" name="resend" value="1">
+                <p class="otp-resend-row">
+                    <span class="muted text-sm">Didn't receive the code?</span>
+                    <button type="submit" id="resendBtn" class="btn btn-ghost otp-resend-btn" <?php echo $cooldown > 0 ? 'data-cooldown="' . (int)$cooldown . '" disabled' : ''; ?>>
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span id="resendBtnText"><?php echo $cooldown > 0 ? 'Resend in ' . (int)$cooldown . 's' : 'Resend code'; ?></span>
+                    </button>
+                </p>
+                <p class="otp-hint text-xs">Check your spam or junk folder. The code expires in 5 minutes.</p>
+            </form>
+            <p class="auth-foot"><a href="<?php echo base_url('login'); ?>">Already verified? Log in</a></p>
+        </div>
     </div>
+    </div>
+    <script>
+    (function() {
+        var btn = document.getElementById('resendBtn');
+        var text = document.getElementById('resendBtnText');
+        var form = document.getElementById('resendForm');
+        if (!btn || !text) return;
+
+        if (form) {
+            form.addEventListener('submit', function() {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                btn.style.opacity = '0.75';
+                btn.style.cursor = 'wait';
+                var icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-circle-notch fa-spin';
+                }
+                text.textContent = 'Sending code...';
+            });
+        }
+
+        var cd = parseInt(btn.getAttribute('data-cooldown') || '0', 10);
+        if (cd > 0) {
+            btn.disabled = true;
+            btn.style.opacity = '0.65';
+            btn.style.cursor = 'not-allowed';
+            var timer = setInterval(function() {
+                cd--;
+                if (cd <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btn.style.opacity = '';
+                    btn.style.cursor = '';
+                    text.textContent = 'Resend code';
+                    btn.removeAttribute('data-cooldown');
+                } else {
+                    text.textContent = 'Resend in ' + cd + 's';
+                }
+            }, 1000);
+        }
+    })();
+    </script>
     <?php
     require __DIR__ . '/../includes/footer.php';
     exit;

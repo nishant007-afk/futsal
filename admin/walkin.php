@@ -70,7 +70,7 @@ if (isset($_GET['ajax_slots'])) {
         exit;
     }
 
-    $slots = slots_for_day($bDate, $gId);
+    $slots = slots_for_day($bDate, $gId, false);
     $price = ground_price_for_date($gId, (float)$validGround['price_per_hour'], $bDate);
 
     $bkStmt = $conn->prepare(
@@ -195,6 +195,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['create_walkin']) || 
 
         if ($customer_phone !== '' && !preg_match('/^[0-9+\s\-()]{7,15}$/', $customer_phone)) {
             $errors['customer_phone'] = 'Please enter a valid phone number.';
+        }
+    }
+
+    // Serialize this court/day with player bookings and other desk entries.
+    if (empty($errors)) {
+        if (!acquire_booking_lock((int)$ground_id, (string)$booking_date)) {
+            $errors['general'] = 'That slot is busy right now. Please try again in a moment.';
         }
     }
 
@@ -356,8 +363,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['create_walkin']) || 
                 $successMsg .= ' Matched existing player ' . $matchedExisting . '.';
             }
             set_flash('success', $successMsg);
+            release_booking_lock((int)$ground_id, (string)$booking_date);
             redirect('admin/bookings');
         } else {
+            release_booking_lock((int)$ground_id, (string)$booking_date);
             $errors['general'] = 'Failed to create booking. A database error occurred.';
         }
     }
@@ -382,7 +391,7 @@ if (!$initialGround && !empty($allGrounds)) {
     $selectedGroundId = (int)$initialGround['id'];
 }
 
-$initialSlots = $selectedGroundId > 0 ? slots_for_day($selectedDate, $selectedGroundId) : [];
+$initialSlots = $selectedGroundId > 0 ? slots_for_day($selectedDate, $selectedGroundId, false) : [];
 $initialHourly = $selectedGroundId > 0 ? ground_price_for_date($selectedGroundId, (float)$initialGround['price_per_hour'], $selectedDate) : 0.00;
 
 // Existing bookings for current ground & date

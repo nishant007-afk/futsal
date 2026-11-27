@@ -14,17 +14,44 @@ if (PHP_SAPI !== 'cli') {
 
 $timeoutMinutes = (int)(setting('unpaid_cancel_timeout_minutes') ?? '60');
 
+// Find stale bookings:
+// 1. Online checkouts that were abandoned unpaid for longer than the timeout
+// 2. Any unpaid/partial booking where the match time has passed by the timeout
 $stmt = $conn->prepare(
-    "UPDATE bookings
-     SET status = 'cancelled'
+    "SELECT id, ground_id, booking_date, start_time, promo_id, user_id, booking_ref
+     FROM bookings
      WHERE status = 'confirmed'
-       AND payment_status IN ('unpaid', 'partial')
-       AND TIMESTAMP(booking_date, start_time) < DATE_SUB(NOW(), INTERVAL ? MINUTE)"
+       AND (
+           (payment_method = 'online' AND payment_status = 'unpaid' AND created_at < DATE_SUB(NOW(), INTERVAL ? MINUTE))
+           OR
+           (payment_status IN ('unpaid', 'partial') AND TIMESTAMP(booking_date, start_time) < DATE_SUB(NOW(), INTERVAL ? MINUTE))
+       )"
 );
-$stmt->bind_param('i', $timeoutMinutes);
+$stmt->bind_param('ii', $timeoutMinutes, $timeoutMinutes);
 $stmt->execute();
-$affected = $stmt->affected_rows;
+$staleBookings = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
+
+$affected = 0;
+foreach ($staleBookings as $bk) {
+    $cancelStmt = $conn->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'");
+    $cancelStmt->bind_param('i', $bk['id']);
+    if ($cancelStmt->execute() && $cancelStmt->affected_rows > 0) {
+        $affected++;
+        if (!empty($bk['promo_id'])) {
+            decrement_promo_usage((int)$bk['promo_id']);
+        }
+        notify_waitlist_freed((int)$bk['ground_id'], $bk['booking_date'], $bk['start_time']);
+        notify_user(
+            (int)$bk['user_id'],
+            'Booking cancelled (unpaid timeout)',
+            'Your reservation (' . $bk['booking_ref'] . ') was cancelled because payment was not completed in time.',
+            'fa-clock-rotate-left',
+            'booking/' . (int)$bk['id']
+        );
+    }
+    $cancelStmt->close();
+}
 
 if ($affected > 0) {
     echo "Cancelled $affected unpaid booking(s) older than $timeoutMinutes minutes.\n";

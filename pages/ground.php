@@ -27,14 +27,34 @@ $selected_date = $_GET['date'] ?? date('Y-m-d');
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {
     $selected_date = date('Y-m-d');
 }
+// Only today .. +60 days are bookable (same window book.php enforces). A past
+// or far-future ?date= used to render a full slot grid that could never be
+// booked; clamp it instead of showing dead slots.
+$todayDate = date('Y-m-d');
+$maxBookDate = date('Y-m-d', strtotime('+60 days'));
+$dateClamped = false;
+if ($selected_date < $todayDate) {
+    $selected_date = $todayDate;
+    $dateClamped = 'past';
+} elseif ($selected_date > $maxBookDate) {
+    $selected_date = $maxBookDate;
+    $dateClamped = 'future';
+}
 
+$slotSettings = ground_slot_settings((int)$ground['id']);
+$slotInterval = max(15, (int)$slotSettings['slot_interval']);
+
+// Availability is range-based: a 18:00-20:00 booking must mark both 18:00 and
+// 19:00 busy. $taken (exact starts) is only used for the waitlist list.
+$busyRanges = [];
 $taken = [];
-$stmt = $conn->prepare('SELECT start_time FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled"');
+$stmt = $conn->prepare('SELECT start_time, end_time FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled"');
 $stmt->bind_param('is', $ground['id'], $selected_date);
 $stmt->execute();
 $rows = $stmt->get_result();
 while ($row = $rows->fetch_assoc()) {
     $taken[] = $row['start_time'];
+    $busyRanges[] = [substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5)];
 }
 
 cleanup_expired_slot_holds();
@@ -47,6 +67,11 @@ try {
         $hRows = $heldQuery->get_result();
         while ($hRow = $hRows->fetch_assoc()) {
             $taken[] = $hRow['start_time'];
+            $hsM = (int)substr($hRow['start_time'], 0, 2) * 60 + (int)substr($hRow['start_time'], 3, 2);
+            $busyRanges[] = [
+                substr($hRow['start_time'], 0, 5),
+                sprintf('%02d:%02d', intdiv($hsM + $slotInterval, 60) % 24, ($hsM + $slotInterval) % 60),
+            ];
         }
         $heldQuery->close();
     }
@@ -55,6 +80,16 @@ try {
 }
 
 $slots = slots_for_day($selected_date, $ground['id']);
+$slotBusy = function (array $slot) use ($busyRanges): bool {
+    $s = substr($slot['start'], 0, 5);
+    $e = substr($slot['end'], 0, 5);
+    foreach ($busyRanges as $r) {
+        if ($r[0] < $e && $r[1] > $s) {
+            return true;
+        }
+    }
+    return false;
+};
 $price = ground_price_for_date((int)$ground['id'], (float)$ground['price_per_hour'], $selected_date);
 $photosList = ground_gallery((int)$ground['id']);
 $photos = array_map(fn($img) => ['image' => $img], $photosList);
@@ -230,6 +265,14 @@ require __DIR__ . '/../includes/header.php';
             <div class="bp-label-row">
                 <span class="bp-label">Pick a date</span>
             </div>
+            <?php if (!empty($dateClamped)): ?>
+                <p class="bp-date-note">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <?php echo $dateClamped === 'past'
+                        ? 'That date has already passed, so we&rsquo;re showing today instead.'
+                        : 'Bookings open up to 60 days ahead, so we&rsquo;re showing the latest available date.'; ?>
+                </p>
+            <?php endif; ?>
             <form method="get" action="" class="bp-date-form" id="bpDateField" hidden>
                 <input type="hidden" name="id" value="<?php echo (int)$ground['id']; ?>">
                 <label class="visually-hidden" for="bookingDate">Pick another date</label>
@@ -275,51 +318,23 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php else: ?>
             <?php
-            $slotSet = ground_slot_settings((int)$ground['id']);
+            $slotSet = $slotSettings;
             $openHM = substr((string)$slotSet['open_time'], 0, 5);
             $closeHM = substr((string)$slotSet['close_time'], 0, 5);
             $openEndHM = $openHM;
             $closeStartHM = $closeHM;
             // Earliest end = open + interval; latest start = close − interval.
-            $iv = max(15, (int)$slotSet['slot_interval']);
+            $iv = $slotInterval;
             $openM = (int)substr($openHM, 0, 2) * 60 + (int)substr($openHM, 3, 2);
             $closeM = (int)substr($closeHM, 0, 2) * 60 + (int)substr($closeHM, 3, 2);
             $openEndHM = sprintf('%02d:%02d', intdiv($openM + $iv, 60) % 24, ($openM + $iv) % 60);
             $closeStartHM = sprintf('%02d:%02d', intdiv($closeM - $iv, 60), ($closeM - $iv) % 60);
 
-            // Busy ranges (active bookings + other users' live holds)  -  display only.
-            $busyRanges = [];
-            $bs = $conn->prepare('SELECT start_time, end_time FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled"');
-            $bs->bind_param('is', $ground['id'], $selected_date);
-            $bs->execute();
-            $br = $bs->get_result();
-            while ($row = $br->fetch_assoc()) {
-                $busyRanges[] = [substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5)];
-            }
-            try {
-                $hs = $conn->prepare('SELECT start_time FROM slot_holds WHERE ground_id = ? AND booking_date = ? AND user_id != ? AND expires_at > NOW()');
-                if ($hs) {
-                    $hs->bind_param('isi', $ground['id'], $selected_date, $curUid);
-                    $hs->execute();
-                    $hr = $hs->get_result();
-                    while ($row = $hr->fetch_assoc()) {
-                        $hsM = (int)substr($row['start_time'], 0, 2) * 60 + (int)substr($row['start_time'], 3, 2);
-                        $busyRanges[] = [
-                            substr($row['start_time'], 0, 5),
-                            sprintf('%02d:%02d', intdiv(min($closeM, $hsM + $iv), 60), min($closeM, $hsM + $iv) % 60),
-                        ];
-                    }
-                    $hs->close();
-                }
-            } catch (Throwable $e) {
-                error_log('busyRanges slot_holds error: ' . $e->getMessage());
-            }
-
-            // Slot presentation: free-slot helpers + per-period free counts.
-            $freeSlots = array_values(array_filter($slots, fn($s) => !in_array($s['start'], $taken, true)));
+            // Slot presentation: range-aware free-slot helpers + per-period counts.
+            $freeSlots = array_values(array_filter($slots, fn($s) => !$slotBusy($s)));
             $periodFree = ['morning' => 0, 'afternoon' => 0, 'evening' => 0];
             foreach ($slots as $slotItem) {
-                if (in_array($slotItem['start'], $taken, true)) continue;
+                if ($slotBusy($slotItem)) continue;
                 $slotHour = (int)substr($slotItem['start'], 0, 2);
                 $periodFree[$slotHour < 12 ? 'morning' : ($slotHour < 17 ? 'afternoon' : 'evening')]++;
             }
@@ -328,12 +343,12 @@ require __DIR__ . '/../includes/header.php';
                 $rangeEnd = date('Y-m-d', strtotime('+14 day'));
                 $futureBusy = [];
                 try {
-                    $fq = $conn->prepare('SELECT booking_date, start_time FROM bookings WHERE ground_id = ? AND booking_date > ? AND booking_date <= ? AND status != "cancelled"');
+                    $fq = $conn->prepare('SELECT booking_date, start_time, end_time FROM bookings WHERE ground_id = ? AND booking_date > ? AND booking_date <= ? AND status != "cancelled"');
                     $fq->bind_param('iss', $ground['id'], $selected_date, $rangeEnd);
                     $fq->execute();
                     $fr = $fq->get_result();
                     while ($fRow = $fr->fetch_assoc()) {
-                        $futureBusy[$fRow['booking_date']][] = $fRow['start_time'];
+                        $futureBusy[$fRow['booking_date']][] = [substr($fRow['start_time'], 0, 5), substr($fRow['end_time'], 0, 5)];
                     }
                     $fq->close();
                     $fh = $conn->prepare('SELECT booking_date, start_time FROM slot_holds WHERE ground_id = ? AND booking_date > ? AND booking_date <= ? AND expires_at > NOW()');
@@ -341,7 +356,11 @@ require __DIR__ . '/../includes/header.php';
                     $fh->execute();
                     $hr2 = $fh->get_result();
                     while ($hRow2 = $hr2->fetch_assoc()) {
-                        $futureBusy[$hRow2['booking_date']][] = $hRow2['start_time'];
+                        $hm = (int)substr($hRow2['start_time'], 0, 2) * 60 + (int)substr($hRow2['start_time'], 3, 2);
+                        $futureBusy[$hRow2['booking_date']][] = [
+                            substr($hRow2['start_time'], 0, 5),
+                            sprintf('%02d:%02d', intdiv($hm + $slotInterval, 60) % 24, ($hm + $slotInterval) % 60),
+                        ];
                     }
                     $fh->close();
                 } catch (Throwable $e) {
@@ -354,7 +373,13 @@ require __DIR__ . '/../includes/header.php';
                     }
                     $dateBusy = $futureBusy[$checkDate] ?? [];
                     foreach (slots_for_day($checkDate, (int)$ground['id']) as $freeCheck) {
-                        if (!in_array($freeCheck['start'], $dateBusy, true)) {
+                        $freeStart = substr($freeCheck['start'], 0, 5);
+                        $freeEnd = substr($freeCheck['end'], 0, 5);
+                        $conflict = false;
+                        foreach ($dateBusy as $range) {
+                            if ($range[0] < $freeEnd && $range[1] > $freeStart) { $conflict = true; break; }
+                        }
+                        if (!$conflict) {
                             $nextOpenDate = $checkDate;
                             break;
                         }
@@ -386,7 +411,7 @@ require __DIR__ . '/../includes/header.php';
                     <div class="slot-grid" id="slotGrid" data-hourly="<?php echo (float)$price; ?>" data-date="<?php echo e($selected_date); ?>" data-ground="<?php echo (int)$ground['id']; ?>">
                         <?php foreach ($slots as $slot): ?>
                             <?php
-                            $isTaken = in_array($slot['start'], $taken, true);
+                            $isTaken = $slotBusy($slot);
                             $slotHour = (int)substr($slot['start'], 0, 2);
                             $period = $slotHour < 12 ? 'morning' : ($slotHour < 17 ? 'afternoon' : 'evening');
                             $slotRange = substr($slot['start'], 0, 5) . ' - ' . substr($slot['end'], 0, 5);

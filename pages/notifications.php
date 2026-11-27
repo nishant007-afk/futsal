@@ -142,10 +142,11 @@ require __DIR__ . '/../includes/header.php';
         <?php empty_state('fa-regular fa-bell', "You're all caught up", 'When something happens with your bookings, updates land here.', grounds_list_url(), 'Browse courts'); ?>
     <?php else: ?>
         <div class="notif-toolbar reveal" style="margin-bottom:16px;">
-            <div class="notif-tabs" id="notifFilterTabs" data-ajax-link="notificationsResults">
-                <a href="<?php echo notif_url(['filter' => 'all', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'all' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">All <span class="notif-tab-num"><?php echo $totalAll; ?></span></a>
-                <a href="<?php echo notif_url(['filter' => 'unread', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'unread' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Unread <span class="notif-tab-num"><?php echo $unreadTotal; ?></span></a>
-                <a href="<?php echo notif_url(['filter' => 'read', 'page' => 1]); ?>" class="notif-tab <?php echo $filter === 'read' ? 'active' : ''; ?>" data-ajax-link="notificationsResults">Read <span class="notif-tab-num"><?php echo $readTotal; ?></span></a>
+            <div class="notif-tabs has-tab-glider" id="notifFilterTabs">
+                <span class="tab-glider" aria-hidden="true"></span>
+                <button type="button" class="notif-tab <?php echo $filter === 'all' ? 'active' : ''; ?>" data-filter="all">All <span class="notif-tab-num"><?php echo $totalAll; ?></span></button>
+                <button type="button" class="notif-tab <?php echo $filter === 'unread' ? 'active' : ''; ?>" data-filter="unread">Unread <span class="notif-tab-num"><?php echo $unreadTotal; ?></span></button>
+                <button type="button" class="notif-tab <?php echo $filter === 'read' ? 'active' : ''; ?>" data-filter="read">Read <span class="notif-tab-num"><?php echo $readTotal; ?></span></button>
             </div>
         </div>
 

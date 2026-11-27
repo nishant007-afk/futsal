@@ -5,7 +5,7 @@ require_manager();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     verify_csrf();
     $booking_id = (int)$_POST['cancel_booking'];
-    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.total_price, b.payment_status, b.payment_method FROM bookings b
+    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.total_price, b.payment_status, b.payment_method, b.promo_id FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"');
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
@@ -26,6 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         if ($cancelTarget) {
+            if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
+                decrement_promo_usage((int)$cancelTarget['promo_id']);
+            }
             notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $booking_id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
@@ -53,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
     $cancelled = 0;
     $skipped = 0;
     foreach ($cancelIds as $cancelId) {
-        $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time FROM bookings b
+        $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.promo_id FROM bookings b
              JOIN grounds g ON g.id = b.ground_id
              WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"');
         $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
@@ -71,6 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
         );
         $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
         if ($stmt->execute() && $stmt->affected_rows > 0) {
+            if ((int)($bulkTarget['promo_id'] ?? 0) > 0) {
+                decrement_promo_usage((int)$bulkTarget['promo_id']);
+            }
             notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $cancelId);
             notify_waitlist_freed((int)$bulkTarget['ground_id'], $bulkTarget['booking_date'], $bulkTarget['start_time']);
             $cancelled++;
@@ -96,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
     verify_csrf();
     $booking_id = (int)$_POST['mark_paid'];
-    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.amount_paid, g.name AS ground_name FROM bookings b
+    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.amount_paid, b.payment_method, b.transaction_ref, g.name AS ground_name FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          WHERE b.id = ? AND g.manager_id = ? AND b.status = "confirmed" AND b.payment_status IN ("unpaid", "partial")');
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
@@ -107,13 +113,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
         set_flash_error('That booking could not be marked as paid.', 'It may already be fully paid, or it belongs to another court.', 'Return to your bookings list to pick another one.', 'manager/bookings');
     } else {
         $netTotal = round((float)$target['total_price'] - (float)($target['discount'] ?? 0), 2);
-        $update = $conn->prepare('UPDATE bookings SET payment_status = "paid", payment_type = "full", amount_paid = ?, payment_method = "at_court", paid_at = NOW() WHERE id = ? AND status = "confirmed"');
+        $wasQr = ($target['payment_method'] ?? '') === 'qr';
+        // Keep the QR provenance when a QR transfer is being verified, otherwise
+        // record it as cash collected at the court.
+        $update = $conn->prepare('UPDATE bookings SET payment_status = "paid", payment_type = "full", amount_paid = ?, payment_method = IF(payment_method = "qr", "qr", "at_court"), paid_at = NOW() WHERE id = ? AND status = "confirmed"');
         $update->bind_param('di', $netTotal, $booking_id);
         if ($update->execute() && $update->affected_rows > 0) {
+            $paidLabel = $wasQr ? 'Payment confirmed by the court (QR transfer)' : 'Payment confirmed by the court';
+            $paidDetail = $wasQr
+                ? 'Your booking ' . $target['booking_ref'] . ' is now marked as paid after the court verified your QR transfer.'
+                : 'Your booking ' . $target['booking_ref'] . ' is now marked as paid at court.';
             notify_user(
                 (int)$target['user_id'],
-                'Payment confirmed by the court',
-                'Your booking ' . $target['booking_ref'] . ' is now marked as paid at court.',
+                $paidLabel,
+                $paidDetail,
                 'fa-sack-dollar',
                 'booking/' . $booking_id
             );
@@ -131,14 +144,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
                         'Court' => $target['ground_name'] ?? 'the court',
                         'Date' => date('D, M j, Y', strtotime($target['booking_date'])),
                         'Time' => substr($target['start_time'], 0, 5) . ' - ' . substr($target['end_time'], 0, 5),
-                        'Paid' => 'Rs ' . number_format((float)$target['total_price'], 0) . ' (at court)',
+                        'Paid' => 'Rs ' . number_format((float)$target['total_price'], 0) . ($wasQr ? ' (QR verified)' : ' (at court)'),
                     ],
                     'Your payment has been received and confirmed by venue staff.',
                     $playerRow['name'] ?? ''
                 );
             }
-            notify_user((int)$_SESSION['user_id'], 'Payment confirmed', 'You marked booking ' . $target['booking_ref'] . ' as paid at court.', 'fa-sack-dollar', 'manager/bookings');
-            set_flash('success', 'Booking marked as paid at court. The player can see it on their receipt.');
+            notify_user((int)$_SESSION['user_id'], 'Payment confirmed', 'You marked booking ' . $target['booking_ref'] . ' as paid' . ($wasQr ? ' (QR verified).' : ' at court.'), 'fa-sack-dollar', 'manager/bookings');
+            set_flash('success', 'Booking marked as paid' . ($wasQr ? ' (QR transfer verified).' : ' at court.') . ' The player can see it on their receipt.');
         } else {
             set_flash_error('That booking could not be marked as paid.', 'It was probably updated by another manager.', 'Try again from your bookings list.', 'manager/bookings');
         }
@@ -338,7 +351,7 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 // every filtered row (not just the current page), and the CSV export / stat cards
 // reuse the exact set the table paginates over.
 $baseSql = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
-            b.payment_status, b.amount_paid, b.payment_method, b.created_at,
+            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
             g.name AS ground_name, u.name AS user_name, u.email AS user_email
          FROM bookings b
          JOIN grounds g ON g.id = b.ground_id

@@ -89,6 +89,97 @@ function release_slot_hold(int $ground_id, string $booking_date, string $start_t
 }
 
 /**
+ * Serialize booking writes for one court + day.
+ *
+ * The overlap check ("start_time < ? AND end_time > ?") and the INSERT are two
+ * statements. Without a lock two requests for 18:00-19:00 and 18:30-19:30 both
+ * see an empty table and both insert; the generated slot_key differs because it
+ * is keyed on start_time, so the UNIQUE index never fires. A named MySQL lock
+ * held across check + insert + commit closes that window (book.php,
+ * reschedule.php and the walk-in forms all use the same name).
+ *
+ * GET_LOCK is session-scoped and is released automatically when the request's
+ * DB connection closes, so a redirect/exit can never leak it.
+ */
+function acquire_booking_lock(int $ground_id, string $booking_date, int $timeout = 8): bool
+{
+    global $conn;
+    try {
+        $name = 'gsbook:' . $ground_id . ':' . $booking_date;
+        $stmt = $conn->prepare('SELECT GET_LOCK(?, ?) AS got');
+        $stmt->bind_param('si', $name, $timeout);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return (int)($row['got'] ?? 0) === 1;
+    } catch (Throwable $e) {
+        error_log('acquire_booking_lock error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function release_booking_lock(int $ground_id, string $booking_date): void
+{
+    global $conn;
+    try {
+        $name = 'gsbook:' . $ground_id . ':' . $booking_date;
+        $stmt = $conn->prepare('SELECT RELEASE_LOCK(?)');
+        $stmt->bind_param('s', $name);
+        $stmt->execute();
+        $stmt->close();
+    } catch (Throwable $e) {
+        error_log('release_booking_lock error: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Add minutes to an "HH:MM" time and return "HH:MM".
+ */
+function slot_hm_add(string $hm, int $minutes): string
+{
+    $h = (int)substr($hm, 0, 2);
+    $m = (int)substr($hm, 3, 2);
+    $total = ($h * 60 + $m + $minutes) % (24 * 60);
+    return sprintf('%02d:%02d', intdiv($total, 60), $total % 60);
+}
+
+/**
+ * True when another player's live checkout hold overlaps [start_time, end_time).
+ *
+ * A hold only stores its start time; the slot it blocks runs for the court's
+ * slot interval. Comparing start times alone would miss a hold that starts
+ * before the requested window but still runs into it (17:30 hold vs an
+ * 18:00-19:00 request).
+ */
+function slot_hold_overlaps(int $ground_id, string $booking_date, string $start_time, string $end_time, ?int $ignore_user_id = null, int $interval = 60): bool
+{
+    global $conn;
+    try {
+        cleanup_expired_slot_holds();
+        if ($ignore_user_id !== null) {
+            $stmt = $conn->prepare('SELECT start_time FROM slot_holds WHERE ground_id = ? AND booking_date = ? AND user_id != ? AND expires_at > NOW()');
+            $stmt->bind_param('isi', $ground_id, $booking_date, $ignore_user_id);
+        } else {
+            $stmt = $conn->prepare('SELECT start_time FROM slot_holds WHERE ground_id = ? AND booking_date = ? AND expires_at > NOW()');
+            $stmt->bind_param('is', $ground_id, $booking_date);
+        }
+        $stmt->execute();
+        $rows = $stmt->get_result();
+        while ($row = $rows->fetch_assoc()) {
+            $holdStart = substr((string)$row['start_time'], 0, 5);
+            $holdEnd = slot_hm_add($holdStart, max(15, $interval));
+            if ($holdStart < $end_time && $holdEnd > $start_time) {
+                return true;
+            }
+        }
+        return false;
+    } catch (Throwable $e) {
+        error_log('slot_hold_overlaps error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
  * Asynchronous Background Email Queue
  */
 function queue_email(string $recipient, string $subject, string $body_html): bool

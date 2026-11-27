@@ -1,38 +1,48 @@
 <?php
 
-define('MAIL_FROM', 'your-noreply@example.com');
-define('MAIL_FROM_NAME', 'GoalSpace');
+if (!function_exists('env')) {
+    require_once __DIR__ . '/env.php';
+}
 
-define('SMTP_HOST', 'smtp.example.com');
-define('SMTP_PORT', 587);
-define('SMTP_USER', 'your-smtp-username');
-define('SMTP_PASS', 'your-smtp-password');
+define('MAIL_FROM', env('MAIL_FROM', 'goalspace.noreply@gmail.com'));
+define('MAIL_FROM_NAME', env('MAIL_FROM_NAME', 'GoalSpace'));
+
+define('SMTP_HOST', env('SMTP_HOST', 'smtp.gmail.com'));
+define('SMTP_PORT', (int)env('SMTP_PORT', '465'));
+define('SMTP_USER', env('SMTP_USER', ''));
+define('SMTP_PASS', (string)env('SMTP_PASS', ''));
 
 function mail_configured(): bool
 {
-    return SMTP_USER !== '' && SMTP_USER !== 'your-email@gmail.com' && SMTP_PASS !== '';
+    return SMTP_USER !== '' && SMTP_USER !== 'your-email@gmail.com' && SMTP_USER !== 'your-smtp-username' && SMTP_PASS !== '';
 }
 
 function send_mail(string $to, string $subject, string $body, bool $html = false): bool
 {
     if (!mail_configured()) {
+        error_log('send_mail: Mail is not configured (SMTP_USER or SMTP_PASS missing/placeholder)');
         return false;
     }
 
-    $conn = stream_socket_client(
-        'tcp://' . SMTP_HOST . ':' . SMTP_PORT,
+    $isSsl = (SMTP_PORT === 465) || (strpos(SMTP_HOST, 'ssl://') === 0);
+    $transport = $isSsl ? 'ssl://' : 'tcp://';
+    $cleanHost = preg_replace('#^(ssl|tls|tcp)://#', '', SMTP_HOST);
+
+    $conn = @stream_socket_client(
+        $transport . $cleanHost . ':' . SMTP_PORT,
         $errno,
         $errstr,
         15
     );
     if (!$conn) {
+        error_log("send_mail connect error ($errno): $errstr to $transport$cleanHost:" . SMTP_PORT);
         return false;
     }
     stream_set_timeout($conn, 15);
 
     $read = function () use ($conn) {
         $line = '';
-        while (substr($line, 3, 1) !== ' ') {
+        while ($line === '' || substr($line, 3, 1) !== ' ') {
             $chunk = fgets($conn);
             if ($chunk === false) {
                 break;
@@ -46,18 +56,34 @@ function send_mail(string $to, string $subject, string $body, bool $html = false
         return $conn;
     };
 
-    $read();
-    $cmd('EHLO localhost');
-    $read();
-    $cmd('STARTTLS');
-    $read();
-    $crypto = stream_socket_enable_crypto($conn, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
-    if (!$crypto) {
+    $banner = $read();
+    if (strpos($banner, '220') !== 0) {
+        error_log('send_mail banner rejected: ' . trim($banner));
         fclose($conn);
         return false;
     }
+
     $cmd('EHLO localhost');
     $read();
+
+    if (!$isSsl) {
+        $cmd('STARTTLS');
+        $tlsResp = $read();
+        if (strpos($tlsResp, '220') !== 0) {
+            error_log('send_mail STARTTLS rejected: ' . trim($tlsResp));
+            fclose($conn);
+            return false;
+        }
+        $crypto = stream_socket_enable_crypto($conn, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+        if (!$crypto) {
+            error_log('send_mail TLS encryption failed');
+            fclose($conn);
+            return false;
+        }
+        $cmd('EHLO localhost');
+        $read();
+    }
+
     $cmd('AUTH LOGIN');
     $read();
     $cmd(base64_encode(SMTP_USER));
@@ -65,16 +91,34 @@ function send_mail(string $to, string $subject, string $body, bool $html = false
     $cmd(base64_encode(SMTP_PASS));
     $auth = $read();
     if (strpos($auth, '235') !== 0) {
+        error_log('send_mail AUTH rejected: ' . trim($auth));
         fclose($conn);
         return false;
     }
 
     $cmd('MAIL FROM:<' . MAIL_FROM . '>');
-    $read();
+    $fromResp = $read();
+    if (strpos($fromResp, '250') !== 0) {
+        error_log('send_mail MAIL FROM rejected: ' . trim($fromResp));
+        fclose($conn);
+        return false;
+    }
+
     $cmd('RCPT TO:<' . $to . '>');
-    $read();
+    $rcptResp = $read();
+    if (strpos($rcptResp, '250') !== 0 && strpos($rcptResp, '251') !== 0) {
+        error_log('send_mail RCPT TO rejected for ' . $to . ': ' . trim($rcptResp));
+        fclose($conn);
+        return false;
+    }
+
     $cmd('DATA');
-    $read();
+    $dataResp = $read();
+    if (strpos($dataResp, '354') !== 0) {
+        error_log('send_mail DATA command rejected: ' . trim($dataResp));
+        fclose($conn);
+        return false;
+    }
 
     $subjectEncoded = function_exists('mb_encode_mimeheader')
         ? mb_encode_mimeheader($subject, 'UTF-8')

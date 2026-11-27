@@ -96,6 +96,20 @@ if (strpos($pmType, "'qr'") === false) {
     echo "Applied: added `qr` value to `bookings.payment_method` enum.\n";
 }
 
+// Keep the QR transaction reference and the claimed amount so the court can
+// verify what the player actually paid (the player used to send this only in
+// a notification body, where it was lost).
+if ((int)$conn->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'transaction_ref'")->fetch_assoc()['c'] === 0) {
+    $conn->query("ALTER TABLE bookings ADD COLUMN transaction_ref VARCHAR(60) DEFAULT NULL AFTER payment_method");
+    $applied++;
+    echo "Applied: added `bookings.transaction_ref` column.\n";
+}
+if ((int)$conn->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'claimed_amount'")->fetch_assoc()['c'] === 0) {
+    $conn->query("ALTER TABLE bookings ADD COLUMN claimed_amount DECIMAL(10,2) DEFAULT NULL AFTER transaction_ref");
+    $applied++;
+    echo "Applied: added `bookings.claimed_amount` column.\n";
+}
+
 // Add slug column to grounds for SEO-friendly URLs (sitemap + ground detail links).
 if ((int)$conn->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'grounds' AND COLUMN_NAME = 'slug'")->fetch_assoc()['c'] === 0) {
     $conn->query("ALTER TABLE grounds ADD COLUMN slug VARCHAR(120) NULL AFTER is_active");

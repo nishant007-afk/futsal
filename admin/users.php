@@ -110,7 +110,7 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 
 // If exporting, retrieve all matching users without pagination limit
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
-    $uExportSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, DATE(u.created_at) AS joined_date,
+    $uExportSql = 'SELECT u.id, u.name, u.email, u.phone, u.avatar, u.role, u.created_at, DATE(u.created_at) AS joined_date,
                 (SELECT COUNT(*) FROM grounds g WHERE g.manager_id = u.id) AS grounds_owned
          FROM users u
          WHERE ' . implode(' AND ', $uWhere) . '
@@ -137,7 +137,7 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
 // Fetch every matching user; the joined-date filter, sortable columns and
 // pagination all run in PHP on this one set (created_at is a datetime, so the
 // date filter uses the DATE() alias).
-$uSql = 'SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, DATE(u.created_at) AS joined_date,
+$uSql = 'SELECT u.id, u.name, u.email, u.phone, u.avatar, u.role, u.created_at, DATE(u.created_at) AS joined_date,
             (SELECT COUNT(*) FROM grounds g WHERE g.manager_id = u.id) AS grounds_owned
      FROM users u
      WHERE ' . implode(' AND ', $uWhere) . '
@@ -240,10 +240,10 @@ require __DIR__ . '/../includes/header.php';
         <table class="users-table">
             <thead>
                 <tr>
-                    <?php echo sort_th('Name', 'name', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-name'); ?>
+                    <?php echo sort_th('User', 'name', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-user'); ?>
                     <?php echo sort_th('Email', 'email', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-email'); ?>
                     <?php echo sort_th('Role', 'role', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-role'); ?>
-                    <th class="num col-courts">Courts owned</th>
+                    <th class="col-courts">Courts Owned</th>
                     <?php echo sort_th('Joined', 'joined', $userSortKeys, fn($o) => qs_url('admin/users', $o), '', 'col-joined'); ?>
                     <th class="col-actions">Actions</th>
                 </tr>
@@ -254,33 +254,63 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
                 <?php foreach ($users as $u): ?>
                     <tr>
-                        <td data-label="Name" class="strong cell-name" title="<?php echo e($u['name']); ?>"><?php echo e($u['name']); ?></td>
-                        <td data-label="Email" class="cell-email" title="<?php echo e($u['email']); ?>"><?php echo e($u['email']); ?></td>
-                        <td data-label="Role" class="cell-role"><span class="badge badge-<?php echo e($u['role']); ?>"><?php echo ucfirst(e($u['role'])); ?></span></td>
-                        <td class="num cell-courts" data-label="Courts owned"><?php echo (int)$u['grounds_owned']; ?></td>
-                        <td data-label="Joined" class="cell-joined"><?php echo date('M j, Y', strtotime($u['created_at'])); ?></td>
-                        <td data-label="Actions" class="cell-actions">
-                            <div class="actions">
-                                <a href="<?php echo base_url('admin/edit-user?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm action-btn-icon" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i></a>
-                                <form method="post" action="" class="role-switch<?php echo (int)$u['id'] === $affectedId ? ' has-error' : ''; ?>" data-role="<?php echo e($u['role']); ?>" novalidate>
-                                    <?php echo csrf_field(); ?>
-                                    <input type="hidden" name="id" value="<?php echo (int)$u['id']; ?>">
-                                    <select name="role" data-role-select data-user="<?php echo e($u['name']); ?>" aria-label="Change role for <?php echo e($u['name']); ?>">
-                                        <?php $selRole = ((int)$u['id'] === $affectedId && !empty($old['role'])) ? (string)$old['role'] : $u['role']; ?>
-                                        <?php foreach (['user' => 'Player', 'manager' => 'Manager', 'admin' => 'Admin'] as $val => $label): ?>
-                                            <option value="<?php echo $val; ?>" <?php echo $selRole === $val ? 'selected' : ''; ?>><?php echo $label; ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <noscript><button class="btn btn-outline btn-sm" type="submit" aria-label="Save role"><i class="fa-solid fa-check"></i></button></noscript>
-                                    <?php if ((int)$u['id'] === $affectedId && !empty($errors['role'])): ?>
-                                        <p class="field-error role-error"><i class="fa-solid fa-circle-exclamation"></i><?php echo e($errors['role']); ?></p>
+                        <td data-label="User" class="cell-user">
+                            <div class="user-cell">
+                                <div class="user-avatar-wrap">
+                                    <?php if (!empty($u['avatar'])): ?>
+                                        <img src="<?php echo base_url('uploads/avatars/' . rawurlencode($u['avatar'])); ?>" alt="<?php echo e($u['name']); ?>" class="user-avatar-img" loading="lazy" decoding="async">
+                                    <?php else: ?>
+                                        <span class="user-avatar-init"><?php echo e(strtoupper(mb_substr($u['name'], 0, 1))); ?></span>
                                     <?php endif; ?>
-                                </form>
+                                </div>
+                                <div class="user-cell-meta">
+                                    <strong class="user-cell-name" title="<?php echo e($u['name']); ?>"><?php echo e($u['name']); ?></strong>
+                                    <?php if (!empty($u['phone'])): ?>
+                                        <span class="user-cell-phone"><i class="fa-solid fa-phone" aria-hidden="true"></i> <?php echo e($u['phone']); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Email" class="cell-email">
+                            <a href="mailto:<?php echo e($u['email']); ?>" class="user-email-link" title="<?php echo e($u['email']); ?>">
+                                <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                                <span><?php echo e($u['email']); ?></span>
+                            </a>
+                        </td>
+                        <td data-label="Role" class="cell-role">
+                            <form method="post" action="" class="role-switch<?php echo (int)$u['id'] === $affectedId ? ' has-error' : ''; ?>" data-role="<?php echo e($u['role']); ?>" novalidate>
+                                <?php echo csrf_field(); ?>
+                                <input type="hidden" name="id" value="<?php echo (int)$u['id']; ?>">
+                                <select name="role" data-role-select data-user="<?php echo e($u['name']); ?>" aria-label="Change role for <?php echo e($u['name']); ?>">
+                                    <?php $selRole = ((int)$u['id'] === $affectedId && !empty($old['role'])) ? (string)$old['role'] : $u['role']; ?>
+                                    <?php foreach (['user' => 'Player', 'manager' => 'Manager', 'admin' => 'Admin'] as $val => $label): ?>
+                                        <option value="<?php echo $val; ?>" <?php echo $selRole === $val ? 'selected' : ''; ?>><?php echo $label; ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <noscript><button class="btn btn-outline btn-sm" type="submit" aria-label="Save role"><i class="fa-solid fa-check"></i></button></noscript>
+                                <?php if ((int)$u['id'] === $affectedId && !empty($errors['role'])): ?>
+                                    <p class="field-error role-error"><i class="fa-solid fa-circle-exclamation"></i><?php echo e($errors['role']); ?></p>
+                                <?php endif; ?>
+                            </form>
+                        </td>
+                        <td class="cell-courts" data-label="Courts Owned">
+                            <?php if ((int)$u['grounds_owned'] > 0): ?>
+                                <span class="badge-courts-owned"><i class="fa-solid fa-futbol" aria-hidden="true"></i> <?php echo (int)$u['grounds_owned']; ?> court<?php echo (int)$u['grounds_owned'] === 1 ? '' : 's'; ?></span>
+                            <?php else: ?>
+                                <span class="badge-courts-none"><i class="fa-solid fa-futbol" aria-hidden="true"></i> 0 courts</span>
+                            <?php endif; ?>
+                        </td>
+                        <td data-label="Joined" class="cell-joined">
+                            <span class="user-joined-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <?php echo date('M j, Y', strtotime($u['created_at'])); ?></span>
+                        </td>
+                        <td data-label="Actions" class="cell-actions">
+                            <div class="user-row-actions">
+                                <a href="<?php echo base_url('admin/edit-user?id=' . (int)$u['id']); ?>" class="btn btn-outline btn-sm action-btn-flex" title="Edit user" aria-label="Edit user <?php echo e($u['name']); ?>"><i class="fa-solid fa-pen"></i> <span class="btn-text">Edit</span></a>
                                 <?php if ((int)$u['id'] !== (int)$_SESSION['user_id']): ?>
                                     <form method="post" action="" style="display:inline;" data-confirm="Are you sure you want to delete this user? All their data will be removed." data-confirm-title="Delete user" data-confirm-ok="Yes, delete" data-confirm-cancel="No" novalidate>
                                         <?php echo csrf_field(); ?>
                                         <input type="hidden" name="delete_user" value="<?php echo (int)$u['id']; ?>">
-                                        <button type="submit" class="btn btn-outline btn-sm action-btn-icon" title="Delete user" aria-label="Delete user" style="color:var(--danger); border-color:var(--line);"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="submit" class="btn btn-outline btn-sm action-btn-flex action-btn-danger" title="Delete user" aria-label="Delete user"><i class="fa-solid fa-trash"></i> <span class="btn-text">Delete</span></button>
                                     </form>
                                 <?php endif; ?>
                             </div>

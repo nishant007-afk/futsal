@@ -11,6 +11,38 @@ if (!$pending || !isset($pending['user_id'], $pending['email']) || (int)$pending
 }
 
 $me = current_user();
+
+if ($me && $me['role'] === 'admin') {
+    $adminCount = (int)($conn->query('SELECT COUNT(*) AS c FROM users WHERE role = "admin"')->fetch_assoc()['c'] ?? 0);
+    if ($adminCount <= 1) {
+        unset($_SESSION['pending_account_delete']);
+        set_flash_error(
+            'Cannot delete account.',
+            'You are the only administrator on the platform.',
+            'Promote another user to admin first before deleting your account.',
+            'security'
+        );
+        redirect('security');
+    }
+}
+
+$futureBk = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE user_id = ? AND status = "confirmed" AND booking_date >= CURDATE()');
+$futureBk->bind_param('i', $me['id']);
+$futureBk->execute();
+$hasFuture = (int)($futureBk->get_result()->fetch_assoc()['c'] ?? 0) > 0;
+$futureBk->close();
+
+if ($hasFuture) {
+    unset($_SESSION['pending_account_delete']);
+    set_flash_error(
+        'Cannot delete account.',
+        'You have active upcoming court bookings.',
+        'Please cancel or complete your upcoming bookings before deleting your account.',
+        'my-bookings'
+    );
+    redirect('my-bookings');
+}
+
 $errors = [];
 $codeSent = false;
 $email = $pending['email'];
@@ -78,8 +110,9 @@ $page_title = 'Confirm Account Deletion';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="form-card lg">
- <div class="form-head">
+<div class="auth-wrap">
+<div class="auth-card form-card otp-card">
+ <div class="auth-topline">
     <div class="title-back-row">
         <a href="<?php echo base_url('security'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Confirm account deletion</h1>
@@ -131,6 +164,7 @@ require __DIR__ . '/../includes/header.php';
         <?php echo csrf_field(); ?>
         <input type="hidden" name="resend" value="1">
     </form>
+</div>
 </div>
 
 <script>

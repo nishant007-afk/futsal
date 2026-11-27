@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   payment_status ENUM('unpaid', 'partial', 'paid') NOT NULL DEFAULT 'unpaid',
    payment_type ENUM('advance', 'full') DEFAULT NULL,
    payment_method ENUM('online', 'at_court', 'qr') NOT NULL DEFAULT 'online',
+   transaction_ref VARCHAR(60) DEFAULT NULL,
+   claimed_amount DECIMAL(10,2) DEFAULT NULL,
    amount_paid DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   paid_at DATETIME DEFAULT NULL,
   reminder_sent TINYINT(1) NOT NULL DEFAULT 0,

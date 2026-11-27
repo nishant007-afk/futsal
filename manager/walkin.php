@@ -49,7 +49,7 @@ if (isset($_GET['ajax_slots'])) {
         exit;
     }
 
-    $slots = slots_for_day($bDate, $gId);
+    $slots = slots_for_day($bDate, $gId, false);
     $price = ground_price_for_date($gId, (float)$validGround['price_per_hour'], $bDate);
 
     $bkStmt = $conn->prepare(
@@ -252,6 +252,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
         }
     }
 
+    // Serialize this court/day with player bookings and other desk entries.
+    // The overlap SELECT and the INSERT below must not run concurrently for
+    // the same court, otherwise two different start times can both land.
+    if (empty($errors)) {
+        if (!acquire_booking_lock((int)$ground_id, (string)$booking_date)) {
+            $errors['general'] = 'That slot is busy right now. Please try again in a moment.';
+        }
+    }
+
     // Check slot collision
     if (empty($errors)) {
         $colCheck = $conn->prepare(
@@ -280,7 +289,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
 
             // Promo: same rules as the player-side flow (validate_promo_code()
             // only accepts THIS manager's own codes for this court). The discount
-            // comes off the total the same way pages/payment_actions.php stores it.
+            // is stored separately so total_price remains the gross amount.
             if ($promo_input !== '') {
                 $promoRes = validate_promo_code($promo_input, $total_price, $ground_id, null);
                 if (isset($promoRes['error'])) {
@@ -289,10 +298,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                     $promo_discount = min(round((float)$promoRes['discount'], 2), $total_price);
                     $promo_stored_code = (string)$promoRes['promo']['code'];
                     $promo_stored_id = (int)$promoRes['promo']['id'];
-                    $total_price = round(max(0, $total_price - $promo_discount), 2);
                 }
             }
         }
+
+        $net_total = round(max(0, $total_price - $promo_discount), 2);
 
         if ($is_maintenance) {
             $amount_paid = 0.00;
@@ -303,7 +313,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
         } else {
             $payMethod = $payment_method;
             if ($payment_status === 'paid') {
-                $amount_paid = $total_price;
+                $amount_paid = $net_total;
                 $payment_type = 'full';
                 $paidAt = date('Y-m-d H:i:s');
             } elseif ($payment_status === 'unpaid') {
@@ -312,7 +322,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                 $paidAt = null;
             } else {
                 $amount_paid = is_numeric($amount_paid_input) ? round((float)$amount_paid_input, 2) : 0.00;
-                $amount_paid = max(0.00, min($amount_paid, $total_price));
+                $amount_paid = max(0.00, min($amount_paid, $net_total));
                 $payment_type = 'advance';
                 $paidAt = ($amount_paid > 0) ? date('Y-m-d H:i:s') : null;
             }
@@ -416,8 +426,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                 $successMsg .= ' Promo ' . $promo_stored_code . ' applied (-Rs ' . number_format($promo_discount, 2) . ').';
             }
             set_flash('success', $successMsg);
+            release_booking_lock((int)$ground_id, (string)$booking_date);
             redirect('manager/bookings');
         } else {
+            release_booking_lock((int)$ground_id, (string)$booking_date);
             $errors['general'] = 'Failed to create booking. A database error occurred.';
         }
     }
@@ -442,7 +454,7 @@ if (!$initialGround && !empty($myGrounds)) {
     $selectedGroundId = (int)$initialGround['id'];
 }
 
-$initialSlots = $selectedGroundId > 0 ? slots_for_day($selectedDate, $selectedGroundId) : [];
+$initialSlots = $selectedGroundId > 0 ? slots_for_day($selectedDate, $selectedGroundId, false) : [];
 $initialHourly = $selectedGroundId > 0 ? ground_price_for_date($selectedGroundId, (float)$initialGround['price_per_hour'], $selectedDate) : 0.00;
 
 // Existing bookings for current ground & date
@@ -1298,7 +1310,7 @@ function applyPromo() {
 }
 document.getElementById('wPromoApply').addEventListener('click', applyPromo);
 document.getElementById('wPromoCode').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); applyPromo(); }
 });
 document.getElementById('wPromoCode').addEventListener('input', function () {
     // Editing the code invalidates the applied one until Apply is pressed again.

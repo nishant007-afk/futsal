@@ -152,6 +152,26 @@ function booking_payment_method_html(array $b): string
     return '';
 }
 
+/**
+ * True when a booking is still in a state where the player can change or
+ * record a payment (confirmed and not already paid). Used after an UPDATE so
+ * a no-op update (0 affected rows) is not mistaken for a failure.
+ */
+function booking_row_is_payable(mysqli $conn, int $booking_id, int $user_id): bool
+{
+    try {
+        $stmt = $conn->prepare('SELECT id FROM bookings WHERE id = ? AND user_id = ? AND status = "confirmed" AND payment_status != "paid"');
+        $stmt->bind_param('ii', $booking_id, $user_id);
+        $stmt->execute();
+        $ok = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $ok;
+    } catch (Throwable $e) {
+        error_log('booking_row_is_payable error: ' . $e->getMessage());
+        return false;
+    }
+}
+
 function booking_refund_policy(string $booking_date, string $start_time, float $amount_paid): array
 {
     $slot = strtotime($booking_date . ' ' . $start_time);

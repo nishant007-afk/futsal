@@ -12,19 +12,17 @@ if ! mysqladmin status >/dev/null 2>&1; then
   if command -v service >/dev/null 2>&1; then
     sudo service mariadb start 2>/dev/null || service mariadb start 2>/dev/null || true
   fi
-  if ! mysqladmin status >/dev/null 2>&1; then
-    mkdir -p /run/mysqld 2>/dev/null || sudo mkdir -p /run/mysqld 2>/dev/null || true
-    chown mysql:mysql /run/mysqld 2>/dev/null || sudo chown mysql:mysql /run/mysqld 2>/dev/null || true
-    mysqld_safe --skip-syslog >/tmp/mysqld.log 2>&1 &
+  if ! mysqladmin status >/dev/null 2>&1 && ! mariadb-admin status >/dev/null 2>&1; then
+    nohup mariadbd >/data/data/com.termux/files/home/mariadb.log 2>&1 &
     for i in $(seq 1 30); do
-      mysqladmin status >/dev/null 2>&1 && break
+      (mysqladmin status >/dev/null 2>&1 || mariadb-admin status >/dev/null 2>&1) && break
       sleep 1
     done
   fi
-  if mysqladmin status >/dev/null 2>&1; then
+  if mysqladmin status >/dev/null 2>&1 || mariadb-admin status >/dev/null 2>&1; then
     echo "[✓] MariaDB running"
   else
-    echo "[✗] MariaDB failed to start — see /tmp/mysqld.log"
+    echo "[✗] MariaDB failed to start — see /data/data/com.termux/files/home/mariadb.log"
     exit 1
   fi
 else

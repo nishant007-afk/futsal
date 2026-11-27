@@ -46,7 +46,7 @@ function bookings_table_html(array $rows, array $opts = []): void
                     <?php if ($bulk): ?><th class="bulk-col"><input type="checkbox" class="bulk-all" aria-label="Select all bookings"></th><?php endif; ?>
                     <th>Court</th>
                     <?php if ($showPlayer): ?><th>Player</th><?php endif; ?>
-                    <th>Date</th>
+                    <th class="col-date">Date</th>
                     <th>Time</th>
                     <th>Status</th>
                     <th class="num">Total</th>
@@ -112,7 +112,7 @@ function bookings_table_html(array $rows, array $opts = []): void
                                 </div>
                             </td>
                         <?php endif; ?>
-                        <td data-label="Date"><?php echo e(date('D, M j', strtotime($b['booking_date']))); ?></td>
+                        <td class="mbt-date" data-label="Date"><?php echo e(date('D, M j', strtotime($b['booking_date']))); ?></td>
                         <td class="mbt-time" data-label="Time"><?php echo e(substr($b['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($b['end_time'], 0, 5)); ?></td>
                         <td data-label="Status">
                             <span class="status-badge <?php echo $statusClass; ?>"><i class="fa-solid <?php echo $statusIcon; ?>"></i> <?php echo e($statusText); ?></span>
@@ -128,6 +128,10 @@ function bookings_table_html(array $rows, array $opts = []): void
                                 <span class="muted total-orig" style="font-size:12px;text-decoration:line-through;">Rs&nbsp;<?php echo number_format((float)$b['total_price'], 0); ?></span>
                             <?php endif; ?>
                             <?php if ($payClass !== ''): ?><span class="mb-pay-sub mb-pay-sub--<?php echo e($payClass); ?>">Due&nbsp;Rs&nbsp;<?php echo number_format($payDue, 0); ?></span><?php endif; ?>
+                            <?php /* QR proof: the reference the player entered when scanning. */ ?>
+                            <?php if (($b['payment_method'] ?? '') === 'qr' && !empty($b['transaction_ref'])): ?>
+                                <span class="muted mb-pay-sub mb-pay-sub--qr">QR ref <?php echo e($b['transaction_ref']); ?></span>
+                            <?php endif; ?>
                         </td>
                         <td class="mbt-actions" data-label="">
                             <div class="mbt-actions-row">

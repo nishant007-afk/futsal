@@ -133,12 +133,18 @@ $pageBackUrl = base_url('/');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" id="metaThemeColor">
     <script>document.documentElement.classList.add('js');
     try {
         var savedTheme = localStorage.getItem('goalspace-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var theme = savedTheme === 'dark' ? 'dark' : (savedTheme === 'system' ? (prefersDark ? 'dark' : 'light') : 'light');
         if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (colorSchemeMeta) colorSchemeMeta.content = savedTheme === 'dark' ? 'dark' : (savedTheme === 'light' ? 'light' : 'light dark');
+        var themeColorMeta = document.getElementById('metaThemeColor') || document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) themeColorMeta.content = theme === 'dark' ? '#0a0f0c' : '#ffffff';
     } catch (e) {}
     try {
         if (localStorage.getItem('goalspace-sidebar-collapsed') === '1') {
@@ -205,8 +211,6 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <link rel="icon" type="image/png" sizes="32x32" href="<?php echo base_url('assets/img/favicon-32x32.png'); ?>">
     <link rel="icon" type="image/png" sizes="16x16" href="<?php echo base_url('assets/img/favicon-16x16.png'); ?>">
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo base_url('assets/img/apple-touch-icon.png'); ?>">
-    <meta name="theme-color" content="#0a120e">
-    <meta name="color-scheme" content="light dark">
     <?php
     $ga_id = env('GA_MEASUREMENT_ID') ?: env('GOOGLE_ANALYTICS_ID');
     ?>
@@ -402,8 +406,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </div>
                 </div>
             <?php else: ?>
-                <a href="<?php echo base_url('login'); ?>" class="btn btn-ghost btn-sm">Log in</a>
-                <a href="<?php echo base_url('register'); ?>" class="btn btn-primary btn-sm">Sign up</a>
+                <a href="<?php echo base_url('register'); ?>" class="btn btn-primary btn-sm nav-get-started">Get Started</a>
             <?php endif; ?>
         </div>
 
@@ -646,7 +649,15 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                             <span class="toast-how"><?php echo e($detail['how']); ?></span>
                         <?php endif; ?>
                         <?php if ($backUrl !== ''): ?>
-                        <a href="<?php echo e($backUrl); ?>" class="toast-fix"><i class="fa-solid fa-arrow-left-long"></i> <?php echo (!empty($detail['how']) && is_array($detail)) ? 'Fix it' : 'Go back'; ?></a>
+                        <?php
+                            $toastBtnLabel = 'Go back';
+                            if (is_array($detail) && !empty($detail['action_label'])) {
+                                $toastBtnLabel = (string)$detail['action_label'];
+                            } elseif (!empty($detail['how'])) {
+                                $toastBtnLabel = 'Try again';
+                            }
+                        ?>
+                        <a href="<?php echo e($backUrl); ?>" class="toast-fix"><i class="fa-solid fa-arrow-left-long"></i> <?php echo e($toastBtnLabel); ?></a>
                         <?php endif; ?>
                     </div>
                 </div>

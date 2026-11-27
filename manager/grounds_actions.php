@@ -57,8 +57,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
                 $imgStmt->close();
                 if ($images) {
                     $ins = $conn->prepare('INSERT INTO ground_images (ground_id, image) VALUES (?, ?)');
+                    $uploadDir = dirname(__DIR__) . '/uploads/grounds/';
                     foreach ($images as $img) {
-                        $ins->bind_param('is', $newId, $img['image']);
+                        $origFile = $uploadDir . basename($img['image']);
+                        $ext = pathinfo($img['image'], PATHINFO_EXTENSION) ?: 'webp';
+                        $newFilename = 'ground_' . $newId . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+                        $destFile = $uploadDir . $newFilename;
+                        if (is_file($origFile) && copy($origFile, $destFile)) {
+                            $savedName = $newFilename;
+                        } else {
+                            $savedName = $img['image'];
+                        }
+                        $ins->bind_param('is', $newId, $savedName);
                         $ins->execute();
                     }
                     $ins->close();
@@ -325,9 +335,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_photo'])) {
             $stmt = $conn->prepare('DELETE FROM ground_images WHERE id = ?');
             $stmt->bind_param('i', $photo_id);
             $stmt->execute();
-            $path = __DIR__ . '/../uploads/grounds/' . basename($img['image']);
-            if (is_file($path)) {
-                unlink($path);
+            $chkUsage = $conn->prepare('SELECT COUNT(*) AS c FROM ground_images WHERE image = ?');
+            $chkUsage->bind_param('s', $img['image']);
+            $chkUsage->execute();
+            $inUse = (int)($chkUsage->get_result()->fetch_assoc()['c'] ?? 0);
+            $chkUsage->close();
+            if ($inUse === 0) {
+                $path = __DIR__ . '/../uploads/grounds/' . basename($img['image']);
+                if (is_file($path)) {
+                    unlink($path);
+                }
             }
             set_flash('success', 'Photo removed.');
         }

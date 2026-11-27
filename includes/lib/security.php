@@ -398,18 +398,71 @@ function otp_purpose_verb(string $purpose): string
 
 /**
  * Permanently delete a user account (self-serve, OTP-confirmed).
- * Grounds owned by the user are hidden so orphaned courts don't keep
- * accepting bookings; identifier-keyed rows are removed explicitly;
- * everything else cascades via the schema's ON DELETE CASCADE.
+ * Guards against deleting the last admin; preserves historical booking
+ * records under an anonymized user so venue financials are not destroyed;
+ * hides any grounds owned by a manager.
  */
 function delete_user_account(int $user_id, string $email): bool
 {
     global $conn;
+
+    // Guard: never allow deleting the last admin account
+    $uStmt = $conn->prepare('SELECT role FROM users WHERE id = ?');
+    $uStmt->bind_param('i', $user_id);
+    $uStmt->execute();
+    $userRow = $uStmt->get_result()->fetch_assoc();
+    $uStmt->close();
+
+    if ($userRow && $userRow['role'] === 'admin') {
+        $adminCountRow = $conn->query('SELECT COUNT(*) AS c FROM users WHERE role = "admin"')->fetch_assoc();
+        $adminCount = (int)($adminCountRow['c'] ?? 0);
+        if ($adminCount <= 1) {
+            error_log("Refused deletion of user $user_id: last remaining administrator.");
+            return false;
+        }
+    }
+
+    // Guard: do not delete account if active upcoming bookings exist
+    $bkFuture = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE user_id = ? AND status = "confirmed" AND booking_date >= CURDATE()');
+    $bkFuture->bind_param('i', $user_id);
+    $bkFuture->execute();
+    $activeCount = (int)($bkFuture->get_result()->fetch_assoc()['c'] ?? 0);
+    $bkFuture->close();
+    if ($activeCount > 0) {
+        return false;
+    }
+
+    // Preserve historical bookings for venue revenue/financial records by reassigning
+    // to an anonymized placeholder account before users cascade
+    $bkCheck = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE user_id = ?');
+    $bkCheck->bind_param('i', $user_id);
+    $bkCheck->execute();
+    $hasBookings = (int)($bkCheck->get_result()->fetch_assoc()['c'] ?? 0) > 0;
+    $bkCheck->close();
+
+    if ($hasBookings) {
+        $anonEmail = 'deleted_' . $user_id . '_' . bin2hex(random_bytes(4)) . '@anonymized.local';
+        $anonPass = password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
+        $anonName = 'Former Player';
+        $anonRole = 'user';
+        $insAnon = $conn->prepare('INSERT INTO users (name, email, password, role, email_verified, created_at) VALUES (?, ?, ?, ?, 1, NOW())');
+        $insAnon->bind_param('ssss', $anonName, $anonEmail, $anonPass, $anonRole);
+        if ($insAnon->execute()) {
+            $anonId = (int)$conn->insert_id;
+            $insAnon->close();
+            $reassign = $conn->prepare('UPDATE bookings SET user_id = ? WHERE user_id = ?');
+            $reassign->bind_param('ii', $anonId, $user_id);
+            $reassign->execute();
+            $reassign->close();
+        }
+    }
+
     // A manager leaving the platform shouldn't leave live, unowned courts.
     $stmt = $conn->prepare('UPDATE grounds SET is_active = 0 WHERE manager_id = ?');
     $stmt->bind_param('i', $user_id);
     $stmt->execute();
     $stmt->close();
+
     // Clean up identifier-keyed tables (no FK to users).
     $key = login_attempt_key($email);
     $stmt = $conn->prepare('DELETE FROM otps WHERE identifier = ?');

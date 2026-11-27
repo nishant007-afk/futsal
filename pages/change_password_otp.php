@@ -70,8 +70,9 @@ $page_title = 'Confirm Password Change';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="form-card lg">
-    <div class="form-head">
+<div class="auth-wrap">
+<div class="auth-card form-card otp-card">
+    <div class="auth-topline">
         <div class="title-back-row">
             <a href="<?php echo base_url('security'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Confirm security code</h1>
@@ -121,6 +122,7 @@ require __DIR__ . '/../includes/header.php';
         </button>
     </form>
     <p class="form-foot"><a href="<?php echo base_url('security'); ?>">Start over</a></p>
+</div>
 </div>
 
 <script>

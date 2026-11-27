@@ -100,8 +100,20 @@ try {
         throw new Exception($conn->connect_error, $conn->connect_errno);
     }
 } catch (Throwable $e) {
-    error_log('DB connect failed: ' . $e->getMessage());
+    error_log('DB connect failed: ' . $e->getMessage() . ' [Host: ' . DB_HOST . ', User: ' . DB_USER . ']');
+    http_response_code(503);
     header('Content-Type: text/html; charset=utf-8');
+
+    $isDev = (strtolower((string)env('APP_ENV')) === 'development') || (strtolower((string)env('APP_DEBUG')) === 'true');
+    if (!$isDev) {
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GoalSpace - Service Temporarily Unavailable</title>';
+        echo '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0a120e;color:#f0f4f1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center}.c{max-width:520px;background:#14221b;border:1px solid #233b2e;padding:32px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}h1{font-size:22px;margin:0 0 12px;color:#34d399}p{color:#94a3b8;line-height:1.6;margin:0 0 16px;text-align:center;font-size:14px}a{display:inline-flex;min-height:44px;align-items:center;padding:10px 20px;background:#16a34a;color:#fff;border-radius:8px;font-weight:700;text-decoration:none}</style>';
+        echo '</head><body><div class="c"><h1>Service Temporarily Unavailable</h1>';
+        echo '<p>GoalSpace is currently unable to connect to the database. Please try refreshing in a few moments.</p>';
+        echo '<a href="./">Retry Connection</a></div></body></html>';
+        exit;
+    }
+
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GoalSpace - Database Configuration</title>';
     echo '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0a120e;color:#f0f4f1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center}.c{max-width:520px;background:#14221b;border:1px solid #233b2e;padding:32px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}h1{font-size:22px;margin:0 0 12px;color:#34d399}p{color:#94a3b8;line-height:1.6;margin:0 0 16px;text-align:left;font-size:14px}.box{background:#0d1813;border:1px solid #1f372a;padding:14px;border-radius:8px;font-family:monospace;font-size:13px;color:#fbbf24;margin-bottom:16px;text-align:left;word-break:break-all;line-height:1.5}a{display:inline-flex;min-height:44px;align-items:center;padding:10px 20px;background:#16a34a;color:#fff;border-radius:8px;font-weight:700;text-decoration:none}</style>';
     echo '</head><body><div class="c"><h1>Database Configuration Needed</h1>';
@@ -113,6 +125,19 @@ try {
 }
 
 mysqli_set_charset($conn, 'utf8mb4');
+
+// Keep MySQL's clock on the same timezone as PHP (Asia/Kathmandu, UTC+05:45).
+// Shared hosts often run MySQL in UTC, which made NOW()/CURDATE() disagree
+// with the app's local dates: holds expired early, unpaid bookings were
+// cancelled hours late and "today" rolled over at the wrong time.
+try {
+    $__tzOffset = date('P'); // e.g. +05:45
+    if ($__tzOffset !== '') {
+        $conn->query("SET time_zone = '" . $__tzOffset . "'");
+    }
+} catch (Throwable $e) {
+    error_log('db time_zone sync failed: ' . $e->getMessage());
+}
 
 $tableCheck = $conn->query("SHOW TABLES LIKE 'grounds'");
 if (!$tableCheck || $tableCheck->num_rows === 0) {

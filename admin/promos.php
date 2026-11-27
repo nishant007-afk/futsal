@@ -301,7 +301,6 @@ require __DIR__ . '/../includes/header.php';
     <div class="modal" role="dialog" aria-labelledby="createPromoTitle" style="max-width:520px;">
         <div class="modal-head">
             <h2 id="createPromoTitle"><i class="fa-solid fa-ticket"></i> Create Promo Code</h2>
-            <button type="button" class="modal-close" onclick="document.getElementById('createPromoModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="<?php echo base_url('admin/promos'); ?>">
             <?php echo csrf_field(); ?>

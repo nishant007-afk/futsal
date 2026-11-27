@@ -63,8 +63,9 @@ $page_title = 'Verify Email';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="form-card">
-    <div class="form-head">
+<div class="auth-wrap">
+<div class="auth-card form-card otp-card">
+    <div class="auth-topline">
         <div class="title-back-row">
             <a href="<?php echo base_url('register'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
             <h1>Verify your email</h1>
@@ -102,6 +103,7 @@ require __DIR__ . '/../includes/header.php';
         <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-8"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
     </form>
     <p class="form-foot"><a href="<?php echo base_url('register'); ?>">Create a new account</a></p>
+</div>
 </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

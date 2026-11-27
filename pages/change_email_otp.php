@@ -84,8 +84,9 @@ $page_title = 'Verify Your New Email';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="form-card lg">
- <div class="form-head">
+<div class="auth-wrap">
+<div class="auth-card form-card otp-card">
+ <div class="auth-topline">
     <div class="title-back-row">
         <a href="<?php echo base_url('/'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
         <h1>Confirm new email</h1>
@@ -135,6 +136,7 @@ require __DIR__ . '/../includes/header.php';
         </button>
     </form>
     <p class="form-foot"><a href="<?php echo base_url('profile'); ?>">Cancel and go back</a></p>
+</div>
 </div>
 
 <script>

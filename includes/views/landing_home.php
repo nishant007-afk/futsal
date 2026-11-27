@@ -201,6 +201,7 @@ foreach ($gridGrounds as $g) {
             <!-- Quick Location Filter Controls -->
             <div class="court-location-pills-wrap">
                 <div class="court-location-pills" role="tablist" aria-label="Filter courts by location">
+                    <span class="loc-pill-glider" aria-hidden="true"></span>
                     <button type="button" class="loc-pill active" data-city="all" role="tab" aria-selected="true">
                         <span>All</span>
                         <span class="loc-pill-count"><?php echo $cityCounts['all']; ?></span>
@@ -354,12 +355,56 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <script>
-// Interactive Quick Location Filter for Courts Grid
+// Interactive Quick Location Filter for Courts Grid with Smooth Glider
 document.addEventListener('DOMContentLoaded', function() {
+    var container = document.querySelector('.court-location-pills');
+    var glider = document.querySelector('.loc-pill-glider');
     var pills = document.querySelectorAll('.court-location-pills .loc-pill');
     var grid = document.getElementById('landingCourtsGrid');
     var cards = document.querySelectorAll('#landingCourtsGrid .card');
     var emptyMsg = document.getElementById('courtsFilterEmpty');
+
+    function updateGlider(activeEl, immediate) {
+        if (!glider || !container || !activeEl) return;
+        // Never mark the row as ready when the pill has no layout yet - otherwise
+        // the active pill would turn transparent with no glider behind it.
+        if (!activeEl.offsetWidth) return;
+        var left = activeEl.offsetLeft;
+        var top = activeEl.offsetTop;
+        var width = activeEl.offsetWidth;
+        var height = activeEl.offsetHeight;
+
+        if (immediate) {
+            glider.style.transition = 'none';
+        } else {
+            glider.style.transition = 'transform 0.28s cubic-bezier(0.2, 0, 0, 1), width 0.28s cubic-bezier(0.2, 0, 0, 1), height 0.28s cubic-bezier(0.2, 0, 0, 1)';
+        }
+        glider.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)';
+        glider.style.width = width + 'px';
+        glider.style.height = height + 'px';
+        glider.style.opacity = '1';
+        // The active pill becomes transparent so the green glider shows through.
+        container.classList.add('glider-ready');
+    }
+
+    if (container) {
+        container.classList.add('has-glider');
+        var initActive = container.querySelector('.loc-pill.active');
+        if (initActive) {
+            updateGlider(initActive, true);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function() {
+                    var cur = container.querySelector('.loc-pill.active');
+                    if (cur) updateGlider(cur, true);
+                });
+            }
+        }
+    }
+
+    window.addEventListener('resize', function() {
+        var cur = container ? container.querySelector('.loc-pill.active') : null;
+        if (cur) updateGlider(cur, true);
+    });
 
     pills.forEach(function(pill) {
         pill.addEventListener('click', function(e) {
@@ -372,6 +417,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             this.classList.add('active', 'is-active');
             this.setAttribute('aria-selected', 'true');
+            updateGlider(this, false);
 
             var filter = this.getAttribute('data-city') || 'all';
             var isMobile = window.innerWidth <= 768;

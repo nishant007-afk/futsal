@@ -244,18 +244,26 @@ function ground_price_for_date(int $ground_id, float $base_price, string $date):
     return $effective;
 }
 
-function slots_for_day($date, $ground_id): array
+function slots_for_day($date, $ground_id, bool $hideExpired = true): array
 {
     $s = ground_slot_settings((int)$ground_id);
     $open = (int)substr($s['open_time'], 0, 2) * 60 + (int)substr($s['open_time'], 3, 2);
     $close = (int)substr($s['close_time'], 0, 2) * 60 + (int)substr($s['close_time'], 3, 2);
     $interval = max(15, (int)$s['slot_interval']);
     $slots = [];
+    $isToday = ($date === date('Y-m-d'));
+    $nowPlusBuffer = time() + 1800; // 30 min buffer, consistent with book.php
     for ($t = $open; $t + $interval <= $close; $t += $interval) {
         $startMin = $t;
         $endMin = $t + $interval;
         $start = sprintf('%02d:%02d:00', intdiv($startMin, 60), $startMin % 60);
         $end = sprintf('%02d:%02d:00', intdiv($endMin, 60), $endMin % 60);
+        // For today, hide slots that are in the past or within 30 min buffer.
+        // Back-office walk-in recording passes $hideExpired = false so staff can
+        // still log a game that already happened today.
+        if ($hideExpired && $isToday && strtotime($date . ' ' . $start) < $nowPlusBuffer) {
+            continue;
+        }
         $label = sprintf('%02d:%02d - %02d:%02d', intdiv($startMin, 60), $startMin % 60, intdiv($endMin, 60), $endMin % 60);
         $slots[] = ['start' => $start, 'end' => $end, 'label' => $label];
     }

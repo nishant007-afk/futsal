@@ -21,18 +21,32 @@ function convert_image_to_webp(string $src, string $dest, int $quality = 82, ?in
         return false;
     }
     $mime = $info['mime'];
-    if ($mime === 'image/webp') {
-        return copy($real, $dest);
+    if (!extension_loaded('gd') || !function_exists('imagewebp')) {
+        return ($mime === 'image/webp' && $maxWidth === null) ? copy($real, $dest) : false;
     }
+    $img = false;
     switch ($mime) {
+        case 'image/webp':
+            if (function_exists('imagecreatefromwebp')) {
+                $img = @imagecreatefromwebp($real);
+            } elseif ($maxWidth === null) {
+                return copy($real, $dest);
+            }
+            break;
         case 'image/jpeg':
-            $img = @imagecreatefromjpeg($real);
+            if (function_exists('imagecreatefromjpeg')) {
+                $img = @imagecreatefromjpeg($real);
+            }
             break;
         case 'image/png':
-            $img = @imagecreatefrompng($real);
+            if (function_exists('imagecreatefrompng')) {
+                $img = @imagecreatefrompng($real);
+            }
             break;
         case 'image/gif':
-            $img = @imagecreatefromgif($real);
+            if (function_exists('imagecreatefromgif')) {
+                $img = @imagecreatefromgif($real);
+            }
             break;
         default:
             return false;

@@ -847,8 +847,8 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
         <form class="bulk-form" method="post" action="<?php echo e(qs_url('admin/grounds', [])); ?>">
             <?php echo csrf_field(); ?>
-            <div class="table-wrap reveal">
-                <table class="data-table">
+            <div class="table-wrap courts-table-wrap reveal">
+                <table class="data-table courts-table">
                     <thead>
                         <tr>
                             <th class="bulk-col"><input type="checkbox" class="bulk-all" aria-label="Select all courts"></th>
@@ -887,21 +887,22 @@ require __DIR__ . '/../includes/header.php';
                                             <?php endif; ?>
                                         </div>
                                         <div class="court-table-details">
-                                            <strong class="court-table-name"><?php echo e($g['name']); ?></strong>
+                                            <strong class="court-table-name" title="<?php echo e($g['name']); ?>"><?php echo e($g['name']); ?></strong>
                                             <?php if (!empty($g['court_number'])): ?>
-                                                <span class="court-table-loc"><i class="fa-solid fa-layer-group"></i> Court <?php echo e($g['court_number']); ?></span>
+                                                <?php $cNum = (stripos($g['court_number'], 'court') === 0) ? $g['court_number'] : ('Court ' . $g['court_number']); ?>
+                                                <span class="court-table-num"><i class="fa-solid fa-layer-group"></i> <?php echo e($cNum); ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </div>
                                 </td>
                                 <td data-label="Location">
-                                    <span class="court-table-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($g['location']); ?></span>
+                                    <span class="court-table-loc" title="<?php echo e($g['location']); ?>"><i class="fa-solid fa-location-dot"></i> <?php echo e($g['location']); ?></span>
                                 </td>
                                 <td data-label="Manager">
                                     <?php if (!empty($g['owner_name'])): ?>
-                                        <span class="court-table-manager"><i class="fa-solid fa-user-tie"></i> <?php echo e($g['owner_name']); ?></span>
+                                        <span class="court-table-manager" title="<?php echo e($g['owner_name']); ?>"><i class="fa-solid fa-user-tie"></i> <?php echo e($g['owner_name']); ?></span>
                                     <?php else: ?>
-                                        <span class="badge badge-unassigned">Unassigned</span>
+                                        <span class="badge badge-unassigned"><i class="fa-regular fa-circle-question"></i> Unassigned</span>
                                     <?php endif; ?>
                                 </td>
                                 <td data-label="Price / hr">
@@ -920,26 +921,26 @@ require __DIR__ . '/../includes/header.php';
                                 <td data-label="Hours & Slots">
                                     <div class="court-table-schedule">
                                         <span class="court-table-hours"><i class="fa-regular fa-clock"></i> <?php echo substr($g['open_time'], 0, 5); ?> &ndash; <?php echo substr($g['close_time'], 0, 5); ?></span>
-                                        <span class="court-table-specs"><?php echo (int)$g['slot_interval']; ?>m slots &middot; <?php echo (int)$g['capacity']; ?> players</span>
+                                        <span class="court-table-specs"><i class="fa-solid fa-stopwatch"></i> <?php echo (int)$g['slot_interval']; ?>m slots &middot; <i class="fa-solid fa-users"></i> <?php echo (int)$g['capacity']; ?> players</span>
                                     </div>
                                 </td>
-                                <td data-label="Status" class="cell-status" style="text-align: center;">
-                                    <div style="display:inline-flex; align-items:center; gap:8px;">
+                                <td data-label="Status" class="cell-status">
+                                    <div class="court-status-wrap">
                                         <?php if ($g['is_active']): ?>
                                             <span class="badge badge-confirmed"><i class="fa-solid fa-circle-check"></i> Active</span>
                                         <?php else: ?>
                                             <span class="badge badge-cancelled"><i class="fa-solid fa-circle-xmark"></i> Inactive</span>
                                         <?php endif; ?>
                                         <input type="hidden" name="toggle_active" form="gTog<?php echo $gId; ?>" value="<?php echo $gId; ?>">
-                                        <button type="submit" form="gTog<?php echo $gId; ?>" class="btn btn-outline btn-sm" title="<?php echo $toggleLabel . ' ' . e($g['name']); ?>" aria-label="<?php echo $toggleLabel . ' ' . e($g['name']); ?>"><i class="fa-solid fa-power-off"></i></button>
+                                        <button type="submit" form="gTog<?php echo $gId; ?>" class="btn btn-outline btn-sm action-btn-icon court-toggle-btn <?php echo $g['is_active'] ? 'is-active' : 'is-inactive'; ?>" title="<?php echo $toggleLabel . ' ' . e($g['name']); ?>" aria-label="<?php echo $toggleLabel . ' ' . e($g['name']); ?>"><i class="fa-solid fa-power-off"></i></button>
                                     </div>
                                 </td>
-                                <td data-label="Actions" class="cell-actions" style="text-align: right;">
+                                <td data-label="Actions" class="cell-actions">
                                     <div class="court-table-actions">
-                                        <a href="<?php echo base_url('admin/grounds?edit=' . $gId); ?>" class="btn btn-primary btn-sm" data-ajax-link="none"><i class="fa-solid fa-pen"></i> Edit</a>
-                                        <a href="<?php echo base_url('courts/' . $gId); ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener" title="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                        <a href="<?php echo base_url('admin/grounds?edit=' . $gId); ?>" class="btn btn-outline btn-sm action-btn-flex" data-ajax-link="none" title="Edit court <?php echo e($g['name']); ?>" aria-label="Edit court"><i class="fa-solid fa-pen"></i> <span class="btn-text">Edit</span></a>
+                                        <a href="<?php echo base_url('courts/' . $gId); ?>" class="btn btn-outline btn-sm action-btn-flex" target="_blank" rel="noopener" title="View live court page" aria-label="View live court page"><i class="fa-solid fa-arrow-up-right-from-square"></i> <span class="btn-text">View</span></a>
                                         <input type="hidden" name="delete_ground" form="gDel<?php echo $gId; ?>" value="<?php echo $gId; ?>">
-                                        <button type="submit" form="gDel<?php echo $gId; ?>" class="btn btn-danger btn-sm" data-confirm="<?php echo e($delConfirm); ?>" data-confirm-title="Delete ground" title="Delete" aria-label="Delete ground"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="submit" form="gDel<?php echo $gId; ?>" class="btn btn-outline btn-sm action-btn-flex action-btn-danger" data-confirm="<?php echo e($delConfirm); ?>" data-confirm-title="Delete ground" title="Delete court" aria-label="Delete ground"><i class="fa-solid fa-trash"></i> <span class="btn-text">Delete</span></button>
                                     </div>
                                 </td>
                             </tr>

@@ -3478,5 +3478,123 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 60);
         }
     });
+
+    // ===== Shared pill glider: location pills, view tabs, notif tabs, slot tabs, subtabs =====
+    function initPillGliders() {
+        var containers = document.querySelectorAll('.court-location-pills, .view-tabs, .notif-tabs, .slot-tabs, .subtabs');
+        containers.forEach(function(container) {
+            // The homepage location pills run their own glider script.
+            if (container.querySelector('.loc-pill-glider')) return;
+            if (container.dataset.pillGlider === '1') return;
+
+            var items = container.querySelectorAll('.loc-pill, .view-tab, .notif-tab, .slot-tab, .subtab');
+            if (items.length < 2) return;
+
+            var glider = container.querySelector('.tab-glider');
+            if (!glider) {
+                glider = document.createElement('span');
+                glider.className = 'tab-glider';
+                glider.setAttribute('aria-hidden', 'true');
+                container.insertBefore(glider, container.firstChild);
+            }
+            container.dataset.pillGlider = '1';
+            container.classList.add('has-pill-glider');
+
+            function activeItem() {
+                return container.querySelector('.loc-pill.active, .loc-pill.is-active, .view-tab.active, .notif-tab.active, .slot-tab.active, .subtab.is-active');
+            }
+
+            function move(el, immediate) {
+                if (!el || !el.offsetWidth) return;
+                if (immediate) glider.style.transition = 'none';
+                glider.style.transform = 'translate3d(' + el.offsetLeft + 'px, ' + el.offsetTop + 'px, 0)';
+                glider.style.width = el.offsetWidth + 'px';
+                glider.style.height = el.offsetHeight + 'px';
+                glider.style.opacity = '1';
+                try {
+                    var radius = window.getComputedStyle(el).borderRadius;
+                    if (radius) glider.style.borderRadius = radius;
+                } catch (e) {}
+                if (immediate) {
+                    // Flush the instant position before re-enabling the transition.
+                    void glider.offsetWidth;
+                    glider.style.transition = '';
+                }
+                container.classList.add('glider-ready');
+            }
+
+            function refresh() {
+                move(activeItem(), true);
+            }
+
+            refresh();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(refresh);
+            }
+            window.addEventListener('load', refresh);
+            window.addEventListener('resize', refresh);
+
+            container.addEventListener('click', function(e) {
+                var item = e.target.closest('.loc-pill, .view-tab, .notif-tab, .slot-tab, .subtab');
+                if (!item || !container.contains(item)) return;
+
+                var href = item.getAttribute('href');
+                var isLink = item.tagName === 'A' && href && href.charAt(0) !== '#';
+                var plainClick = !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && e.button === 0;
+                var newTab = item.target && item.target !== '_self';
+                var downloadable = item.hasAttribute('download');
+
+                if (isLink) {
+                    // Modified / new-tab / download clicks keep native behaviour.
+                    if (!plainClick || newTab || downloadable) return;
+                    if (item.classList.contains('active')) return;
+
+                    // Server-rendered tab: slide the glider to the clicked pill,
+                    // then follow the link so the motion is actually visible.
+                    e.preventDefault();
+                    items.forEach(function(p) {
+                        p.classList.remove('active', 'is-active');
+                        if (p.hasAttribute('aria-selected')) p.setAttribute('aria-selected', 'false');
+                    });
+                    item.classList.add('active', 'is-active');
+                    if (item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'true');
+                    move(item, false);
+                    setTimeout(function() { window.location.href = href; }, 240);
+                    return;
+                }
+
+                // Buttons / client-side groups: let their own handler switch the
+                // active class, then slide the glider to the clicked pill.
+                setTimeout(function() { move(item, false); }, 0);
+            });
+        });
+    }
+
+    // Client-side filter for notifications (no reload)
+    function applyNotifFilter(filter) {
+        var container = document.getElementById('notifFilterTabs');
+        var list = document.getElementById('notifListContainer');
+        if (container) {
+            container.querySelectorAll('.notif-tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-filter') === filter); });
+        }
+        if (list) {
+            list.querySelectorAll('.notif-item').forEach(function(item){
+                var status = item.getAttribute('data-status') || '';
+                var show = filter === 'all' || status === filter;
+                item.style.display = show ? '' : 'none';
+            });
+        }
+    }
+    var notifTabs = document.getElementById('notifFilterTabs');
+    if (notifTabs) {
+        notifTabs.querySelectorAll('.notif-tab').forEach(function(tab){
+            tab.addEventListener('click', function(e){
+                e.preventDefault();
+                applyNotifFilter(tab.getAttribute('data-filter') || 'all');
+            });
+        });
+    }
+    initPillGliders();
+
 });
 

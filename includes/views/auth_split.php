@@ -80,7 +80,8 @@ if ($active_mode === 'login') {
                         <?php endif; ?>
 
                         <div class="auth-form-head">
-                            <h1 class="auth-title">Sign in</h1>
+                            <h1 class="auth-title">Welcome back</h1>
+                            <p class="auth-subtitle">Sign in to continue</p>
                         </div>
 
                         <?php if ($suspended): ?>
@@ -177,6 +178,7 @@ if ($active_mode === 'login') {
                     <div class="auth-panel-body">
                         <div class="auth-form-head">
                             <h1 class="auth-title">Create your account</h1>
+                            <p class="auth-subtitle">Get started with your account today</p>
                         </div>
 
                         <?php if (!empty($regErrors['general'])): ?>

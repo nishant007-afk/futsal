@@ -7,14 +7,14 @@ if (is_logged_in()) {
 
 $clientId = env('GOOGLE_CLIENT_ID');
 $clientSecret = env('GOOGLE_CLIENT_SECRET');
-$redirectUri = env('GOOGLE_REDIRECT_URI');
+$redirectUri = env('GOOGLE_REDIRECT_URI') ?: base_url('auth/google_callback.php');
 
 if (!$clientId || !$clientSecret || !$redirectUri) {
+    error_log('Google OAuth is not configured in .env (missing client ID, secret, or redirect URI)');
     set_flash_error(
-        'Google sign-in is not configured yet.',
-        'Add your Google OAuth credentials to the .env file.',
-        'Fill in GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, then try again.',
-        'login'
+        'Google sign-in is currently unavailable.',
+        'The service is undergoing maintenance.',
+        'Please sign in using your email and password instead.'
     );
     redirect('login');
 }

@@ -923,19 +923,21 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Click on the backdrop (outside the dialog box) closes it.
-    document.querySelectorAll('dialog.gs-dialog').forEach(function (dlg) {
-        dlg.addEventListener('click', function (ev) {
-            if (ev.target === dlg) {
-                dlg.close();
-            }
+    // Click on the backdrop (outside the dialog box) closes it (progressive fallback when closedby is not supported).
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        document.querySelectorAll('dialog.gs-dialog[closedby="any"]').forEach(function (dlg) {
+            dlg.addEventListener('click', function (ev) {
+                if (ev.target === dlg) {
+                    dlg.close();
+                }
+            });
         });
-    });
+    }
 });
 </script>
 
 <?php /* ---------- Modal: Platform Payment Details ---------- */ ?>
-<dialog class="gs-dialog gs-dialog--compact" id="dlgPayInfo" aria-labelledby="dlgPayInfoTitle">
+<dialog class="gs-dialog gs-dialog--compact" id="dlgPayInfo" aria-labelledby="dlgPayInfoTitle" closedby="any">
     <div class="gs-dialog-head">
         <h3 id="dlgPayInfoTitle"><i class="fa-solid fa-wallet"></i> Platform payment details</h3>
     </div>
@@ -969,7 +971,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </dialog>
 
 <?php /* ---------- Modal: Venue Checkout QR ---------- */ ?>
-<dialog class="gs-dialog gs-dialog--compact" id="dlgQr" aria-labelledby="dlgQrTitle">
+<dialog class="gs-dialog gs-dialog--compact" id="dlgQr" aria-labelledby="dlgQrTitle" closedby="any">
     <div class="gs-dialog-head">
         <h3 id="dlgQrTitle"><i class="fa-solid fa-qrcode"></i> Venue checkout QR</h3>
     </div>

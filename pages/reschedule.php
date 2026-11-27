@@ -26,11 +26,12 @@ if (!$booking || $booking['status'] !== 'confirmed') {
     );
     redirect('my-bookings');
 }
-// Block reschedule if the booking time has already passed/started
-if (strtotime($booking['booking_date'] . ' ' . $booking['end_time']) <= time()) {
+// Block reschedule if the booking has already started (mirrors the refund
+// policy / manager + admin cancellation clock, which all use start_time).
+if (strtotime($booking['booking_date'] . ' ' . $booking['start_time']) <= time()) {
     set_flash_error(
         'This booking cannot be rescheduled.',
-        'The scheduled time has already passed.',
+        'The scheduled time has already started.',
         'You can view it in My bookings.',
         'my-bookings'
     );
@@ -43,16 +44,50 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {
 }
 $is_blocked = date_is_blocked((int)$booking['ground_id'], $selected_date);
 
-$taken = [];
-$stmt = $conn->prepare('SELECT start_time FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled"');
-$stmt->bind_param('is', $booking['ground_id'], $selected_date);
+$slotSettings = ground_slot_settings((int)$booking['ground_id']);
+$slotInterval = max(15, (int)$slotSettings['slot_interval']);
+
+// Availability is range-based: a 18:00-20:00 booking also blocks 19:00. The
+// booking being moved is excluded so its own slot renders as "current".
+$busyRanges = [];
+$stmt = $conn->prepare('SELECT start_time, end_time FROM bookings WHERE ground_id = ? AND booking_date = ? AND status != "cancelled" AND id != ?');
+$stmt->bind_param('isi', $booking['ground_id'], $selected_date, $booking_id);
 $stmt->execute();
 $rows = $stmt->get_result();
 while ($row = $rows->fetch_assoc()) {
-    $taken[] = $row['start_time'];
+    $busyRanges[] = [substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5)];
+}
+cleanup_expired_slot_holds();
+try {
+    $hs = $conn->prepare('SELECT start_time FROM slot_holds WHERE ground_id = ? AND booking_date = ? AND user_id != ? AND expires_at > NOW()');
+    if ($hs) {
+        $hs->bind_param('isi', $booking['ground_id'], $selected_date, $_SESSION['user_id']);
+        $hs->execute();
+        $hr = $hs->get_result();
+        while ($row = $hr->fetch_assoc()) {
+            $hsM = (int)substr($row['start_time'], 0, 2) * 60 + (int)substr($row['start_time'], 3, 2);
+            $busyRanges[] = [
+                substr($row['start_time'], 0, 5),
+                sprintf('%02d:%02d', intdiv($hsM + $slotInterval, 60) % 24, ($hsM + $slotInterval) % 60),
+            ];
+        }
+        $hs->close();
+    }
+} catch (Throwable $e) {
+    error_log('reschedule holds error: ' . $e->getMessage());
 }
 
 $slots = slots_for_day($selected_date, $booking['ground_id']);
+$slotBusy = function (array $slot) use ($busyRanges): bool {
+    $s = substr($slot['start'], 0, 5);
+    $e = substr($slot['end'], 0, 5);
+    foreach ($busyRanges as $r) {
+        if ($r[0] < $e && $r[1] > $s) {
+            return true;
+        }
+    }
+    return false;
+};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -139,27 +174,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
     }
 
+    $rescheduleLocked = false;
     if (!$errors) {
-        // Range conflict: any other non-cancelled booking that overlaps [start, end).
-        // Exact start_time matching is not enough - it would allow a booking to be
-        // moved into the middle of a longer booking on the same court.
-        $ov = $conn->prepare(
-            'SELECT id FROM bookings
-             WHERE ground_id = ? AND booking_date = ? AND id != ? AND status != "cancelled"
-             AND start_time < ? AND end_time > ?'
-        );
-        $ov->bind_param('iissi', $booking['ground_id'], $new_date, $booking_id, $end_time, $start_time);
-        $ov->execute();
-        if ($ov->get_result()->num_rows > 0) {
+        // Serialize check + update per court/day (same named lock as book.php),
+        // otherwise two moves can both pass the overlap SELECT and both commit.
+        if (!acquire_booking_lock((int)$booking['ground_id'], $new_date)) {
             $errors[] = [
-                'what' => 'That time slot was just taken.',
-                'why' => 'Someone else booked it while you were choosing.',
-                'how' => 'Pick a different time - there are usually plenty of open slots.',
+                'what' => 'That slot is busy right now.',
+                'why' => 'Another booking is being saved for this court and day.',
+                'how' => 'Wait a moment and try again.',
             ];
+        } else {
+            $rescheduleLocked = true;
+            // Range conflict: any other non-cancelled booking that overlaps [start, end).
+            // Exact start_time matching is not enough - it would allow a booking to be
+            // moved into the middle of a longer booking on the same court.
+            $ov = $conn->prepare(
+                'SELECT id FROM bookings
+                 WHERE ground_id = ? AND booking_date = ? AND id != ? AND status != "cancelled"
+                 AND start_time < ? AND end_time > ?'
+            );
+            $ov->bind_param('isiss', $booking['ground_id'], $new_date, $booking_id, $end_time, $start_time);
+            $ov->execute();
+            if ($ov->get_result()->num_rows > 0) {
+                $errors[] = [
+                    'what' => 'That time slot was just taken.',
+                    'why' => 'Someone else booked it while you were choosing.',
+                    'how' => 'Pick a different time - there are usually plenty of open slots.',
+                ];
+            }
+            // A live checkout hold inside the window belongs to another player.
+            if (!$errors) {
+                if (slot_hold_overlaps(
+                    (int)$booking['ground_id'],
+                    $new_date,
+                    substr($start_time, 0, 5),
+                    substr($end_time, 0, 5),
+                    (int)$_SESSION['user_id'],
+                    $slotInterval
+                )) {
+                    $errors[] = [
+                        'what' => 'Another player is checking out this time.',
+                        'why' => 'Their checkout hold is still active for a few minutes.',
+                        'how' => 'Pick another slot or try again shortly.',
+                    ];
+                }
+            }
         }
     }
 
     if ($errors) {
+        if ($rescheduleLocked) {
+            release_booking_lock((int)$booking['ground_id'], $new_date);
+        }
         foreach ($errors as $err) {
             set_flash_error(
                 $err['what'],
@@ -185,7 +252,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // otherwise a fully-paid promo booking would be flipped back to "partial".
     $amount_paid = (float)$booking['amount_paid'];
     $discount = (float)($booking['discount'] ?? 0);
+    $oldNet = max(0, round((float)$booking['total_price'] - $discount, 2));
     $netAfterMove = max(0, round($new_price - $discount, 2));
+    $balanceDue = max(0, round($netAfterMove - $amount_paid, 2));
+    $creditDue = max(0, round($amount_paid - $netAfterMove, 2));
     $payment_status = $booking['payment_status'];
     if ($netAfterMove > 0 && $amount_paid >= $netAfterMove) {
         $payment_status = 'paid';
@@ -202,6 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->bind_param('sssdsii', $new_date, $start_time, $end_time, $new_price, $payment_status, $booking_id, $_SESSION['user_id']);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         $conn->commit();
+        release_booking_lock((int)$booking['ground_id'], $new_date);
         // Notify players on waitlist that the vacated slot is now open
         notify_waitlist_freed($old_ground_id, $old_date, $old_start);
 
@@ -216,11 +287,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'New date' => date('D, M j, Y', strtotime($new_date)),
                     'New time' => substr($start_time, 0, 5) . ' - ' . substr($end_time, 0, 5),
                     'New price' => 'Rs ' . number_format($new_price, 0),
+                    'Previous price' => 'Rs ' . number_format($oldNet, 0),
                     'Payment' => $payment_status === 'paid' ? 'Paid in full' : ($payment_status === 'partial' ? 'Partially paid (Rs ' . number_format($amount_paid, 0) . ' paid)' : 'Unpaid'),
+                    'Balance due' => $balanceDue > 0.01 ? 'Rs ' . number_format($balanceDue, 0) : 'None',
                 ],
-                $payment_status === 'partial'
-                    ? 'Your advance carried over. Please settle the remaining balance at payment or when you arrive.'
-                    : 'Your payment and reservation carry straight over to the new slot. Please arrive 10 minutes before kickoff.',
+                $balanceDue > 0.01 && $amount_paid > 0
+                    ? 'Your advance carried over but the new slot costs more. Please settle the remaining Rs ' . number_format($balanceDue, 0) . ' to keep it confirmed.'
+                    : ($creditDue > 0.01
+                        ? 'You have paid Rs ' . number_format($creditDue, 0) . ' more than the new slot costs. The venue will refund or credit the difference.'
+                        : 'Your payment and reservation carry straight over to the new slot. Please arrive 10 minutes before kickoff.'),
                 $reschedUser['name'] ?? ''
             );
         }
@@ -243,10 +318,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
+        if ($balanceDue > 0.01 && $amount_paid > 0) {
+            set_flash('info', 'Booking moved. A balance of Rs ' . number_format($balanceDue, 0) . ' is still due on the new slot.');
+            redirect('booking/' . $booking_id . '/payment');
+        }
         set_flash('success', 'Your booking was rescheduled. The court has been notified of the new time.');
         redirect('my-bookings');
     } else {
         $conn->rollback();
+        release_booking_lock((int)$booking['ground_id'], $new_date);
         set_flash_error(
             'That time slot was just taken.',
             'Someone else booked it while you were saving your changes.',
@@ -292,14 +372,14 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php else: ?>
         <div class="slot-grid" id="slotGrid">
-            <?php foreach ($slots as $slot): ?>
-                <?php $isTaken = in_array($slot['start'], $taken, true); ?>
-                <?php $isCurrent = $selected_date === $booking['booking_date'] && $slot['start'] === $booking['start_time']; ?>
+            <?php foreach ($slots as $slotItem): ?>
+                <?php $isTaken = $slotBusy($slotItem); ?>
+                <?php $isCurrent = $selected_date === $booking['booking_date'] && $slotItem['start'] === $booking['start_time']; ?>
                 <button type="button" class="slot <?php echo $isTaken ? 'taken' : ''; ?> <?php echo $isCurrent ? 'current' : ''; ?>"
-                     data-start="<?php echo e($slot['start']); ?>"
-                     data-end="<?php echo e($slot['end']); ?>"
-                     data-label="<?php echo e($slot['label']); ?>" <?php echo $isTaken ? 'disabled' : ''; ?>>
-                    <span class="slot-time"><?php echo e($slot['label']); ?></span>
+                     data-start="<?php echo e($slotItem['start']); ?>"
+                     data-end="<?php echo e($slotItem['end']); ?>"
+                     data-label="<?php echo e($slotItem['label']); ?>" <?php echo $isTaken ? 'disabled' : ''; ?>>
+                    <span class="slot-time"><?php echo e($slotItem['label']); ?></span>
                 </button>
             <?php endforeach; ?>
         </div>

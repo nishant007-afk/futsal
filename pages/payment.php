@@ -7,7 +7,7 @@ $booking_id = (int)($_GET['booking_id'] ?? 0);
 
 $stmt = $conn->prepare(
     'SELECT b.id, b.booking_ref, b.ground_id, b.booking_date, b.start_time, b.end_time, b.total_price, b.status, b.payment_status, b.amount_paid, b.payment_type,
-            b.discount, b.promo_code, b.promo_id,
+            b.payment_method, b.transaction_ref, b.discount, b.promo_code, b.promo_id,
             g.name AS ground_name, g.location, g.price_per_hour, g.manager_id, g.image, g.payment_qr
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id

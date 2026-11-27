@@ -6,7 +6,7 @@ require_player();
 if (isset($_GET['export'])) {
     $stmt = $conn->prepare(
         'SELECT b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
-                b.payment_status, b.amount_paid, b.discount, b.promo_code, b.repeat_weeks, b.payment_method,
+                b.payment_status, b.amount_paid, b.discount, b.promo_code, b.repeat_weeks, b.payment_method, b.transaction_ref,
                 g.name AS ground_name, g.location
          FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
@@ -18,7 +18,7 @@ if (isset($_GET['export'])) {
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
 
-    $csv = [['Reference', 'Court', 'Location', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Discount (Rs)', 'Promo', 'Repeat Weeks']];
+    $csv = [['Reference', 'Court', 'Location', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Discount (Rs)', 'Promo', 'Repeat Weeks', 'QR Reference']];
     foreach ($rows as $b) {
         $csv[] = [
             $b['booking_ref'],
@@ -35,6 +35,7 @@ if (isset($_GET['export'])) {
             number_format((float)$b['discount'], 2),
             $b['promo_code'] ?? '',
             (int)$b['repeat_weeks'],
+            $b['transaction_ref'] ?? '',
         ];
     }
     export_csv($csv, 'my-bookings.csv');
@@ -44,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     verify_csrf();
     $booking_id = (int)$_POST['cancel_booking'];
     $stmt = $conn->prepare(
-        'SELECT b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.amount_paid, b.repeat_of, b.repeat_weeks, g.name AS ground_name
+        'SELECT b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.amount_paid, b.repeat_of, b.repeat_weeks, b.promo_id, g.name AS ground_name
          FROM bookings b JOIN grounds g ON g.id = b.ground_id
          WHERE b.id = ? AND b.user_id = ? AND b.status = "confirmed"'
     );
@@ -73,38 +74,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
         } else {
             if ($cancel_series && ((int)$target['repeat_weeks'] > 1 || (int)$target['repeat_of'] > 0)) {
                 $rootId = (int)$target['repeat_of'] > 0 ? (int)$target['repeat_of'] : $booking_id;
-                // Only future bookings in the series – never touch past games.
-                $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE user_id = ? AND status = "confirmed" AND (id = ? OR repeat_of = ?) AND TIMESTAMP(booking_date, start_time) > NOW()');
-                $stmt->bind_param('iii', $_SESSION['user_id'], $rootId, $rootId);
-                if ($stmt->execute() && $stmt->affected_rows > 0) {
-                    notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
-                    notify_user((int)$_SESSION['user_id'], 'Weekly series cancelled', 'All ' . $stmt->affected_rows . ' bookings in your series were cancelled.', 'fa-circle-xmark', 'booking/' . $rootId);
-                    $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
-                    $cancelEmail->bind_param('i', $_SESSION['user_id']);
-                    $cancelEmail->execute();
-                    $cancelRow = $cancelEmail->get_result()->fetch_assoc();
-                    if ($cancelRow) {
-                        send_booking_email(
-                            $cancelRow['email'],
-                            'Your weekly series has been cancelled',
-                            'Your weekly booking series was cancelled',
-                            [
-                                'Court' => $target['ground_name'] ?? 'the court',
-                                'First date' => date('D, M j, Y', strtotime($target['booking_date'])),
-                                'Time' => substr($target['start_time'], 0, 5),
-                                'Cancelled' => $stmt->affected_rows . ' bookings',
-                            ],
-                            'Your series has been cancelled. The slots have been released.',
-                            $cancelRow['name'] ?? ''
-                        );
+                $seriesStmt = $conn->prepare(
+                    'SELECT id, booking_date, start_time, amount_paid, promo_id
+                     FROM bookings
+                     WHERE user_id = ? AND status = "confirmed" AND (id = ? OR repeat_of = ?)
+                     ORDER BY booking_date ASC, start_time ASC'
+                );
+                $seriesStmt->bind_param('iii', $_SESSION['user_id'], $rootId, $rootId);
+                $seriesStmt->execute();
+                $seriesRows = $seriesStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                $seriesStmt->close();
+
+                // Apply the refund policy to every row individually instead of a
+                // single NOW() cutoff: sessions inside the 24h window keep the 50%
+                // fee, and the clock is PHP's (MySQL may run in another timezone).
+                $cancelIds = [];
+                $totalRefund = 0.0;
+                $skippedStarted = 0;
+                foreach ($seriesRows as $seriesRow) {
+                    $rowPolicy = booking_refund_policy(
+                        (string)$seriesRow['booking_date'],
+                        (string)$seriesRow['start_time'],
+                        (float)$seriesRow['amount_paid']
+                    );
+                    if (!$rowPolicy['allowed']) {
+                        $skippedStarted++;
+                        continue;
                     }
-                    set_flash('success', 'Your whole weekly series (' . $stmt->affected_rows . ' bookings) was cancelled.');
-                    redirect('my-bookings');
+                    $cancelIds[] = (int)$seriesRow['id'];
+                    $totalRefund += (float)$rowPolicy['refund'];
                 }
+
+                if ($cancelIds) {
+                    $placeholders = implode(',', array_fill(0, count($cancelIds), '?'));
+                    $cancelTypes = 'i' . str_repeat('i', count($cancelIds));
+                    $cancelParams = array_merge([(int)$_SESSION['user_id']], $cancelIds);
+                    $cancelStmt = $conn->prepare(
+                        'UPDATE bookings SET status = "cancelled"
+                         WHERE user_id = ? AND status = "confirmed" AND id IN (' . $placeholders . ')'
+                    );
+                    $cancelStmt->bind_param($cancelTypes, ...$cancelParams);
+                    $cancelStmt->execute();
+                    $cancelledCount = (int)$cancelStmt->affected_rows;
+                    $cancelStmt->close();
+
+                    if ($cancelledCount > 0) {
+                        foreach ($seriesRows as $seriesRow) {
+                            if (!in_array((int)$seriesRow['id'], $cancelIds, true)) {
+                                continue;
+                            }
+                            if ((int)($seriesRow['promo_id'] ?? 0) > 0) {
+                                decrement_promo_usage((int)$seriesRow['promo_id']);
+                            }
+                            notify_waitlist_freed(
+                                (int)$target['ground_id'],
+                                (string)$seriesRow['booking_date'],
+                                (string)$seriesRow['start_time']
+                            );
+                        }
+
+                        notify_user(
+                            (int)$_SESSION['user_id'],
+                            'Weekly series cancelled',
+                            $cancelledCount . ' bookings in your series were cancelled.',
+                            'fa-circle-xmark',
+                            'booking/' . $rootId
+                        );
+                        $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
+                        $cancelEmail->bind_param('i', $_SESSION['user_id']);
+                        $cancelEmail->execute();
+                        $cancelRow = $cancelEmail->get_result()->fetch_assoc();
+                        if ($cancelRow) {
+                            send_booking_email(
+                                $cancelRow['email'],
+                                'Your weekly series has been cancelled',
+                                'Your weekly booking series was cancelled',
+                                [
+                                    'Court' => $target['ground_name'] ?? 'the court',
+                                    'First date' => date('D, M j, Y', strtotime($target['booking_date'])),
+                                    'Time' => substr($target['start_time'], 0, 5),
+                                    'Cancelled' => $cancelledCount . ' bookings',
+                                    'Refund due' => $totalRefund > 0 ? 'Rs ' . number_format($totalRefund, 0) : 'None',
+                                ],
+                                $totalRefund > 0
+                                    ? 'Your series has been cancelled. A refund of Rs ' . number_format($totalRefund, 0) . ' will be returned to your original payment method once the venue processes it.'
+                                    : 'Your series has been cancelled. The slots have been released.',
+                                $cancelRow['name'] ?? ''
+                            );
+                        }
+                        $seriesMsg = 'Your whole weekly series (' . $cancelledCount . ' booking' . ($cancelledCount === 1 ? '' : 's') . ') was cancelled.';
+                        if ($skippedStarted > 0) {
+                            $seriesMsg .= ' ' . $skippedStarted . ' already-started session' . ($skippedStarted === 1 ? '' : 's') . ' could not be cancelled.';
+                        }
+                        if ($totalRefund > 0) {
+                            $seriesMsg .= ' Refund of Rs ' . number_format($totalRefund, 0) . ' will be processed after confirmation.';
+                        }
+                        set_flash('success', $seriesMsg);
+                        redirect('my-bookings');
+                    }
+                }
+                // If nothing in the series could be cancelled, fall through to the
+                // single-booking handler for a clear per-booking message.
             }
             $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND user_id = ? AND status = "confirmed"');
             $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
             if ($stmt->execute() && $stmt->affected_rows > 0) {
+                if ((int)($target['promo_id'] ?? 0) > 0) {
+                    decrement_promo_usage((int)$target['promo_id']);
+                }
                 notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
                 notify_user((int)$_SESSION['user_id'], 'Booking cancelled', 'Your booking was cancelled.', 'fa-circle-xmark', 'booking/' . $booking_id);
                 $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
@@ -150,7 +227,7 @@ $today = date('Y-m-d');
 
 $stmt = $conn->prepare(
     'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
-            b.payment_status, b.amount_paid, b.discount, b.promo_code, b.repeat_weeks, b.payment_method,
+            b.payment_status, b.amount_paid, b.discount, b.promo_code, b.repeat_weeks, b.payment_method, b.transaction_ref,
             g.name AS ground_name, g.location
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id

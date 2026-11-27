@@ -104,12 +104,17 @@ function set_flash(string $type, string $message, ?array $detail = null): void
     $_SESSION['flash'] = ['type' => $type, 'message' => $message, 'detail' => $detail];
 }
 
-function set_flash_error(string $what, ?string $why = null, ?string $how = null, ?string $how_url = null): void
+function set_flash_error(string $what, ?string $why = null, ?string $how = null, ?string $how_url = null, ?string $action_label = null): void
 {
     $_SESSION['flash'] = [
         'type' => 'error',
         'message' => $what,
-        'detail' => ['why' => $why, 'how' => $how, 'how_url' => $how_url],
+        'detail' => [
+            'why' => $why,
+            'how' => $how,
+            'how_url' => $how_url,
+            'action_label' => $action_label,
+        ],
     ];
 }
 

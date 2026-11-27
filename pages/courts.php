@@ -24,6 +24,12 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !$date || strtotime($date) ==
 } elseif (date('Y-m-d', strtotime($date)) !== $date) {
     $date = date('Y-m-d');
 }
+// Same bookable window as book.php / the court page: today .. +60 days.
+if ($date < date('Y-m-d')) {
+    $date = date('Y-m-d');
+} elseif ($date > date('Y-m-d', strtotime('+60 days'))) {
+    $date = date('Y-m-d', strtotime('+60 days'));
+}
 $_GET['date'] = $date;
 $sort = $_GET['sort'] ?? 'price_asc';
 if (!in_array($sort, ['price_asc', 'price_desc', 'name_asc'], true)) {
@@ -60,16 +66,17 @@ if ($slot !== '') {
     $win = $slotWindows[$slot];
     $cands = $conn->query('SELECT id FROM grounds WHERE is_active = 1')->fetch_all(MYSQLI_ASSOC);
     $candIds = array_map(fn($r) => (int)$r['id'], $cands);
-    $takenSet = [];
+    $busyMap = [];
     $blockedSet = [];
     if ($candIds !== []) {
         $ph = implode(',', array_fill(0, count($candIds), '?'));
-        $ts = $conn->prepare("SELECT ground_id, start_time FROM bookings WHERE booking_date = ? AND status != 'cancelled' AND ground_id IN ($ph)");
+        $ts = $conn->prepare("SELECT ground_id, start_time, end_time FROM bookings WHERE booking_date = ? AND status != 'cancelled' AND ground_id IN ($ph)");
         $ts->bind_param('s' . str_repeat('i', count($candIds)), $date, ...$candIds);
         $ts->execute();
         $takenRows = $ts->get_result();
         while ($row = $takenRows->fetch_assoc()) {
-            $takenSet[(int)$row['ground_id']][(string)$row['start_time']] = true;
+            // Range-based: a 18:00-20:00 booking also blocks the 19:00 slot.
+            $busyMap[(int)$row['ground_id']][] = [substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5)];
         }
         $bs = $conn->prepare("SELECT ground_id FROM blocked_dates WHERE block_date = ? AND ground_id IN ($ph)");
         $bs->bind_param('s' . str_repeat('i', count($candIds)), $date, ...$candIds);
@@ -89,7 +96,16 @@ if ($slot !== '') {
             if ($startMin < $win[0] || $startMin >= $win[1]) {
                 continue;
             }
-            if (isset($takenSet[$gid][$row['start']])) {
+            $slotStart = substr($row['start'], 0, 5);
+            $slotEnd = substr($row['end'], 0, 5);
+            $busy = false;
+            foreach (($busyMap[$gid] ?? []) as $range) {
+                if ($range[0] < $slotEnd && $range[1] > $slotStart) {
+                    $busy = true;
+                    break;
+                }
+            }
+            if ($busy) {
                 continue;
             }
             $freeIds[] = $gid;
@@ -131,21 +147,20 @@ $availability = null;
 if ($date !== '') {
     $availability = [];
     $gids = array_map(fn($g) => (int)$g['id'], $grounds);
-    $takenMap = [];
+    $busyMap = [];
     $blockedSet = [];
     if ($gids !== []) {
         $gidPlaceholders = implode(',', array_fill(0, count($gids), '?'));
         $takenStmt = $conn->prepare(
-            "SELECT ground_id, COUNT(*) c FROM bookings
-             WHERE booking_date = ? AND status != 'cancelled' AND ground_id IN ($gidPlaceholders)
-             GROUP BY ground_id"
+            "SELECT ground_id, start_time, end_time FROM bookings
+             WHERE booking_date = ? AND status != 'cancelled' AND ground_id IN ($gidPlaceholders)"
         );
         $takenTypes = 's' . str_repeat('i', count($gids));
         $takenStmt->bind_param($takenTypes, $date, ...$gids);
         $takenStmt->execute();
         $takenRows = $takenStmt->get_result();
         while ($row = $takenRows->fetch_assoc()) {
-            $takenMap[(int)$row['ground_id']] = (int)$row['c'];
+            $busyMap[(int)$row['ground_id']][] = [substr($row['start_time'], 0, 5), substr($row['end_time'], 0, 5)];
         }
         $blockedStmt = $conn->prepare(
             "SELECT ground_id FROM blocked_dates WHERE block_date = ? AND ground_id IN ($gidPlaceholders)"
@@ -159,9 +174,30 @@ if ($date !== '') {
         }
     }
     foreach ($grounds as $g) {
-        $gTotal = count(slots_for_day($date, (int)$g['id']));
-        $free = isset($blockedSet[(int)$g['id']]) ? 0 : max(0, $gTotal - ($takenMap[(int)$g['id']] ?? 0));
-        $availability[(int)$g['id']] = ['free' => $free, 'total' => $gTotal];
+        $gid = (int)$g['id'];
+        $daySlots = slots_for_day($date, $gid);
+        $gTotal = count($daySlots);
+        if (isset($blockedSet[$gid])) {
+            $free = 0;
+        } else {
+            // Count slots that are not covered by any booking range.
+            $free = 0;
+            foreach ($daySlots as $daySlot) {
+                $slotStart = substr($daySlot['start'], 0, 5);
+                $slotEnd = substr($daySlot['end'], 0, 5);
+                $busy = false;
+                foreach (($busyMap[$gid] ?? []) as $range) {
+                    if ($range[0] < $slotEnd && $range[1] > $slotStart) {
+                        $busy = true;
+                        break;
+                    }
+                }
+                if (!$busy) {
+                    $free++;
+                }
+            }
+        }
+        $availability[$gid] = ['free' => $free, 'total' => $gTotal];
     }
 }
 

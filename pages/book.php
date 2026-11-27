@@ -68,6 +68,18 @@ if ($booking_date === date('Y-m-d') && preg_match('/^\d{2}:\d{2}:\d{2}$/', $star
     }
 }
 
+$stmt = $conn->prepare('SELECT id, name, price_per_hour, manager_id FROM grounds WHERE id = ? AND is_active = 1');
+$stmt->bind_param('i', $ground_id);
+$stmt->execute();
+$ground = $stmt->get_result()->fetch_assoc();
+
+if (!$ground) {
+    $errors[] = [
+        'what' => 'We couldn\'t find that court.',
+        'how_url' => 'courts',
+    ];
+}
+
 if (isset($_POST['join_waitlist']) && !$errors) {
     if (!slot_is_taken($ground_id, $booking_date, $start_time)) {
         set_flash('info', 'That slot is free now. You can book it right away.');
@@ -107,18 +119,6 @@ if (isset($_POST['join_waitlist']) && !$errors) {
     redirect('courts/' . $ground_id . '?date=' . $booking_date);
 }
 
-$stmt = $conn->prepare('SELECT id, name, price_per_hour, manager_id FROM grounds WHERE id = ? AND is_active = 1');
-$stmt->bind_param('i', $ground_id);
-$stmt->execute();
-$ground = $stmt->get_result()->fetch_assoc();
-
-if (!$ground) {
-    $errors[] = [
-        'what' => 'We couldn\'t find that court.',
-        'how_url' => 'courts',
-    ];
-}
-
 // Validate free-form window against court hours + interval (prevents 00:00/23:59 POST forgery).
 if (!$errors) {
     $ss = ground_slot_settings($ground_id);
@@ -145,6 +145,39 @@ if (!$errors && date_is_blocked($ground_id, $booking_date)) {
     $errors[] = ['what' => 'This court is closed on that day.'];
 }
 
+// Weekly repeats are checked inside the same transaction, so take one lock per
+// court/day up front (sorted, to avoid deadlocks) before any overlap check.
+$repeat_weeks = isset($_POST['repeat_booking']) ? (int)($_POST['repeat_weeks'] ?? 1) : 1;
+if ($repeat_weeks < 1 || $repeat_weeks > 8) {
+    $repeat_weeks = 1;
+}
+$bookingLocks = [];
+$releaseBookingLocks = function () use (&$bookingLocks, $ground_id): void {
+    foreach ($bookingLocks as $lockDate) {
+        release_booking_lock($ground_id, $lockDate);
+    }
+    $bookingLocks = [];
+};
+
+if (!$errors) {
+    $lockDates = [];
+    for ($w = 0; $w < $repeat_weeks; $w++) {
+        $lockDates[] = date('Y-m-d', strtotime($booking_date . " +{$w} week"));
+    }
+    $lockDates = array_values(array_unique($lockDates));
+    sort($lockDates);
+    foreach ($lockDates as $lockDate) {
+        if (!acquire_booking_lock($ground_id, $lockDate)) {
+            $errors[] = ['what' => 'That slot is busy right now. Please try again in a moment.'];
+            break;
+        }
+        $bookingLocks[] = $lockDate;
+    }
+    if ($errors) {
+        $releaseBookingLocks();
+    }
+}
+
 // Range conflict: any non-cancelled booking that overlaps [start, end).
 if (!$errors) {
     $ov = $conn->prepare(
@@ -158,18 +191,15 @@ if (!$errors) {
         $errors[] = ['what' => 'That time overlaps an existing booking.'];
     }
 }
-// Live hold whose start falls inside the requested window (other user).
+// Live hold that overlaps the requested window (other user).
 if (!$errors) {
-    cleanup_expired_slot_holds();
-    $hv = $conn->prepare(
-        'SELECT id FROM slot_holds
-         WHERE ground_id = ? AND booking_date = ? AND user_id != ? AND expires_at > NOW()
-           AND start_time >= ? AND start_time < ?'
-    );
     $holdUid = (int)($_SESSION['user_id'] ?? 0);
-    $hv->bind_param('isiss', $ground_id, $booking_date, $holdUid, $start_time, $end_time);
-    $hv->execute();
-    if ($hv->get_result()->num_rows > 0) {
+    $holdInterval = 60;
+    $ssHold = ground_slot_settings($ground_id);
+    if (isset($ssHold['slot_interval'])) {
+        $holdInterval = max(15, (int)$ssHold['slot_interval']);
+    }
+    if (slot_hold_overlaps($ground_id, $booking_date, substr($start_time, 0, 5), substr($end_time, 0, 5), $holdUid, $holdInterval)) {
         $errors[] = ['what' => 'Another player is currently checking out this time. Try again in a couple of minutes.'];
     }
 }
@@ -194,11 +224,6 @@ if (!$hold['ok']) {
 
 $conn->begin_transaction();
 
-$repeat_weeks = isset($_POST['repeat_booking']) ? (int)($_POST['repeat_weeks'] ?? 1) : 1;
-if ($repeat_weeks < 1 || $repeat_weeks > 8) {
-    $repeat_weeks = 1;
-}
-
 $createdCount = 0;
 $skipped = [];
 $first_id = 0;
@@ -218,6 +243,17 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
     $wOv->bind_param('isss', $ground_id, $week_date, $end_time, $start_time);
     $wOv->execute();
     if ($wOv->get_result()->num_rows > 0) {
+        if ($createdCount === 0) {
+            $conn->rollback();
+            release_slot_hold($ground_id, $booking_date, $start_time, (int)$_SESSION['user_id']);
+            set_flash_error(
+                'That time slot is already booked.',
+                'The selected slot has been reserved by another player.',
+                'Please pick another time or date.',
+                'courts/' . $ground_id . '?date=' . $booking_date
+            );
+            redirect('courts/' . $ground_id . '?date=' . $booking_date);
+        }
         $skipped[] = date('M j', strtotime($week_date));
         continue;
     }
@@ -233,6 +269,17 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
         $wHv->bind_param('isis', $ground_id, $week_date, $holdUidW, $start_time);
         $wHv->execute();
         if ($wHv->get_result()->num_rows > 0) {
+            if ($createdCount === 0) {
+                $conn->rollback();
+                release_slot_hold($ground_id, $booking_date, $start_time, (int)$_SESSION['user_id']);
+                set_flash_error(
+                    'That time slot is currently being held.',
+                    'Another player is checking out this slot right now.',
+                    'Please wait a few minutes or choose another slot.',
+                    'courts/' . $ground_id . '?date=' . $booking_date
+                );
+                redirect('courts/' . $ground_id . '?date=' . $booking_date);
+            }
             $skipped[] = date('M j', strtotime($week_date)) . ' (held)';
             continue;
         }
@@ -260,6 +307,17 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
     );
     if (!$stmt->execute()) {
         if ((int)$stmt->errno === 1062) {
+            if ($createdCount === 0) {
+                $conn->rollback();
+                release_slot_hold($ground_id, $booking_date, $start_time, (int)$_SESSION['user_id']);
+                set_flash_error(
+                    'That time slot was just taken.',
+                    'Someone else booked the primary slot while you were completing checkout.',
+                    'Please choose a different time or date.',
+                    'courts/' . $ground_id . '?date=' . $booking_date
+                );
+                redirect('courts/' . $ground_id . '?date=' . $booking_date);
+            }
             $skipped[] = date('M j', strtotime($week_date));
             continue;
         }
@@ -295,6 +353,7 @@ if ($createdCount === 0) {
 
 $conn->commit();
 release_slot_hold($ground_id, $booking_date, $start_time, (int)$_SESSION['user_id']);
+$releaseBookingLocks();
 $booking_id = $first_id;
 
 notify_user(

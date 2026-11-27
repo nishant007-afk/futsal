@@ -11,7 +11,7 @@ require_admin();
  */
 function ab_cancel_booking(mysqli $conn, int $id): string
 {
-    $stmt = $conn->prepare('SELECT user_id, ground_id, booking_date, start_time FROM bookings WHERE id = ? AND status != "cancelled"');
+    $stmt = $conn->prepare('SELECT user_id, ground_id, booking_date, start_time, promo_id FROM bookings WHERE id = ? AND status != "cancelled"');
     $stmt->bind_param('i', $id);
     $stmt->execute();
     $cancelTarget = $stmt->get_result()->fetch_assoc();
@@ -25,6 +25,9 @@ function ab_cancel_booking(mysqli $conn, int $id): string
     $stmt->bind_param('i', $id);
     if ($stmt->execute() && $stmt->affected_rows > 0) {
         if ($cancelTarget) {
+            if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
+                decrement_promo_usage((int)$cancelTarget['promo_id']);
+            }
             notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'booking/' . $id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
@@ -90,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_booking'])) {
 
 $bookingsAll = $conn->query(
     'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
-            b.payment_status, b.amount_paid, b.payment_method, b.created_at,
+            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
             g.name AS ground_name, g.location, u.name AS user_name, u.email AS user_email,
             m.name AS manager_name
      FROM bookings b

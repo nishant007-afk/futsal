@@ -20,10 +20,9 @@ $finish = function ($path) use ($popup) {
 
 if (!$oauth || $state === '' || !hash_equals((string)$oauth['state'], (string)$state)) {
     set_flash_error(
-        'Google sign-in expired or was tampered with.',
-        'The security check did not pass.',
-        'Please try signing in with Google again.',
-        $backLogin
+        'Google sign-in session expired.',
+        'The sign-in request timed out or was already used.',
+        'Please try signing in with Google again.'
     );
     $finish($backLogin);
 }
@@ -35,19 +34,23 @@ $back = $intent === 'signup' ? $backSignup : $backLogin;
 if (isset($_GET['error'])) {
     set_flash_error(
         'Google sign-in was cancelled.',
-        'Google did not complete the sign-in.',
-        'Try again, or use the form below instead.',
-        $back
+        'The sign-in process was cancelled or interrupted.',
+        'Please try signing in with Google again whenever you are ready.'
     );
     $finish($back);
 }
 
 $clientId = env('GOOGLE_CLIENT_ID');
 $clientSecret = env('GOOGLE_CLIENT_SECRET');
-$redirectUri = env('GOOGLE_REDIRECT_URI');
+$redirectUri = env('GOOGLE_REDIRECT_URI') ?: base_url('auth/google_callback.php');
 
 if (!$clientId || !$clientSecret || !$redirectUri) {
-    set_flash_error('Google sign-in is not configured yet.', null, null, $back);
+    error_log('Google OAuth is not configured properly in .env');
+    set_flash_error(
+        'Google sign-in is currently unavailable.',
+        'The service is undergoing maintenance.',
+        'Please sign in using your email and password instead.'
+    );
     $finish($back);
 }
 
@@ -78,12 +81,11 @@ if ($raw !== false) {
 if ($curlErr !== '' || empty($token['access_token'])) {
     $errorDesc = $token['error_description'] ?? $token['error'] ?? null;
     $detail = $curlErr !== '' ? ('cURL error: ' . $curlErr) : ($errorDesc ? ('Google returned: ' . $errorDesc) : 'Google did not return an access token.');
-    error_log('Google OAuth token error: ' . ($curlErr ?: $raw));
+    error_log('Google OAuth token error: ' . ($curlErr ?: $raw) . ' | detail: ' . $detail);
     set_flash_error(
-        'Could not connect to Google: ' . $detail,
-        $detail,
-        'Check your GOOGLE_CLIENT_SECRET in .env.',
-        $back
+        'Unable to connect to Google.',
+        'We could not verify your credentials with Google.',
+        'Please try signing in again, or use your email and password.'
     );
     $finish($back);
 }
@@ -105,12 +107,12 @@ if ($raw !== false) {
 }
 
 $email = strtolower(trim($me['email'] ?? ''));
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+$isEmailVerified = !empty($me['verified_email']) || !empty($me['email_verified']);
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !$isEmailVerified) {
     set_flash_error(
-        'Google did not return a valid email address.',
-        'We could not read your Google account email.',
-        'Try again, or use the form below instead.',
-        $back
+        'Unable to retrieve verified email from Google.',
+        'Your Google account email has not been verified by Google.',
+        'Please verify your email address with Google or register using a password.'
     );
     $finish($back);
 }
@@ -132,11 +134,15 @@ if ($existing) {
     // Bring the Google profile picture in as the avatar (only when the
     // account doesn't have one of its own yet).
     if (empty($existing['avatar']) && !empty($me['picture'])) {
-        $avatar = save_google_avatar($me['picture'], $uid);
-        if ($avatar !== '') {
-            $stmt = $conn->prepare('UPDATE users SET avatar = ? WHERE id = ?');
-            $stmt->bind_param('si', $avatar, $uid);
-            $stmt->execute();
+        try {
+            $avatar = save_google_avatar($me['picture'], $uid);
+            if ($avatar !== '') {
+                $stmt = $conn->prepare('UPDATE users SET avatar = ? WHERE id = ?');
+                $stmt->bind_param('si', $avatar, $uid);
+                $stmt->execute();
+            }
+        } catch (\Throwable $e) {
+            error_log('Failed to save Google avatar: ' . $e->getMessage());
         }
     }
 

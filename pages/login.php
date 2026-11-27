@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $ok = $user && password_verify($password, $user['password']);
 
-            if ($ok && (int)$user['email_verified'] === 1) {
+            if ($ok && ((int)$user['email_verified'] === 1 || $user['role'] === 'admin')) {
                 // Increment login count for legitimate login
                 $newCount = (int)($user['login_count'] ?? 0) + 1;
                 $updStmt = $conn->prepare('UPDATE users SET login_count = ? WHERE id = ?');
@@ -83,9 +83,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $requires_2fa = false; // Admin 2FA temporarily disabled
                 $needs_otp_verify = false;
 
-                if ($requires_2fa) {
+                if ($user['role'] === 'admin') {
+                    // Admin login: OTP requirement removed temporarily per user request
+                    $needs_otp_verify = false;
+                } elseif ($requires_2fa) {
                     $needs_otp_verify = true;
-                } elseif ($newCount > 1 && $newCount % 6 === 0 && $user['role'] !== 'admin') {
+                } elseif ($newCount > 1 && $newCount % 6 === 0) {
                     // Non-admin: OTP every 6 logins
                     $needs_otp_verify = true;
                 }

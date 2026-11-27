@@ -667,7 +667,6 @@ require __DIR__ . '/../includes/header.php';
     <div class="modal" role="dialog" aria-labelledby="feeModalTitle" style="max-width:440px;">
         <div class="modal-head">
             <h2 id="feeModalTitle"><i class="fa-solid fa-sliders"></i> Platform subscription fees</h2>
-            <button type="button" class="modal-close" onclick="document.getElementById('feeConfigModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>
@@ -1025,7 +1024,6 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="modal" role="dialog" aria-labelledby="markSetupTitle" style="max-width:500px;">
         <div class="modal-head">
             <h2 id="markSetupTitle"><i class="fa-solid fa-receipt"></i> Mark setup fee paid</h2>
-            <button type="button" class="modal-close" onclick="document.getElementById('markSetupModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>
@@ -1068,7 +1066,6 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="modal" role="dialog" aria-labelledby="markPaidTitle" style="max-width:520px;">
         <div class="modal-head">
             <h2 id="markPaidTitle"><i class="fa-solid fa-gift"></i> Mark 1-month subscription paid</h2>
-            <button type="button" class="modal-close" onclick="document.getElementById('markPaidModal').style.display='none'" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="<?php echo base_url('admin/settlements'); ?>">
             <?php echo csrf_field(); ?>

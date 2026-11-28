@@ -7,6 +7,7 @@ Disallow: /futsal/manager/
 Disallow: /config/
 Disallow: /deploy/
 Disallow: /tools/
+Disallow: /cron.php
 Disallow: /uploads/
 Disallow: /pages/login.php
 Disallow: /pages/register.php
@@ -34,5 +35,4 @@ Disallow: /pages/contact_submit.php
 Disallow: /auth/
 Crawl-delay: 10
 
-Sitemap: https://goalspace.app/sitemap.xml
-Sitemap: https://goalspace.app/futsal/sitemap.xml
+Sitemap: https://goalspace.free.nf/sitemap.xml

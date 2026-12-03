@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   avatar VARCHAR(255) DEFAULT '',
   password VARCHAR(255) NOT NULL,
   role ENUM('admin', 'manager', 'user') NOT NULL DEFAULT 'user',
-  email_verified TINYINT(1) NOT NULL DEFAULT 1,
+  email_verified TINYINT(1) NOT NULL DEFAULT 0,
   verify_token VARCHAR(64) DEFAULT NULL,
   login_count INT NOT NULL DEFAULT 0,
   email_updates TINYINT(1) NOT NULL DEFAULT 0,
@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS grounds (
 CREATE TABLE IF NOT EXISTS bookings (
   id INT AUTO_INCREMENT PRIMARY KEY,
   booking_ref VARCHAR(12) DEFAULT NULL,
+  public_token VARCHAR(40) DEFAULT NULL,
   user_id INT NOT NULL,
   ground_id INT NOT NULL,
   booking_date DATE NOT NULL,
@@ -79,6 +80,8 @@ CREATE TABLE IF NOT EXISTS bookings (
    claimed_amount DECIMAL(10,2) DEFAULT NULL,
    amount_paid DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   paid_at DATETIME DEFAULT NULL,
+  payment_verified_at DATETIME DEFAULT NULL,
+  payment_verified_by INT DEFAULT NULL,
   reminder_sent TINYINT(1) NOT NULL DEFAULT 0,
   discount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   promo_code VARCHAR(40) DEFAULT NULL,
@@ -88,9 +91,13 @@ CREATE TABLE IF NOT EXISTS bookings (
   slot_key VARCHAR(40) GENERATED ALWAYS AS (IF(status = 'cancelled', NULL, CONCAT(ground_id, '|', booking_date, '|', start_time))) STORED,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY unique_active_slot (slot_key),
+  UNIQUE KEY uq_public_token (public_token),
   KEY idx_ground_id (ground_id),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  FOREIGN KEY (ground_id) REFERENCES grounds(id) ON DELETE CASCADE
+  KEY idx_ground_date_status (ground_id, booking_date, status),
+  KEY idx_user_unpaid (user_id, status, payment_status, created_at),
+  KEY idx_booking_date (booking_date),
+  CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_bookings_ground FOREIGN KEY (ground_id) REFERENCES grounds(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS match_rsvps (
@@ -98,6 +105,8 @@ CREATE TABLE IF NOT EXISTS match_rsvps (
   booking_id INT NOT NULL,
   identity_key VARCHAR(80) NOT NULL,
   status ENUM('in','out') NOT NULL DEFAULT 'in',
+  guest_name VARCHAR(60) DEFAULT '',
+  guest_phone VARCHAR(20) DEFAULT '',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uniq_rsvp_booking_identity (booking_id, identity_key),
@@ -127,8 +136,29 @@ CREATE TABLE IF NOT EXISTS reviews (
   helpful_count INT NOT NULL DEFAULT 0,
   not_helpful_count INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_review_ground_user (ground_id, user_id),
   FOREIGN KEY (ground_id) REFERENCES grounds(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- Refunds ledger (created when a paid cancellation is approved)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS refunds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  booking_id INT NOT NULL,
+  user_id INT NOT NULL,
+  ground_id INT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  reason VARCHAR(255) DEFAULT '',
+  status ENUM('pending','approved','paid','rejected') NOT NULL DEFAULT 'pending',
+  processed_by INT DEFAULT NULL,
+  processed_at DATETIME DEFAULT NULL,
+  note VARCHAR(255) DEFAULT '',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_refund_booking (booking_id),
+  KEY idx_status_created (status, created_at),
+  FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -285,7 +315,7 @@ INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time,
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS login_attempts (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  identifier VARCHAR(150) NOT NULL,
+  identifier VARCHAR(255) NOT NULL,
   ip VARCHAR(45) NOT NULL DEFAULT '',
   attempts INT DEFAULT 0,
   locked_until DATETIME NULL,
@@ -342,7 +372,9 @@ CREATE TABLE IF NOT EXISTS favorites (
   user_id INT NOT NULL,
   ground_id INT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY favorites_user_ground (user_id, ground_id)
+  UNIQUE KEY favorites_user_ground (user_id, ground_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (ground_id) REFERENCES grounds(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------

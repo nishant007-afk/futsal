@@ -3,7 +3,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/lib/format_promo_slots.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     exit;
@@ -15,21 +15,21 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-// CSRF validation
-$token = $_GET['csrf'] ?? ($_POST['csrf_token'] ?? '');
-if (!is_string($token) || $token === '' || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+// CSRF validation. Tokens stay out of the URL; callers send a header.
+$token = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? ''));
+if ($token === '' || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Invalid session or CSRF token.']);
     exit;
 }
 
-$code = strtoupper(trim((string)($_GET['code'] ?? ($_POST['promo_code'] ?? ''))));
+$code = strtoupper(trim((string)($_POST['promo_code'] ?? ($_POST['code'] ?? ''))));
 if ($code === '') {
     echo json_encode(['ok' => false, 'error' => 'Empty promo code']);
     exit;
 }
 
-$bookingId = (int)($_GET['booking_id'] ?? ($_POST['booking_id'] ?? 0));
+$bookingId = (int)($_POST['booking_id'] ?? 0);
 if ($bookingId <= 0) {
     echo json_encode(['ok' => false, 'error' => 'Invalid booking ID']);
     exit;

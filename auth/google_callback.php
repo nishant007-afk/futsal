@@ -122,7 +122,7 @@ if ($name === '') {
     $name = explode('@', $email)[0];
 }
 
-$stmt = $conn->prepare('SELECT id, name, avatar FROM users WHERE email = ?');
+$stmt = $conn->prepare('SELECT id, name, avatar, password FROM users WHERE email = ?');
 $stmt->bind_param('s', $email);
 $stmt->execute();
 $existing = $stmt->get_result()->fetch_assoc();
@@ -148,6 +148,7 @@ if ($existing) {
 
     session_regenerate_id(true);
     $_SESSION['user_id'] = $uid;
+    $_SESSION['auth_fingerprint'] = hash('sha256', (string)$existing['password']);
     unset($_SESSION['google_oauth']);
 
     // Back to the court/date/time the player picked before signing in.

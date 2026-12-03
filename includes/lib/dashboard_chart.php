@@ -18,13 +18,6 @@ function manager_chart_days($raw): int
 /**
  * Daily booking count + net revenue for a manager's own grounds.
  *
- * KEPT (removed per request): this used to be documented as "gross revenue" and the chart
- * labelled it "gross" in the legend, tooltips and aria-labels. That was wrong: the query sums
- * `total_price - discount`, which is the amount the customer actually paid, i.e. revenue net of
- * any discount. True gross would be SUM(total_price) with the discount added back. Since the
- * figure being shown is the correct one for a manager (what they earned), only the wording
- * changed. The old label was: "gross revenue".
- *
  * @return array{days:int,max:int,total_count:int,total_rev:float,points:array}
  */
 function manager_chart_data(int $manager_id, int $days): array

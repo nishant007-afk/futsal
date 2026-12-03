@@ -12,10 +12,6 @@ function legal_pages_defaults(): array
         'about'   => [
             'title'   => 'About Us',
             'summary' => 'Connecting passionate futsal players with verified courts across Nepal.',
-            // KEPT (removed per request): the two opening paragraphs rendered as one
-            // edge-to-edge block of body text with no lead-in. They now sit in
-            // .about-hero-copy, which pages/page.php lifts into the left column of a
-            // two-column hero so the metrics sit beside them.
             'body'    => '
             <div class="about-hero-copy">
             <p class="about-lead">GoalSpace is Nepal\'s dedicated futsal discovery and court reservation platform, connecting sports enthusiasts directly with venue operators in real time.</p>
@@ -181,10 +177,6 @@ function legal_pages_defaults(): array
         'contact' => [
             'title'   => 'Contact Us',
             'summary' => 'Get in touch with the GoalSpace team for support, court onboarding, and inquiries.',
-            // KEPT (removed per request): the "Support Channels" heading and its four-item
-            // list repeated the same email addresses, phone number and Kathmandu address
-            // that the sidebar card on this very page already shows, a few hundred pixels
-            // below. The intro now runs straight into the form + channels split.
             'body'    => '
             <p>Whether you need assistance with a current booking, want to register your futsal court on our platform, or simply have feedback to share, we are here to help.</p>
 
@@ -354,16 +346,14 @@ function ground_seo_meta(array $ground): void
         . '. Check real-time availability, prices, and pay securely with GoalSpace.';
     $img = ground_cover($ground['id']);
     $page_image = $img ? absolute_url($img) : absolute_url('assets/img/icon-512.png');
-    $page_url     = absolute_url('courts/' . (int) $ground['id'] . (isset($ground['slug']) && $ground['slug'] !== '' ? '&slug=' . $ground['slug'] : ''));
+    $page_url     = absolute_url('courts/' . (int) $ground['id']);
     $og_type      = 'article';
 }
 
 function ground_detail_url(int $ground_id): string
 {
-    $slug = ground_slug($ground_id);
-    if ($slug !== '') {
-        return base_url('courts/' . $ground_id . '&slug=' . $slug);
-    }
+    // Keep the route canonical. The old "courts/12&slug=..." form is not a
+    // valid path and 404s because the router only accepts /courts/{id}.
     return base_url('courts/' . $ground_id);
 }
 
@@ -388,8 +378,7 @@ function ground_json_ld(array $ground): string
 {
     $rating = ground_rating($ground['id']);
     $img    = ground_cover($ground['id']);
-    $price  = isset($ground['price']) ? (float) $ground['price'] : 0.0;
-    $loc    = $ground['address'] ?? ($ground['city'] ?? '');
+    $price  = (float)($ground['price_per_hour'] ?? 0);
     $data   = [
         '@context' => 'https://schema.org',
         '@type'    => 'SportsActivityLocation',
@@ -398,25 +387,11 @@ function ground_json_ld(array $ground): string
         'address'  => [
             '@type'           => 'PostalAddress',
             'streetAddress'   => $ground['address'] ?? '',
-            'addressLocality' => $ground['city'] ?? '',
-            'addressRegion'   => $ground['state'] ?? '',
-            'postalCode'      => $ground['zip'] ?? '',
+            'addressLocality' => $ground['location'] ?? '',
             'addressCountry'  => 'NP',
         ],
-        'geo' => [
-            '@type'      => 'GeoCoordinates',
-            'latitude'   => $ground['lat'] ?? null,
-            'longitude'  => $ground['lng'] ?? null,
-        ],
-        'priceRange'  => $price > 0 ? '$' . number_format($price, 2) : 'Ask',
+        'priceRange'  => $price > 0 ? 'Rs ' . number_format($price, 0) : 'Ask',
         'sport'       => 'Futsal',
-        'aggregateRating' => [
-            '@type'         => 'AggregateRating',
-            'ratingValue'   => $rating['avg'] ?? null,
-            'reviewCount'   => $rating['count'] ?? 0,
-            'bestRating'    => 5,
-            'worstRating'   => 1,
-        ],
         'owner' => [
             '@type'       => 'Organization',
             'name'        => 'GoalSpace',
@@ -431,6 +406,22 @@ function ground_json_ld(array $ground): string
             'addressLocality'  => 'Kathmandu',
         ],
     ];
+    if (!empty($ground['latitude']) && !empty($ground['longitude'])) {
+        $data['geo'] = [
+            '@type'     => 'GeoCoordinates',
+            'latitude'  => (float)$ground['latitude'],
+            'longitude' => (float)$ground['longitude'],
+        ];
+    }
+    if ((int)$rating['count'] > 0 && $rating['avg'] !== null) {
+        $data['aggregateRating'] = [
+            '@type'       => 'AggregateRating',
+            'ratingValue' => $rating['avg'],
+            'reviewCount' => (int)$rating['count'],
+            'bestRating'  => 5,
+            'worstRating' => 1,
+        ];
+    }
     return render_json_ld($data);
 }
 

@@ -225,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
     if (!$groundRow) {
         $errors['ground_id'] = 'Please select a valid court.';
     }
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
+    if (!valid_booking_date($booking_date)) {
         $errors['booking_date'] = 'Please select a valid booking date.';
     } elseif ($booking_date < date('Y-m-d')) {
         $errors['booking_date'] = 'Booking date cannot be in the past.';
@@ -246,6 +246,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
     if (!$is_maintenance) {
         if ($customer_name === '') {
             $errors['customer_name'] = 'Customer or team name is required for walk-in bookings.';
+        } elseif (mb_strlen($customer_name) > 100) {
+            $errors['customer_name'] = 'Customer name must be 100 characters or fewer.';
+        }
+        if (mb_strlen($customer_phone) > 20) {
+            $errors['customer_phone'] = 'Phone number must be 20 characters or fewer.';
+        }
+        if (mb_strlen($customer_email) > 150) {
+            $errors['customer_email'] = 'Email address must be 150 characters or fewer.';
         }
         if ($customer_email !== '' && !filter_var($customer_email, FILTER_VALIDATE_EMAIL)) {
             $errors['customer_email'] = 'Enter a valid email address or leave it blank.';
@@ -298,6 +306,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                     $promo_discount = min(round((float)$promoRes['discount'], 2), $total_price);
                     $promo_stored_code = (string)$promoRes['promo']['code'];
                     $promo_stored_id = (int)$promoRes['promo']['id'];
+                    // Reserve the redemption before the booking row exists. If the
+                    // insert fails it is released again below.
+                    if (!increment_promo_usage($promo_stored_id)) {
+                        // Lost the race for the last redemption: record the walk-in
+                        // without the discount rather than failing the whole booking.
+                        $promo_discount = 0.00;
+                        $promo_stored_code = null;
+                        $promo_stored_id = null;
+                    }
                 }
             }
         }
@@ -385,21 +402,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
 
         $refPrefix = $is_maintenance ? 'MAINT-' : 'WALK-';
         $booking_ref = $refPrefix . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
+        $public_token = bin2hex(random_bytes(16));
 
         $insB = $conn->prepare(
-            'INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time, end_time, total_price, discount, promo_code, promo_id, amount_paid, payment_status, payment_type, payment_method, paid_at, status, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "confirmed", NOW())'
+            'INSERT INTO bookings (booking_ref, public_token, user_id, ground_id, booking_date, start_time, end_time, total_price, discount, promo_code, promo_id, amount_paid, payment_status, payment_type, payment_method, paid_at, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "confirmed", NOW())'
         );
-        // Types: booking_ref s, user i, ground i, date s, start s, end s, total d,
-        // discount d, promo_code s, promo_id i, amount_paid d, pay_status s,
-        // pay_type s, pay_method s, paid_at s — exactly 15 for 15 variables.
-        $insB->bind_param('siisssddsidssss', $booking_ref, $target_user_id, $ground_id, $booking_date, $start_time, $end_time, $total_price, $promo_discount, $promo_stored_code, $promo_stored_id, $amount_paid, $payment_status, $payment_type, $payMethod, $paidAt);
+        // booking_ref s, public_token s, user i, ground i, date s, start s, end s,
+        // total d, discount d, promo_code s, promo_id i, amount d, pay_status s,
+        // pay_type s, pay_method s, paid_at s — exactly 16 for 16 variables.
+        $insB->bind_param('ssiisssddsidssss', $booking_ref, $public_token, $target_user_id, $ground_id, $booking_date, $start_time, $end_time, $total_price, $promo_discount, $promo_stored_code, $promo_stored_id, $amount_paid, $payment_status, $payment_type, $payMethod, $paidAt);
 
         if ($insB->execute()) {
-            // Count this redemption toward the code's usage cap (atomic + capped).
-            if ($promo_stored_id !== null && (int)$promo_stored_id > 0) {
-                increment_promo_usage((int)$promo_stored_id);
-            }
             if ($emailRecipient && !str_ends_with($emailRecipient['email'], '@atcourt.local')) {
                 send_booking_email(
                     $emailRecipient['email'],
@@ -429,6 +443,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
             release_booking_lock((int)$ground_id, (string)$booking_date);
             redirect('manager/bookings');
         } else {
+            if ($promo_stored_id !== null && (int)$promo_stored_id > 0) {
+                decrement_promo_usage((int)$promo_stored_id);
+            }
             release_booking_lock((int)$ground_id, (string)$booking_date);
             $errors['general'] = 'Failed to create booking. A database error occurred.';
         }

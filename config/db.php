@@ -76,8 +76,48 @@ if (!empty($_SESSION['user_id'])) {
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://www.googletagmanager.com https://www.google-analytics.com; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src \'self\' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src \'self\' data: blob: https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.arcgisonline.com https://www.google-analytics.com https://*.google-analytics.com; frame-src https://maps.googleapis.com https://www.google.com https://maps.google.com https://accounts.google.com https://oauth2.googleapis.com; connect-src \'self\' https://nominatim.openstreetmap.org https://photon.komoot.io https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com; base-uri \'self\'; frame-ancestors \'self\'; object-src \'none\';');
-header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
+
+// CSP Level 3: inline <script>/<style> blocks carry a per-request nonce. Inline
+// attributes (onclick, style="") remain allowed via *-src-attr so existing
+// markup keeps working while injected script tags without the nonce are blocked.
+$cspNonce = base64_encode(random_bytes(18));
+define('CSP_NONCE', $cspNonce);
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$cspNonce' https://www.googletagmanager.com https://www.google-analytics.com; script-src-attr 'unsafe-inline'; style-src 'self' 'nonce-$cspNonce' https://fonts.googleapis.com https://cdnjs.cloudflare.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.arcgisonline.com https://www.google-analytics.com https://*.google-analytics.com; frame-src https://maps.googleapis.com https://www.google.com https://maps.google.com https://accounts.google.com https://oauth2.googleapis.com; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com; base-uri 'self'; frame-ancestors 'self'; object-src 'none';");
+if ($isHttps) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+
+// Add the nonce to every inline template block automatically. Responses that
+// declare a non-HTML content type (PDF, CSV, ICS, JSON) are left byte-for-byte
+// untouched.
+if (PHP_SAPI !== 'cli') {
+    ob_start(function (string $buffer) use ($cspNonce): string {
+        if ($buffer === '') {
+            return $buffer;
+        }
+        $contentType = '';
+        foreach (headers_list() as $headerLine) {
+            if (stripos($headerLine, 'Content-Type:') === 0) {
+                $contentType = $headerLine;
+                break;
+            }
+        }
+        if ($contentType !== '' && stripos($contentType, 'text/html') === false) {
+            return $buffer;
+        }
+        $buffer = preg_replace_callback(
+            '/<script(?![^>]*\b(?:src|nonce)\s*=)([^>]*)>/i',
+            fn(array $m): string => '<script nonce="' . $cspNonce . '"' . $m[1] . '>',
+            $buffer
+        );
+        $buffer = preg_replace_callback(
+            '/<style(?![^>]*\bnonce\s*=)([^>]*)>/i',
+            fn(array $m): string => '<style nonce="' . $cspNonce . '"' . $m[1] . '>',
+            $buffer
+        );
+        return $buffer;
+    });
+}
 header('Permissions-Policy: geolocation=(self), microphone=(), camera=()');
 
 $__reqUri = $_SERVER['REQUEST_URI'] ?? '';

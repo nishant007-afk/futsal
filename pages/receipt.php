@@ -99,7 +99,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <?php if ($booking['status'] !== 'cancelled'):
-            $matchUrl = absolute_url('match?' . (!empty($booking['booking_ref']) ? ('ref=' . urlencode($booking['booking_ref'])) : ('id=' . (int)$booking['id'])));
+            $matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$booking['id'])));
         ?>
         <div class="receipt-share-box">
             <h4><i class="fa-solid fa-users"></i> Invite teammates</h4>
@@ -115,7 +115,9 @@ require __DIR__ . '/../includes/header.php';
         <div class="receipt-actions">
             <a href="<?php echo base_url('booking/' . (int)$booking['id'] . '/receipt-pdf'); ?>" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download receipt (PDF)</a>
             <a href="<?php echo base_url('my-bookings'); ?>" class="btn btn-ghost">My bookings</a>
-            <?php if ($booking['user_id'] == $_SESSION['user_id'] && $booking['status'] === 'completed'): ?>
+            <?php if ((int)$booking['user_id'] === (int)$_SESSION['user_id']
+                && $booking['status'] === 'confirmed'
+                && strtotime($booking['booking_date'] . ' ' . $booking['start_time']) < time()): ?>
                 <a href="<?php echo base_url('courts/' . $booking['ground_id']); ?>" class="btn btn-success"><i class="fa-solid fa-star"></i> Rate this court</a>
             <?php endif; ?>
         </div>

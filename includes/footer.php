@@ -168,9 +168,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
                 if (input.value.trim() === '') {
                     var label2 = input.closest('.form-group');
                     var labelText2 = label2 ? label2.querySelector('label') : null;
-                    // KEPT (removed per request): this only looked for a visible <label>, so any field
-                    // whose label is hidden fell back to "This field" in the error message. Fields that
-                    // rely on a placeholder now expose aria-label instead, so that is checked too.
+                    // Use the accessible label when a visible label is unavailable.
                     var ariaLabel2 = input.getAttribute('aria-label');
                     var fieldLabel2 = labelText2 ? labelText2.textContent.trim()
                         : (ariaLabel2 ? ariaLabel2.trim() : 'This field');

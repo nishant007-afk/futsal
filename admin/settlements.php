@@ -148,9 +148,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
         // same period.
         $period_start = date('Y-m-d');
         $period_end = date('Y-m-d', strtotime($period_start . ' +1 month'));
-        // KEPT (removed per request): the period was set with SQL date functions,
-        // so the values were unavailable for the invoice record.
-        // $stmt = $conn->prepare('UPDATE manager_subscriptions SET setup_paid_at = CURDATE(), period_start = CURDATE(), period_end = DATE_ADD(CURDATE(), INTERVAL 1 MONTH) WHERE manager_id = ?');
         $stmt = $conn->prepare('UPDATE manager_subscriptions SET setup_paid_at = ?, period_start = ?, period_end = ? WHERE manager_id = ?');
         $stmt->bind_param('sssi', $period_start, $period_start, $period_end, $manager_id);
         if ($stmt->execute()) {
@@ -310,9 +307,7 @@ $exportUrl = function (array $over): string {
     return base_url('admin/settlements' . ($q ? '?' . http_build_query($q) : ''));
 };
 
-// KEPT (removed per request): the export iterated $managerRows, so the CSV and
-// Excel files always contained every manager no matter which pill (All / Overdue /
-// Setup unpaid / Active) was active - and no matter what the search box matched.
+// Export the same filtered rows shown in the table.
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     $rows = [['Manager', 'Email', 'Grounds', 'Setup Fee (Rs)', 'Setup Paid At', 'Monthly Fee (Rs)', 'Period Start', 'Period End', 'Last Paid At']];
     foreach ($filteredRows as $m) {

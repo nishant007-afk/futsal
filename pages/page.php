@@ -25,9 +25,6 @@ $page_title = $page['title'];
    "%MANAGER_URL%" in place made the Help page's "Become a Manager" link render as href="#". */
 $bodyHtml = sanitize_page_body(str_replace('%MANAGER_URL%', base_url('register/manager'), $page['body']));
 
-/* KEPT (removed per request): the "Last updated: September 2026" line was the first
-   thing in the body, so it read as body copy. It is now pulled out of the markup and
-   rendered as a chip beside the page heading. */
 $updatedLabel = '';
 if (preg_match('/<p class="updated-note">\s*(.*?)\s*<\/p>/is', $bodyHtml, $m)) {
     $updatedLabel = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES, 'UTF-8'));
@@ -44,12 +41,7 @@ if ($updatedLabel !== '') {
     );
 }
 
-/* Legal pages: give every <h2> a stable anchor id.
-   KEPT (removed per request): this used to also collect the headings into a $toc array
-   for the sticky "On this page" rail. The rail is gone, so the array went with it, but
-   the ids stay - the footer deep-links to #for-managers, and section-N ids mean a
-   shared link to any clause still lands in the right place. Headings that already
-   carry an id keep it. */
+/* Keep legal section IDs stable for footer and shared deep links. */
 $isLegal = in_array($slug, ['terms', 'privacy'], true);
 if ($isLegal) {
     $headingIndex = 0;
@@ -117,12 +109,6 @@ require __DIR__ . '/../includes/header.php';
     </section>
 <?php endif; ?>
 
-<?php /* KEPT (removed per request): the sticky "On this page" contents rail that sat
-       beside the legal text. Removing the rail does not mean giving up the reading
-       measure - .legal-prose keeps its 820px cap and is now simply centred in the
-       container, so the line length stays comfortable without a second column.
-       The heading ids are deliberately kept: the footer deep-links to
-       #for-managers, and shared links to a section still land correctly. */ ?>
 <?php if ($isLegal): ?>
     <div class="prose legal-prose">
         <?php echo $bodyHtml; ?>
@@ -158,11 +144,6 @@ require __DIR__ . '/../includes/header.php';
                         <?php field_error($cErrors, 'email'); ?>
                     </div>
                 </div>
-                <?php /* KEPT (removed per request): Subject used a floating label while the Topic
-                        select beside it used a static one, so the two boxes rendered at different
-                        heights with different inner padding. Both are static labels now, and
-                        .contact-form-col .form-row-2 select / input[type="text"] share one height
-                        and one padding block. */ ?>
                 <div class="grid-2 form-row-2">
                     <div class="form-group">
                         <label for="cTopic" class="form-label-static">Topic <span class="req">*</span></label>
@@ -208,7 +189,6 @@ require __DIR__ . '/../includes/header.php';
                     <span class="contact-ico"><i class="fa-solid fa-phone"></i></span>
                     <div>
                         <strong>Phone</strong>
-                        <?php /* KEPT (removed per request): the number was inert text. */ ?>
                         <a href="tel:+9779800000000">+977 9800 000 000</a>
                         <em>Sun&ndash;Fri, 9:00&ndash;18:00 NPT</em>
                     </div>

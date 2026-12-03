@@ -3,8 +3,8 @@
 /**
  * Login attempt throttling.
  * Tracks failures per identifier (email) + IP.
- * Lockout base: 60s after 5 fails, +30s per extra failure (max 10min).
- * After 10+ fails the identifier is marked suspended.
+ * Lockout base: 60s after 5 fails, +60s per extra failure (max 15min).
+ * Lockouts always expire; an identifier can never be permanently suspended.
  */
 function client_ip(): string
 {
@@ -13,8 +13,10 @@ function client_ip(): string
 
 function login_attempt_key(string $email): string
 {
-    // Include IP to prevent brute-force from single IP across many emails
-    return strtolower(trim($email)) . '|' . client_ip();
+    // Include IP to prevent brute-force from a single IP across many emails.
+    // Hash the IP suffix so a max-length email plus IPv6 still fits the column.
+    $email = strtolower(trim($email));
+    return $email . '|' . substr(hash('sha256', $email . '|' . client_ip()), 0, 40);
 }
 
 function login_lock_seconds(int $failures): int
@@ -23,7 +25,7 @@ function login_lock_seconds(int $failures): int
         return 0;
     }
     $extra = $failures - 5;
-    return min(600, 60 + $extra * 30);
+    return min(900, 60 + $extra * 60);
 }
 
 function get_login_attempt(string $key): ?array
@@ -37,9 +39,21 @@ function get_login_attempt(string $key): ?array
         return null;
     }
     if ($row['locked_until'] && strtotime($row['locked_until']) <= time()) {
-        $stmt = $conn->prepare('UPDATE login_attempts SET locked_until = NULL WHERE identifier = ?');
+        // A finished lockout resets the counter, so one old burst cannot lock
+        // the account again on the very next typo.
+        $stmt = $conn->prepare('UPDATE login_attempts SET attempts = 0, locked_until = NULL, suspended = 0 WHERE identifier = ?');
         $stmt->bind_param('s', $key);
         $stmt->execute();
+        $row['attempts'] = 0;
+        $row['locked_until'] = null;
+        $row['suspended'] = 0;
+    } elseif (!empty($row['suspended'])) {
+        // Clear legacy permanent suspensions on next read.
+        $stmt = $conn->prepare('UPDATE login_attempts SET suspended = 0, attempts = 0, locked_until = NULL WHERE identifier = ?');
+        $stmt->bind_param('s', $key);
+        $stmt->execute();
+        $row['suspended'] = 0;
+        $row['attempts'] = 0;
         $row['locked_until'] = null;
     }
     return $row;
@@ -69,18 +83,10 @@ function login_attempt_state(string $key): array
     $state = [
         'failures' => $failures,
         'locked' => false,
-        'suspended' => !empty($row['suspended']),
+        'suspended' => false,
         'lock_seconds' => 0,
         'lock_ends' => null,
     ];
-    if (!empty($row['suspended']) || $failures > 10) {
-        if (!$row['suspended'] && $failures > 10) {
-            suspend_login_identifier($key);
-        }
-        $state['suspended'] = true;
-        $state['locked'] = true;
-        return $state;
-    }
     if ($failures >= 5) {
         $lockUntil = $row['locked_until'] ? strtotime($row['locked_until']) : time() + login_lock_seconds($failures);
         $remaining = max(0, $lockUntil - time());
@@ -454,6 +460,18 @@ function delete_user_account(int $user_id, string $email): bool
             $reassign->bind_param('ii', $anonId, $user_id);
             $reassign->execute();
             $reassign->close();
+            // Keep refund history attached to the preserved booking instead of
+            // pointing at a user row that is about to be deleted.
+            try {
+                $reassignRefunds = $conn->prepare('UPDATE refunds SET user_id = ? WHERE user_id = ?');
+                if ($reassignRefunds) {
+                    $reassignRefunds->bind_param('ii', $anonId, $user_id);
+                    $reassignRefunds->execute();
+                    $reassignRefunds->close();
+                }
+            } catch (Throwable $e) {
+                error_log('delete_user_account refunds reassignment skipped: ' . $e->getMessage());
+            }
         }
     }
 

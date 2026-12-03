@@ -5,6 +5,16 @@ if (!empty($allGrounds)) {
 }
 $gridGrounds = $allGrounds;
 
+// Landing preview grid pagination: 12 courts per page on desktop, 6 on mobile
+// (the same 768px breakpoint the rest of the landing page uses). Buttons are
+// rendered for the mobile count because it needs the most pages - the desktop
+// pages are a subset and JS hides the surplus. Paged in the browser rather
+// than with SQL LIMIT because the city pills filter the whole set client-side
+// and their counts come from every active ground.
+$landingPerPage = 12;
+$landingPerPageMobile = 6;
+$landingPages = max(1, (int)ceil(count($gridGrounds) / $landingPerPageMobile));
+
 // Area counts across every active ground (feeds the hero location select)
 $areaCounts = ['Kathmandu' => 0, 'Lalitpur' => 0, 'Bhaktapur' => 0];
 $activeRows = $conn->query('SELECT location FROM grounds WHERE is_active = 1')->fetch_all(MYSQLI_ASSOC);
@@ -233,6 +243,15 @@ foreach ($gridGrounds as $g) {
                 <p>No courts found in this city for the preview grid.</p>
                 <a href="<?php echo grounds_list_url(); ?>" class="btn btn-primary btn-sm">View all courts</a>
             </div>
+            <?php if ($landingPages > 1): ?>
+                <nav class="pagination" id="landingPagination" aria-label="Landing courts pages" data-per-page="<?php echo $landingPerPage; ?>" data-per-page-mobile="<?php echo $landingPerPageMobile; ?>">
+                    <button type="button" class="page-link" data-landing-page="prev" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></button>
+                    <?php for ($i = 1; $i <= $landingPages; $i++): ?>
+                        <button type="button" class="page-link<?php echo $i === 1 ? ' active' : ''; ?>" data-landing-page="<?php echo $i; ?>"<?php echo $i === 1 ? ' aria-current="page"' : ''; ?>><?php echo $i; ?></button>
+                    <?php endfor; ?>
+                    <button type="button" class="page-link" data-landing-page="next" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></button>
+                </nav>
+            <?php endif; ?>
             <div class="section-foot center">
                 <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-lg">View all courts <i class="fa-solid fa-arrow-right"></i></a>
             </div>
@@ -420,42 +439,129 @@ document.addEventListener('DOMContentLoaded', function() {
             updateGlider(this, false);
 
             var filter = this.getAttribute('data-city') || 'all';
-            var isMobile = window.innerWidth <= 768;
-            var visibleCount = 0;
+            activeFilter = filter;
+            // A new city is a fresh result set - restart at page 1.
+            currentPage = 1;
 
             if (grid) {
                 grid.classList.toggle('is-filtered', filter !== 'all');
             }
 
-            cards.forEach(function(card) {
-                var cardCity = card.getAttribute('data-city') || '';
-                var matches = (filter === 'all' || cardCity.toLowerCase() === filter.toLowerCase());
-                if (matches) {
-                    if (isMobile && visibleCount >= 6) {
-                        card.style.display = 'none';
-                        card.classList.remove('card-visible');
-                    } else {
-                        card.style.display = '';
-                        card.classList.add('card-visible');
-                        visibleCount++;
-                    }
-                } else {
-                    card.style.display = 'none';
-                    card.classList.remove('card-visible');
-                }
-            });
-
-            if (emptyMsg) {
-                if (visibleCount === 0) {
-                    emptyMsg.style.display = 'block';
-                    emptyMsg.classList.add('is-visible');
-                } else {
-                    emptyMsg.style.display = 'none';
-                    emptyMsg.classList.remove('is-visible');
-                }
-            }
+            applyLandingPage();
         });
     });
+
+    /* ---- Landing grid pagination: filter first, then page over the matches ---- */
+    var pagination = document.getElementById('landingPagination');
+    var perPageDesktop = pagination ? (parseInt(pagination.getAttribute('data-per-page'), 10) || 12) : 12;
+    var perPageMobile = pagination ? (parseInt(pagination.getAttribute('data-per-page-mobile'), 10) || 6) : 6;
+    var activeFilter = 'all';
+    var currentPage = 1;
+
+    function perPageNow() {
+        return window.innerWidth <= 768 ? perPageMobile : perPageDesktop;
+    }
+
+    function applyLandingPage() {
+        if (!grid) return;
+        var perPage = perPageNow();
+
+        var matches = [];
+        cards.forEach(function(card) {
+            var cardCity = card.getAttribute('data-city') || '';
+            var ok = (activeFilter === 'all' || cardCity.toLowerCase() === activeFilter.toLowerCase());
+            if (ok) matches.push(card);
+        });
+
+        var totalPages = Math.max(1, Math.ceil(matches.length / perPage));
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        var start = (currentPage - 1) * perPage;
+        var end = start + perPage;
+
+        cards.forEach(function(card) {
+            card.style.display = 'none';
+            card.classList.remove('card-visible');
+        });
+        matches.slice(start, end).forEach(function(card) {
+            card.style.display = '';
+            card.classList.add('card-visible');
+        });
+
+        if (emptyMsg) {
+            if (matches.length === 0) {
+                emptyMsg.style.display = 'block';
+                emptyMsg.classList.add('is-visible');
+            } else {
+                emptyMsg.style.display = 'none';
+                emptyMsg.classList.remove('is-visible');
+            }
+        }
+
+        if (pagination) {
+            // Hide the whole control when one page holds every match.
+            pagination.style.display = totalPages > 1 ? '' : 'none';
+            var btns = pagination.querySelectorAll('[data-landing-page]');
+            btns.forEach(function(btn) {
+                var v = btn.getAttribute('data-landing-page');
+                if (v === 'prev' || v === 'next') return;
+                var n = parseInt(v, 10);
+                btn.classList.toggle('active', n === currentPage);
+                if (n === currentPage) {
+                    btn.setAttribute('aria-current', 'page');
+                } else {
+                    btn.removeAttribute('aria-current');
+                }
+                // Number buttons only exist for the unfiltered page count; when a
+                // city filter shrinks the set, surplus buttons must drop out.
+                btn.style.display = n <= totalPages ? '' : 'none';
+            });
+            var prev = pagination.querySelector('[data-landing-page="prev"]');
+            var next = pagination.querySelector('[data-landing-page="next"]');
+            if (prev) prev.disabled = currentPage <= 1;
+            if (next) next.disabled = currentPage >= totalPages;
+        }
+    }
+
+    if (pagination) {
+        pagination.addEventListener('click', function(e) {
+            var btn = e.target && e.target.closest && e.target.closest('[data-landing-page]');
+            if (!btn || btn.disabled) return;
+            var v = btn.getAttribute('data-landing-page');
+            if (v === 'prev') {
+                currentPage--;
+            } else if (v === 'next') {
+                currentPage++;
+            } else {
+                var n = parseInt(v, 10);
+                if (!n || n === currentPage) return;
+                currentPage = n;
+            }
+            applyLandingPage();
+
+            // Keep the section header in view so paging doesn't strand the user
+            // mid-grid with the controls below the fold.
+            var section = document.getElementById('courts');
+            if (section) {
+                var y = section.getBoundingClientRect().top + window.pageYOffset - 70;
+                window.scrollTo({ top: y, behavior: 'smooth' });
+            }
+        });
+    }
+
+    // Crossing the breakpoint changes how many fit on a page (12 vs 6), so
+    // re-page. Same-page resize (still desktop, still mobile) is a no-op.
+    var wasMobile = window.innerWidth <= 768;
+    window.addEventListener('resize', function() {
+        var isMobile = window.innerWidth <= 768;
+        if (isMobile !== wasMobile) {
+            wasMobile = isMobile;
+            applyLandingPage();
+        }
+    });
+
+    applyLandingPage();
 
 });
 </script>

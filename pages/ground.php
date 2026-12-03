@@ -24,7 +24,7 @@ ground_seo_meta($ground);
 $json_ld = ground_json_ld($ground);
 
 $selected_date = $_GET['date'] ?? date('Y-m-d');
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {
+if (!valid_booking_date($selected_date)) {
     $selected_date = date('Y-m-d');
 }
 // Only today .. +60 days are bookable (same window book.php enforces). A past
@@ -145,6 +145,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review_submit'])) {
             'Manager and admin accounts don\'t play at the court.',
             'Sign in with a player account to share your experience.',
             'login'
+        );
+        redirect('courts/' . (int)$ground['id']);
+    }
+    // Reviews are verified stays only: a completed booking at this court is
+    // required, so anyone cannot rate any venue.
+    if (!user_has_played((int)$ground['id'])) {
+        set_flash_error(
+            'Only players who have played here can review this court.',
+            'Reviews must be backed by a completed booking at this venue.',
+            'Book a slot, play your match, then come back to share your experience.',
+            'courts/' . (int)$ground['id']
         );
         redirect('courts/' . (int)$ground['id']);
     }

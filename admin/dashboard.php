@@ -27,10 +27,7 @@ $unpaidBookings = (int)$conn->query(
 )->fetch_assoc()['c'];
 
 $today = date('Y-m-d');
-// KEPT (removed per request): this list used to render every row it fetched, so the
-// dashboard grew without bound on a busy day. It now shows the first 10 of the day
-// and says so underneath, with a link to the full list - the count below is taken
-// from a separate COUNT so the two can never drift apart.
+// Keep the preview short; the separate count powers the link to all of today's bookings.
 $todayShown = 10;
 $todayBookingsTotal = (int)$conn->query(
     "SELECT COUNT(*) c FROM bookings b WHERE b.booking_date = '$today' AND b.status != 'cancelled'"
@@ -51,9 +48,6 @@ $todayBookings = $conn->query(
 
 $months = [];
 for ($i = 5; $i >= 0; $i--) {
-    // KEPT (removed per request): the bucket key was 'gross' and the label read "Monthly gross",
-    // but the query sums total_price - discount, which is net of discount. Renamed to 'net' so the
-    // name matches the number. The old key was 'gross' and $maxGross was $maxNet.
     $months[date('Y-m', strtotime("-$i months"))] = ['net' => 0, 'count' => 0, 'label' => date('M', strtotime("-$i months"))];
 }
 $monthRows = $conn->query(
@@ -104,10 +98,7 @@ $setupPending = $conn->query(
      LIMIT 6"
 )->fetch_all(MYSQLI_ASSOC);
 
-// KEPT (removed per request): the attention strip printed count($setupPending) as
-// the total, but that query stops at LIMIT 6 - the number could never read above 6
-// and any manager beyond the sixth was silently dropped from the headline count.
-// The total is counted separately, with no LIMIT.
+// Count all unpaid setup fees; $setupPending is only a six-manager preview.
 $setupPendingTotal = (int)$conn->query(
     "SELECT COUNT(*) c
      FROM users u
@@ -129,9 +120,6 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<?php /* KEPT (removed per request): this grid was .stat-grid on its own, which resolved to
-       `repeat(auto-fit, minmax(200px,1fr))` and broke as 4 + 2, leaving a wide empty
-       gap on the right of the second row. `.six` pins two clean rows of three. */ ?>
 <div class="stat-grid six">
     <?php /* Each KPI is a whole-card link (same .stat-link pattern as the Overdue card),
              so the card itself is the hit target - no inner stretched-link markup and no
@@ -205,7 +193,6 @@ require __DIR__ . '/../includes/header.php';
     <div class="chart-card">
         <div class="chart-title">
             <span>Revenue (last 6 months)</span>
-            <!-- KEPT (removed per request): this read "Monthly gross"; the figure is net of discount. -->
             <span class="muted" style="font-weight: 500; font-size: 13px;">Monthly net</span>
         </div>
         <div class="bar-chart is-gridlined" role="img" aria-label="Monthly net revenue">

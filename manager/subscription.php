@@ -194,26 +194,6 @@ if ($subNudgeDays >= 0):
                 </div>
             <?php endif; ?>
 
-            <!-- Action Buttons Toolbar
-                 KEPT (removed per request): "Platform Payment Details" toggled an inline panel and
-                 "Venue Checkout QR" navigated away to manager/grounds.php#panel-media, losing the
-                 billing context. Both are now in-page <dialog> overlays; only Renew stays inline
-                 because it is a real form submission.
-            <div class="sub-actions-bar">
-                <button type="button" class="btn btn-primary" id="btnToggleRenew">
-                    <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / Renew Subscription' : 'Pay & Reactivate Account'; ?>
-                </button>
-                <button type="button" class="btn btn-outline" id="btnTogglePayInfo">
-                    <i class="fa-solid fa-building-columns"></i> Platform Payment Details
-                </button>
-                <a href="<?php echo base_url('manager/grounds.php#panel-media'); ?>" class="btn btn-outline">
-                    <i class="fa-solid fa-qrcode"></i> Venue Checkout QR
-                </a>
-                <a href="<?php echo base_url('faq'); ?>" class="btn btn-ghost">
-                    <i class="fa-solid fa-circle-question"></i> Billing FAQ
-                </a>
-            </div>
-            -->
             <div class="sub-actions-bar">
                 <button type="button" class="btn btn-primary" id="btnToggleRenew">
                     <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / renew subscription' : 'Pay & reactivate account'; ?>
@@ -278,66 +258,8 @@ if ($subNudgeDays >= 0):
                 </form>
             </div>
 
-            <!-- Collapsible: Official Platform Bank / Digital Wallet Credentials
-                 KEPT (removed per request): this was an inline expanding panel toggled by
-                 #btnTogglePayInfo. The same markup now lives in the <dialog id="dlgPayInfo">
-                 at the end of the page, so nothing is fetched or lost when it opens.
-            <div class="sub-expand-panel" id="panelPayInfo" hidden>
-                <div class="sep-header">
-                    <h4><i class="fa-solid fa-wallet"></i> GoalSpace Platform Accounts for Subscription Settlement</h4>
-                    <p>Use any of the official methods below and mention your court or manager name in the remarks.</p>
-                </div>
-                <div class="payment-methods-grid">
-                    <div class="pay-method-card">
-                        <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
-                        <p class="pm-data">ID: <code>9800000000</code></p>
-                        <p class="pm-note">Name: GoalSpace Sports Pvt. Ltd.</p>
-                    </div>
-                    <div class="pay-method-card">
-                        <div class="pm-head"><i class="fa-solid fa-building-columns text-emerald"></i> <strong>Bank Transfer</strong></div>
-                        <p class="pm-data">Global IME Bank &middot; Current A/C</p>
-                        <p class="pm-note">A/C: <code>01201010009988</code> &middot; Kathmandu Branch</p>
-                    </div>
-                    <div class="pay-method-card">
-                        <div class="pm-head"><i class="fa-solid fa-clock text-amber"></i> <strong>Verification Timeline</strong></div>
-                        <p class="pm-data">Confirmed within 2 hours</p>
-                        <p class="pm-note">Need instant help? Contact admin via <a href="<?php echo base_url('contact'); ?>">Support</a></p>
-                    </div>
-                </div>
-            </div>
-            -->
         </div>
 
-        <!-- Recent Invoices / Payment History
-             KEPT (removed per request): the four marketing cards below ("Included in Your
-             Partner Tier") were static sales copy sitting on the billing page, where managers
-             come to reconcile payments. They are kept here in full and can be restored.
-        <div class="sub-features-section">
-            <h3 class="section-title">Included in Your Partner Tier</h3>
-            <div class="sub-features-grid">
-                <div class="sub-feature-card">
-                    <div class="sfc-icon"><i class="fa-solid fa-layer-group"></i></div>
-                    <h4>Unlimited Court Management</h4>
-                    <p>List and organize all pitches, indoor turfs, and court variants under a unified manager dashboard.</p>
-                </div>
-                <div class="sub-feature-card">
-                    <div class="sfc-icon"><i class="fa-solid fa-percent"></i></div>
-                    <h4>0% Booking Commission</h4>
-                    <p>Keep 100% of player payments. Direct on-site cash and your own custom QR collections incur zero fees.</p>
-                </div>
-                <div class="sub-feature-card">
-                    <div class="sfc-icon"><i class="fa-solid fa-bolt"></i></div>
-                    <h4>Real-time Slot Engine</h4>
-                    <p>Automatic collision prevention prevents double-bookings, with customizable interval durations and blackout dates.</p>
-                </div>
-                <div class="sub-feature-card">
-                    <div class="sfc-icon"><i class="fa-solid fa-chart-line"></i></div>
-                    <h4>Revenue & Analytics</h4>
-                    <p>Track occupancy rates, popular game hours, customer contact lists, and export comprehensive booking records.</p>
-                </div>
-            </div>
-        </div>
-        -->
         <div class="sub-invoices-section">
             <div class="sub-invoices-head">
                 <h3 class="section-title">Recent invoices</h3>
@@ -818,20 +740,6 @@ if ($subNudgeDays >= 0):
 document.addEventListener('DOMContentLoaded', function () {
     var btnRenew = document.getElementById('btnToggleRenew');
     var panelRenew = document.getElementById('panelRenew');
-
-    // KEPT (removed per request): payment details used to toggle #panelPayInfo inline, and
-    // the checkout QR used to be a link to manager/grounds.php#panel-media. Both are now
-    // native <dialog> overlays opened by [data-open-dialog].
-    // var btnPayInfo = document.getElementById('btnTogglePayInfo');
-    // var panelPayInfo = document.getElementById('panelPayInfo');
-    // if (btnPayInfo && panelPayInfo) {
-    //     btnPayInfo.addEventListener('click', function () {
-    //         panelPayInfo.hidden = !panelPayInfo.hidden;
-    //         if (!panelPayInfo.hidden) {
-    //             panelPayInfo.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    //         }
-    //     });
-    // }
 
     if (btnRenew && panelRenew) {
         btnRenew.addEventListener('click', function () {

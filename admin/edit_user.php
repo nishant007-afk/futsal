@@ -32,14 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Enter a valid email address.';
-    } elseif (strtolower($email) !== strtolower($user['email'])) {
-        $dupCheck = $conn->prepare('SELECT id FROM users WHERE email = ? AND id != ?');
-        $dupCheck->bind_param('si', $email, $id);
-        $dupCheck->execute();
-        if ($dupCheck->get_result()->num_rows > 0) {
-            $errors['email'] = 'That email is already taken by another account.';
-        }
-        $dupCheck->close();
+    } elseif (strcasecmp($email, $user['email']) !== 0) {
+        // An admin cannot verify someone else's inbox. Require the user to
+        // change it from Account Settings, where the new address gets an OTP.
+        $errors['email'] = 'Email changes must be made by the user from Account Settings so the new address can be verified.';
+        $email = $user['email'];
     }
     if (strlen($phone) > 20) {
         $errors['phone'] = 'Phone number is too long.';

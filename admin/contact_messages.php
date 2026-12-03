@@ -121,12 +121,6 @@ if (isset($_GET['export'])) {
     export_csv($csv, 'contact-messages.csv');
 }
 
-// KEPT (removed per request): the "All (n)" tab read count($messages), which is the
-// size of the *active* filter - so on ?filter=open the "All" tab advertised the open
-// count. These are the real per-view totals, straight from the table, so each tab
-// states how many rows it will actually show. Prepared like the query above, because
-// ->get_result() only exists on a statement - $conn->query() already hands back a
-// mysqli_result.
 $stmt = $conn->prepare(
     'SELECT COUNT(*) AS all_n,
             COALESCE(SUM(is_resolved = 0), 0) AS open_n,
@@ -172,14 +166,6 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<?php /* KEPT (removed per request): All / Open / Login locked used to sit in the same
-        .actions row as Export CSV as `btn btn-outline btn-sm`, with the active one
-        flipped to btn-primary. That put a view filter and a real action in the same
-        group and gave the active filter no container to sit in. Export CSV now stands
-        alone in .actions, and the views are a .subtabs tab group below - the same
-        component admin/announce.php already uses.
-        (Update: ?filter=resolved - which the backend always supported - is now
-        surfaced as a "Resolved" tab too.) */ ?>
 <nav class="subtabs" aria-label="Message views">
     <a class="subtab<?php echo $filter === 'all' ? ' is-active' : ''; ?>" href="<?php echo e(qs_url('admin/contact-messages', ['filter' => ''])); ?>"<?php echo $filter === 'all' ? ' aria-current="page"' : ''; ?>>
         <i class="fa-solid fa-layer-group" aria-hidden="true"></i> All <span class="subtab-count"><?php echo (int)$msgCounts['all_n']; ?></span>
@@ -214,15 +200,6 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$allMessages): ?>
     <div class="empty reveal"><span class="big"><i class="fa-regular fa-envelope-open"></i></span><h3>No contact messages</h3><p>Messages from the contact form will appear here.</p></div>
 <?php else: ?>
-    <?php /* KEPT (removed per request): the card was built from the shared .mbooking
-            primitives (.mbooking-head / .mbooking-meta / .mbooking-side), so the sender
-            name, email, user id and timestamp sat in a column to the right of the body
-            text while the resolve and delete buttons sat in a third column with a
-            128px min-width each. It now uses its own .msgcard shell: subject, then the
-            metadata directly beneath it, and a compact icon-button group in the
-            top-right. The .mbooking primitives are untouched - bookings_table_html()
-            still renders those, so restyling them here would have moved the booking
-            cards too. */ ?>
     <?php /* Bulk resolve/delete. The per-card resolve/delete buttons submit their own
              (hidden) forms rendered below via the HTML form="" attribute, so no <form>
              is nested inside this bulk form - nesting one would make the parser drop

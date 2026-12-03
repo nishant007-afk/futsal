@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($code === '') {
             $errors['code'] = 'Enter the 6-digit code from your email.';
         } elseif (verify_otp($email, 'login', $code)) {
-            $stmt = $conn->prepare('SELECT id, name, role FROM users WHERE id = ? AND email = ?');
+            $stmt = $conn->prepare('SELECT id, name, role, password FROM users WHERE id = ? AND email = ?');
             $stmt->bind_param('is', $pending['user_id'], $email);
             $stmt->execute();
             $user = $stmt->get_result()->fetch_assoc();
@@ -87,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['pending_2fa_login'], $_SESSION['pending_login']);
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int)$user['id'];
+            $_SESSION['auth_fingerprint'] = hash('sha256', (string)$user['password']);
             if ($rememberMe) {
                 $_SESSION['remember_me'] = true;
                 unset($_SESSION['last_activity']);

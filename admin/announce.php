@@ -22,8 +22,7 @@ function announce_scope_count(string $scope): int
         $stmt->bind_param('s', $role);
     }
     $stmt->execute();
-    $n = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
-    return min(500, $n);
+    return (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
 }
 
 /* ------------------------------------------------------------------
@@ -159,9 +158,6 @@ require __DIR__ . '/../includes/header.php';
     <p class="muted">Broadcast notification and email to platform users.</p>
 </div>
 
-<?php /* KEPT (removed per request): these two broadcasts were separate top-level nav
-       entries ("Announce" and "Announce update") with no visible relationship between
-       them. They are now one Platform Settings section with two sub-tabs. */ ?>
 <nav class="subtabs" aria-label="Broadcast type">
     <a class="subtab is-active" href="<?php echo base_url('admin/announce'); ?>" aria-current="page"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> General announcement</a>
     <a class="subtab" href="<?php echo base_url('admin/notify-policy'); ?>"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> Policy update notice</a>

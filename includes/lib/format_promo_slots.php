@@ -49,7 +49,7 @@ function validate_promo_code(string $code, float $total, int $ground_id, ?int $u
     }
     // Prevent coupon abuse: each user can only redeem a promo code once across active bookings
     if ($user_id !== null && $user_id > 0) {
-        $uStmt = $conn->prepare('SELECT COUNT(*) FROM bookings WHERE promo_id = ? AND user_id = ? AND status != "cancelled" AND payment_status IN ("partial", "paid")');
+        $uStmt = $conn->prepare('SELECT COUNT(*) FROM bookings WHERE promo_id = ? AND user_id = ? AND status != "cancelled"');
         $uStmt->bind_param('ii', $promo['id'], $user_id);
         $uStmt->execute();
         $uStmt->bind_result($priorUses);
@@ -101,6 +101,65 @@ function platform_promo_codes(): array
     global $conn;
     $res = $conn->query('SELECT * FROM promo_codes WHERE manager_id IS NULL AND is_active = 1 ORDER BY id DESC');
     return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+}
+
+function valid_booking_date(string $date): bool
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        return false;
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $date);
+    return $dt !== false && $dt->format('Y-m-d') === $date;
+}
+
+/**
+ * Unguessable public token for the invite/ICS links. Tokens are generated
+ * lazily for bookings created before public_token existed.
+ */
+function booking_public_token(int $booking_id): string
+{
+    global $conn;
+    if ($booking_id <= 0) {
+        return '';
+    }
+    $stmt = $conn->prepare('SELECT public_token FROM bookings WHERE id = ? LIMIT 1');
+    $stmt->bind_param('i', $booking_id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    $token = trim((string)($row['public_token'] ?? ''));
+    if ($token !== '') {
+        return $token;
+    }
+    $token = bin2hex(random_bytes(16));
+    $upd = $conn->prepare('UPDATE bookings SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = "")');
+    $upd->bind_param('si', $token, $booking_id);
+    $upd->execute();
+    $upd->close();
+    return $token;
+}
+
+function booking_public_url(int $booking_id): string
+{
+    $token = booking_public_token($booking_id);
+    return base_url('match?token=' . urlencode($token));
+}
+
+/** Count recent unpaid checkout holds so one account cannot hoard the schedule. */
+function active_unpaid_booking_count(int $user_id, int $window_minutes = 120): int
+{
+    global $conn;
+    $stmt = $conn->prepare(
+        'SELECT COUNT(*) AS c FROM bookings
+         WHERE user_id = ? AND status = "confirmed" AND payment_status = "unpaid"
+           AND payment_method = "online"
+           AND created_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE)'
+    );
+    $stmt->bind_param('ii', $user_id, $window_minutes);
+    $stmt->execute();
+    $count = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
+    return $count;
 }
 
 function slot_is_taken(int $ground_id, string $booking_date, string $start_time): bool

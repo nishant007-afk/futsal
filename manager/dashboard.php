@@ -16,43 +16,9 @@ $idList = implode(',', $ids ?: [0]);
 
 $totalGrounds = count($myGrounds);
 $todayBookings = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND status != 'cancelled'")->fetch_assoc()['c'];
-// KEPT (removed per request): $paidCount used to be an all-time paid count that was
-// queried but never rendered. It now scopes to TODAY so the line under
-// "Bookings Today" reports the same set as the card above it.
+// Match the paid count to the bookings shown for today.
 $paidCount = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND payment_status = 'paid' AND status != 'cancelled'")->fetch_assoc()['c'];
 $revenue = $conn->query("SELECT COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) s FROM bookings WHERE ground_id IN ($idList) AND status != 'cancelled'")->fetch_assoc()['s'];
-
-// KEPT (removed per request): the chart window was computed inline here, which meant the
-// server-rendered chart and the new JSON endpoint had to be kept in sync by hand. Both now
-// call manager_chart_data() in includes/lib/dashboard_chart.php.
-// $startDate = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
-// $countsQuery = $conn->query("
-//     SELECT booking_date, COUNT(*) c, COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) rev
-//     FROM bookings
-//     WHERE ground_id IN ($idList)
-//       AND booking_date >= '$startDate'
-//       AND booking_date <= CURDATE()
-//       AND status != 'cancelled'
-//     GROUP BY booking_date
-// ");
-// $dateCounts = [];
-// $dateRevs = [];
-// if ($countsQuery) {
-//     while ($row = $countsQuery->fetch_assoc()) {
-//         $dateCounts[$row['booking_date']] = (int)$row['c'];
-//         $dateRevs[$row['booking_date']] = (float)$row['rev'];
-//     }
-// }
-// $weekDays = [];
-// $weekMax = 1;
-// for ($d = $days - 1; $d >= 0; $d--) {
-//     $day = date('Y-m-d', strtotime("-$d days"));
-//     $c = $dateCounts[$day] ?? 0;
-//     $r = $dateRevs[$day] ?? 0.0;
-//     $weekDays[] = ['day' => date('D', strtotime($day)), 'short' => date('M j', strtotime($day)), 'count' => $c, 'rev' => $r];
-//     if ($c > $weekMax) { $weekMax = $c; }
-// }
-// $weekRevenue = (float)$conn->query("SELECT COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) s FROM bookings WHERE ground_id IN ($idList) AND booking_date >= CURDATE() - INTERVAL " . ($days - 1) . " DAY AND booking_date <= CURDATE() AND status != 'cancelled'")->fetch_assoc()['s'];
 
 $chart = manager_chart_data((int)$_SESSION['user_id'], $days);
 $weekDays = $chart['points'];
@@ -62,8 +28,7 @@ $subStatus = subscription_status((int)$_SESSION['user_id']);
 $setupFee = manager_setup_fee();
 $monthlyFee = manager_monthly_fee();
 
-// Today's full list: fetch all rows, then show the first 6 with an honest
-// "…and N more" link when anything is cut off (the old LIMIT 6 hid the rest).
+// Keep the preview to six rows and link to the full list when needed.
 $todayAll = $conn->query(
     "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
             b.payment_status, b.amount_paid, b.payment_method, b.created_at,
@@ -200,17 +165,10 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
      data-endpoint="<?php echo base_url('manager/dashboard-chart'); ?>">
     <div class="chart-legend">
         <span id="dashChartRangeLabel">Last <?php echo $days; ?> days</span>
-        <!-- KEPT (removed per request): this read "... gross &middot; N bookings", but the figure is
-             SUM(total_price - discount), i.e. net of discount. Relabelled rather than recomputed. -->
         <span class="strong" id="dashChartTotals"><?php echo format_price($weekRevenue); ?> net &middot; <?php echo (int)array_sum(array_column($weekDays, 'count')); ?> bookings</span>
     </div>
     <div class="chart-range" role="group" aria-label="Chart date range">
         <?php foreach ([7 => '7 days', 14 => '14 days', 30 => '30 days'] as $rangeDays => $rangeLabel): ?>
-            <!-- KEPT (removed per request): these were plain <a href> links, so changing range
-                 reloaded the whole dashboard. Now buttons handled by the JSON endpoint. The href is
-                 retained as a no-JS fallback so the page still works without JavaScript.
-            <a href="<?php echo base_url('manager/dashboard?days=' . $rangeDays); ?>" class="cr-link<?php echo $days === $rangeDays ? ' active' : ''; ?>"><?php echo $rangeLabel; ?></a>
-            -->
             <button type="button"
                     class="cr-link<?php echo $days === $rangeDays ? ' active' : ''; ?>"
                     data-chart-days="<?php echo $rangeDays; ?>"
@@ -218,19 +176,6 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
                     aria-pressed="<?php echo $days === $rangeDays ? 'true' : 'false'; ?>"><?php echo $rangeLabel; ?></button>
         <?php endforeach; ?>
     </div>
-
-    <!-- KEPT (removed per request): flat bar row with a native title tooltip and no scale.
-    <div class="bar-chart" role="img" aria-label="Bookings per day for the last <?php echo $days; ?> days">
-        <?php foreach ($weekDays as $wd): ?>
-            <?php $pct = $weekMax > 0 ? (int)round(($wd['count'] / $weekMax) * 100) : 0; ?>
-            <div class="bar-group" title="<?php echo (int)$wd['count']; ?> bookings &middot; <?php echo format_price($wd['rev']); ?>">
-                <div class="bar-track"><div class="bar-fill" style="height:<?php echo max($pct, 6); ?>%;"></div></div>
-                <div class="bar-value"><?php echo (int)$wd['count']; ?></div>
-                <div class="bar-label"><?php echo e($wd['short']); ?></div>
-            </div>
-        <?php endforeach; ?>
-    </div>
-    -->
 
     <div class="bar-chart-frame">
         <div class="bar-axis" id="dashChartAxis" aria-hidden="true">
@@ -382,9 +327,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
         });
     });
 
-    /* Custom tooltip: date, bookings and net revenue for the hovered day.
-       KEPT (removed per request): the tooltip line read "... gross revenue"; the value is
-       SUM(total_price - discount), so it is net of discount. */
+    /* Tooltip shows the date, booking count, and net revenue. */
     function showTip(group) {
         tipEl.innerHTML =
             '<strong>' + group.dataset.label + '</strong>' +

@@ -67,6 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             session_regenerate_id(true);
             $_SESSION['user_id'] = $uid;
+            $fpStmt = $conn->prepare('SELECT password FROM users WHERE id = ?');
+            $fpStmt->bind_param('i', $uid);
+            $fpStmt->execute();
+            $fpRow = $fpStmt->get_result()->fetch_assoc();
+            if ($fpRow) {
+                $_SESSION['auth_fingerprint'] = hash('sha256', (string)$fpRow['password']);
+            }
             unset($_SESSION['google_pending']);
             set_flash('success', 'Welcome to GoalSpace, ' . $gName . '! Your account is ready.');
             // Keep the player's saved court/date/time if they started there.

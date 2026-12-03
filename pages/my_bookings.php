@@ -89,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                 // single NOW() cutoff: sessions inside the 24h window keep the 50%
                 // fee, and the clock is PHP's (MySQL may run in another timezone).
                 $cancelIds = [];
+                $refundByBooking = [];
                 $totalRefund = 0.0;
                 $skippedStarted = 0;
                 foreach ($seriesRows as $seriesRow) {
@@ -102,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                         continue;
                     }
                     $cancelIds[] = (int)$seriesRow['id'];
+                    $refundByBooking[(int)$seriesRow['id']] = (float)$rowPolicy['refund'];
                     $totalRefund += (float)$rowPolicy['refund'];
                 }
 
@@ -125,6 +127,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                             }
                             if ((int)($seriesRow['promo_id'] ?? 0) > 0) {
                                 decrement_promo_usage((int)$seriesRow['promo_id']);
+                            }
+                            if (!empty($refundByBooking[(int)$seriesRow['id']])) {
+                                create_booking_refund((int)$seriesRow['id'], (float)$refundByBooking[(int)$seriesRow['id']], 'Customer cancellation (series)');
                             }
                             notify_waitlist_freed(
                                 (int)$target['ground_id'],
@@ -181,6 +186,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             if ($stmt->execute() && $stmt->affected_rows > 0) {
                 if ((int)($target['promo_id'] ?? 0) > 0) {
                     decrement_promo_usage((int)$target['promo_id']);
+                }
+                if ($policy['refund'] > 0) {
+                    create_booking_refund($booking_id, (float)$policy['refund'], 'Customer cancellation');
                 }
                 notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
                 notify_user((int)$_SESSION['user_id'], 'Booking cancelled', 'Your booking was cancelled.', 'fa-circle-xmark', 'booking/' . $booking_id);

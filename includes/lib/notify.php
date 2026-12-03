@@ -147,7 +147,9 @@ function booking_email_html(string $heading, array $rows = [], string $note = ''
  */
 function send_booking_email(string $to, string $subject, string $heading, array $rows = [], string $note = '', string $name = ''): bool
 {
-    return send_mail($to, $subject, booking_email_html($heading, $rows, $note, $name), true);
+    // Never block a booking/payment request on SMTP. The worker sends these in
+    // the background (php tools/queue_worker.php).
+    return queue_email($to, $subject, booking_email_html($heading, $rows, $note, $name));
 }
 
 /**
@@ -200,18 +202,25 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
     elseif ($scope === 'users')  { $where = "WHERE role = 'user'"; }
     // scope === 'all' applies no filter
 
-    $res = $conn->query('SELECT id,email,name FROM users ' . $where . ' LIMIT 500');
-    if ($res === false) {
-        return 0;
-    }
-
+    $lastId = 0;
     $sent = 0;
-    while ($u = $res->fetch_assoc()) {
+    while (true) {
+        $batchSql = 'SELECT id,email,name FROM users ' . ($where !== '' ? $where . ' AND ' : 'WHERE ') . 'id > ? ORDER BY id ASC LIMIT 500';
+        $batch = $conn->prepare($batchSql);
+        $batch->bind_param('i', $lastId);
+        $batch->execute();
+        $batchRows = $batch->get_result()->fetch_all(MYSQLI_ASSOC);
+        $batch->close();
+        if (!$batchRows) {
+            break;
+        }
+
+    foreach ($batchRows as $u) {
+        $lastId = (int)$u['id'];
         // 1) in-app notification -> appears in the notifications tab (bell)
         notify_user((int)$u['id'], 'Legal pages updated', $summary, 'fa-circle-info', 'pages/page.php?slug=' . $firstSlug);
 
         // 2) ONE combined email per user (both policies in the same message)
-        // Capped at 500 recipients per run.
         $subject = 'GoalSpace update: ' . $labelText;
         $userName = $u['name'] ?: 'there';
         $greeting = 'Hi ' . $userName . ',';
@@ -232,6 +241,7 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
         queue_email($u['email'], $subject, $htmlMsg);
         $sent++;
     }
+    }
     return $sent;
 }
 
@@ -243,14 +253,21 @@ function notify_announcement(string $subject, string $message, string $scope = '
     elseif ($scope === 'managers'){ $where = "WHERE role = 'manager'"; }
     elseif ($scope === 'users')  { $where = "WHERE role = 'user'"; }
 
-    // Capped per run to avoid SMTP timeouts on large bases.
-    $res = $conn->query('SELECT id,email,name FROM users ' . $where . ' LIMIT 500');
-    if ($res === false) {
-        return 0;
-    }
-
+    $lastId = 0;
     $sent = 0;
-    while ($u = $res->fetch_assoc()) {
+    while (true) {
+        $batchSql = 'SELECT id,email,name FROM users ' . ($where !== '' ? $where . ' AND ' : 'WHERE ') . 'id > ? ORDER BY id ASC LIMIT 500';
+        $batch = $conn->prepare($batchSql);
+        $batch->bind_param('i', $lastId);
+        $batch->execute();
+        $batchRows = $batch->get_result()->fetch_all(MYSQLI_ASSOC);
+        $batch->close();
+        if (!$batchRows) {
+            break;
+        }
+
+    foreach ($batchRows as $u) {
+        $lastId = (int)$u['id'];
         notify_user((int)$u['id'], $subject, $message, 'fa-bullhorn');
         if ($sendMail) {
             $greeting = 'Hello ' . ($u['name'] ?: 'there') . ',';
@@ -260,6 +277,7 @@ function notify_announcement(string $subject, string $message, string $scope = '
             queue_email($u['email'], $subject, $htmlBody);
         }
         $sent++;
+    }
     }
     return $sent;
 }

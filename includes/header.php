@@ -22,22 +22,11 @@ if (in_array($active, ['ground.php', 'courts.php', 'book.php', 'payment.php', 'r
 }
 
 $scriptDir = basename(dirname($_SERVER['SCRIPT_NAME']));
-// KEPT (removed per request): the admin console rendered a fixed left sidebar and
-// $has_sidebar reserved 260px of horizontal padding for it.
-//     $has_sidebar = $site_user && $site_user['role'] === 'admin' && in_array($scriptDir, ['admin'], true);
-// The admin console now uses the top navbar with dropdown submenus, so nothing is
-// reserved. The class is still added so .has-sidebar rules stay reachable, and
-// `body.has-sidebar.adm-topnav` cancels the old padding.
-$has_sidebar = false;
 $is_admin_console = $site_user && $site_user['role'] === 'admin' && in_array($scriptDir, ['admin'], true);
 
 // Admin top navigation. Each entry is either a direct link or a titled group of
 // dropdown links. 'match' lists the script basenames that light the item up, so
 // sub-pages (edit_user.php, notify_policy.php) highlight their parent section.
-// KEPT (removed per request): every item carried a 'sub' line ("Every venue on the
-// platform") and its own 'icon'. The dropdown is now a flat list of page names, so
-// both keys are gone. The group-level 'icon' stays: that is the glyph in the parent
-// button, which is still wanted.
 $admNav = [
     [
         'label' => 'Dashboard', 'icon' => 'fa-solid fa-gauge-high',
@@ -58,6 +47,7 @@ $admNav = [
         'items' => [
             ['label' => 'User Accounts', 'href' => 'admin/users', 'match' => ['users.php', 'edit_user.php']],
             ['label' => 'Manager Subscriptions', 'href' => 'admin/settlements', 'match' => ['settlements.php']],
+            ['label' => 'Refunds', 'href' => 'admin/refunds', 'match' => ['refunds.php']],
             ['label' => 'Platform Promo Codes', 'href' => 'admin/promos', 'match' => ['promos.php']],
         ],
     ],
@@ -71,12 +61,6 @@ $admNav = [
         ],
     ],
 ];
-
-// KEPT (removed per request): the $admCrumbs breadcrumb trail and the .adm-crumbs bar
-// it rendered. The bar showed a small page name on the left and $page_title on the
-// right, directly under a navbar that already carries the same words - and every admin
-// page sets its own <h1> plus a back arrow, so the row only ever duplicated them.
-// The page's own title is now the single heading.
 
 $role_label = $site_user ? ucfirst($site_user['role']) : '';
 $body_role = $site_user ? $site_user['role'] : 'guest';
@@ -243,6 +227,20 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url('assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css')); ?>">
+    <?php foreach ([
+        'style-browse.css',
+        'style-forms-admin.css',
+        'style-courts-pages.css',
+        'style-responsive-theme.css',
+        'style-refinements.css',
+        'style-product-suites.css',
+        'style-notifications-public.css',
+        'style-late-overrides.css',
+        'style-booking-mobile.css',
+        'style-final-pages.css',
+    ] as $css_module): ?>
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/' . $css_module . '?v=' . filemtime(__DIR__ . '/../assets/css/' . $css_module)); ?>">
+    <?php endforeach; ?>
     <?php if (in_array($active, ['index.php', '/', ''], true) && !$site_user): ?>
     <link rel="preload" as="image" href="<?php echo base_url('assets/img/hero-futsal-play.webp'); ?>" type="image/webp" fetchpriority="high">
     <?php endif; ?>
@@ -327,7 +325,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
             <?php endif; ?>
         </nav>
 
-        <div class="nav-auth">
+        <div class="nav-auth<?php echo $site_user ? ' nav-auth-icons' : ''; ?>">
             <?php if ($site_user): ?>
                 <?php $bellNotifications = user_notifications((int)$site_user['id'], 4); ?>
                 <div class="bell-wrap" id="bellWrap">
@@ -406,54 +404,14 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                     </div>
                 </div>
             <?php else: ?>
-                <a href="<?php echo base_url('register'); ?>" class="btn btn-primary btn-sm nav-get-started">Get Started</a>
+                <a href="<?php echo base_url('login'); ?>" class="btn btn-outline btn-sm">Log in</a>
+                <a href="<?php echo base_url('register'); ?>" class="btn btn-primary btn-sm">Sign up</a>
             <?php endif; ?>
         </div>
 
         <button class="nav-toggle" id="navToggle" aria-label="Menu"><i class="fa-solid fa-bars-staggered"></i></button>
     </div>
 </header>
-
-<?php if ($has_sidebar): ?>
-<!-- KEPT (removed per request): persistent desktop sidebar for manager and admin consoles.
-     The admin console now navigates through the top navbar dropdowns plus the
-     breadcrumb row below, which returns the horizontal space to data tables,
-     metrics and charts. This markup is inert: $has_sidebar is false.
-     <nav class="nav" id="mainNav" aria-label="Main navigation">
-         <div class="nav-sidebar-head">
-             <a href="<?php echo base_url('/'); ?>" class="brand" aria-label="GoalSpace home">
-                 <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
-                 <span class="brand-name">GoalSpace</span>
-             </a>
-             <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="true">
-                 <i class="fa-solid fa-angles-left"></i>
-             </button>
-         </div>
-         <?php if ($site_user && $site_user['role'] === 'admin'): ?>
-             <a href="<?php echo base_url('admin/dashboard'); ?>" class="<?php echo $active === 'dashboard.php' ? 'active' : ''; ?>"><i class="fa-solid fa-house"></i> <span class="nav-label">Home</span></a>
-             <a href="<?php echo base_url('admin/users'); ?>" class="<?php echo $active === 'users.php' ? 'active' : ''; ?>"><i class="fa-solid fa-users"></i> <span class="nav-label">Users</span></a>
-             <a href="<?php echo base_url('admin/grounds'); ?>" class="<?php echo $active === 'grounds.php' ? 'active' : ''; ?>"><i class="fa-solid fa-store"></i> <span class="nav-label">Grounds</span></a>
-             <a href="<?php echo base_url('admin/bookings'); ?>" class="<?php echo $active === 'bookings.php' ? 'active' : ''; ?>"><i class="fa-solid fa-list-check"></i> <span class="nav-label">Bookings</span></a>
-             <a href="<?php echo base_url('admin/announce'); ?>" class="<?php echo $active === 'announce.php' ? 'active' : ''; ?>"><i class="fa-solid fa-bullhorn"></i> <span class="nav-label">Announce</span></a>
-             <a href="<?php echo base_url('admin/settlements'); ?>" class="<?php echo $active === 'settlements.php' ? 'active' : ''; ?>"><i class="fa-solid fa-hand-holding-dollar"></i> <span class="nav-label">Billing</span></a>
-             <a href="<?php echo base_url('admin/contact-messages'); ?>" class="<?php echo $active === 'contact_messages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-inbox"></i> <span class="nav-label">Messages</span></a>
-             <a href="<?php echo base_url('admin/pages'); ?>" class="<?php echo $active === 'pages.php' ? 'active' : ''; ?>"><i class="fa-solid fa-file-pen"></i> <span class="nav-label">Legal pages</span></a>
-             <a href="<?php echo base_url('admin/notify-policy'); ?>" class="<?php echo $active === 'notify_policy.php' ? 'active' : ''; ?>"><i class="fa-solid fa-paper-plane"></i> <span class="nav-label">Announce update</span></a>
-         <?php endif; ?>
-         <a href="<?php echo base_url('faq'); ?>" class="nav-faq <?php echo $active === 'faq.php' ? 'active' : ''; ?>"><i class="fa-solid fa-circle-question"></i> <span class="nav-label">FAQ</span></a>
-         <div class="nav-sidebar-foot">
-             <div class="nsf-wrap">
-                 <p class="nsf-meta">GoalSpace &middot; v1.0</p>
-             </div>
-         </div>
-     </nav>
--->
-<?php endif; ?>
-
-<?php /* KEPT (removed per request): the .adm-crumbs orientation row ("Dashboard / Operations /
-        Grounds & Courts" on the left, $page_title on the right). Each admin page already
-        renders its own <h1> and a back arrow, so the row was a second, smaller heading
-        carrying the same words. See the note where $admCrumbs used to be defined. */ ?>
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
     <?php

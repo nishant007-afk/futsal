@@ -5,12 +5,40 @@ require_admin();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_ground'])) {
     verify_csrf();
     $id = (int)$_POST['delete_ground'];
-    $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ?');
-    $stmt->bind_param('i', $id);
-    if ($stmt->execute() && $stmt->affected_rows > 0) {
-        set_flash('success', 'Court deleted.');
+    $future = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE ground_id = ? AND status = "confirmed" AND (booking_date > CURDATE() OR (booking_date = CURDATE() AND start_time >= CURTIME()))');
+    $future->bind_param('i', $id);
+    $future->execute();
+    $futureCount = (int)($future->get_result()->fetch_assoc()['c'] ?? 0);
+    $future->close();
+    $total = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE ground_id = ?');
+    $total->bind_param('i', $id);
+    $total->execute();
+    $bookingCount = (int)($total->get_result()->fetch_assoc()['c'] ?? 0);
+    $total->close();
+
+    if ($futureCount > 0) {
+        set_flash_error(
+            'This court still has upcoming bookings.',
+            'Deleting it would erase ' . $futureCount . ' confirmed reservation(s) and their payment history.',
+            'Cancel or move those bookings first, or set the court to Inactive.',
+            'admin/grounds'
+        );
+    } elseif ($bookingCount > 0) {
+        $stmt = $conn->prepare('UPDATE grounds SET is_active = 0 WHERE id = ?');
+        $stmt->bind_param('i', $id);
+        if ($stmt->execute() && $stmt->affected_rows > 0) {
+            set_flash('success', 'Court archived and hidden. Its booking and payment history is preserved.');
+        } else {
+            set_flash('error', 'Could not archive court.');
+        }
     } else {
-        set_flash('error', 'Could not delete court.');
+        $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ?');
+        $stmt->bind_param('i', $id);
+        if ($stmt->execute() && $stmt->affected_rows > 0) {
+            set_flash('success', 'Court deleted.');
+        } else {
+            set_flash('error', 'Could not delete court.');
+        }
     }
     redirect('admin/grounds');
 }

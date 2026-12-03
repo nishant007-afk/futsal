@@ -41,8 +41,7 @@ function is_bot_ua(): bool
         'zgrab', 'masscan', 'zgrab2', 'headlesschrome',
         'phantomjs', 'slimerjs', 'selenium', 'puppeteer',
         'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot',
-        'petalbot', 'bytespider', 'gptbot', 'ccbot',
-        'claudebot', 'anthropic-ai', 'cohere-ai', 'facebookbot',
+        'petalbot', 'bytespider', 'facebookbot',
         'twitterbot', 'discordbot', 'rogerbot', 'exabot',
         'sistrix', 'seokicks', 'blexbot', 'istellabot',
     ];

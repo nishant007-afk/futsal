@@ -15,8 +15,9 @@ if (rate_limit_exceeded('emailchk', 10, 600)) {
     exit;
 }
 
-$token = $_GET['csrf'] ?? '';
-if (!is_string($token) || $token === '' || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+// CSRF tokens must never live in a URL (logs, Referer, history).
+$token = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? ''));
+if ($token === '' || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
     http_response_code(403);
     echo json_encode(['error' => 'invalid request']);
     exit;

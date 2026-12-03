@@ -1,35 +1,36 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 
-$ref = trim($_GET['ref'] ?? '');
+$token = trim((string)($_GET['token'] ?? ''));
 $id = (int)($_GET['id'] ?? 0);
 
-if ($ref === '' && $id <= 0) {
-    http_error_page(400, 'Match not specified', 'Please provide a valid match reference or link.', 'Browse courts', 'courts');
+// Public invites require the random token. The booking owner may use the
+// internal id while logged in; nobody can enumerate sequential ids.
+if ($token === '' && $id <= 0) {
+    http_error_page(400, 'Match not specified', 'Please use the full invite link from your booking.', 'Browse courts', 'courts');
 }
 
-if ($ref !== '') {
+if ($token !== '') {
     $stmt = $conn->prepare(
         'SELECT b.*, g.name AS ground_name, g.location, g.address, g.court_number, g.manager_id, g.capacity,
-                u.name AS booker_name, m.phone AS manager_phone
+                u.name AS booker_name
          FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          JOIN users u ON u.id = b.user_id
-         LEFT JOIN users m ON m.id = g.manager_id
-         WHERE b.booking_ref = ?'
+         WHERE b.public_token = ?'
     );
-    $stmt->bind_param('s', $ref);
+    $stmt->bind_param('s', $token);
 } else {
+    require_login();
     $stmt = $conn->prepare(
         'SELECT b.*, g.name AS ground_name, g.location, g.address, g.court_number, g.manager_id, g.capacity,
-                u.name AS booker_name, m.phone AS manager_phone
+                u.name AS booker_name
          FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          JOIN users u ON u.id = b.user_id
-         LEFT JOIN users m ON m.id = g.manager_id
-         WHERE b.id = ?'
+         WHERE b.id = ? AND b.user_id = ?'
     );
-    $stmt->bind_param('i', $id);
+    $stmt->bind_param('ii', $id, $_SESSION['user_id']);
 }
 $stmt->execute();
 $b = $stmt->get_result()->fetch_assoc();
@@ -118,21 +119,19 @@ $yourShare = (int)ceil($netPrice / max(1, $players));
 $matchRef = !empty($b['booking_ref']) ? $b['booking_ref'] : ('#BK-' . $b['id']);
 $destQuery = !empty($b['address']) ? ($b['ground_name'] . ', ' . $b['address']) : ($b['ground_name'] . ', ' . $b['location']);
 $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
-$icsUrl = base_url('booking/ics?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$icsToken = !empty($b['public_token']) ? $b['public_token'] : '';
+$icsUrl = $icsToken !== '' ? base_url('booking/ics?token=' . urlencode($icsToken)) : base_url('booking/ics?id=' . (int)$b['id']);
 $groundUrl = base_url('courts/' . (int)$b['ground_id']);
 
-/* Organizer (mock avatar fallback via first letter). */
-$organizerName = $b['booker_name'];
-$organizerInitial = mb_substr($organizerName, 0, 1);
-$organizerPhone = $b['manager_phone']; // reuse ground manager phone for venue call button
-$hasOrganizerPhone = false;
-if (is_logged_in() && (int)$_SESSION['user_id'] === (int)$b['user_id']) {
-    // Logged-in organizer viewing their own invite: still no direct phone here.
-}
-$showOrganizerCall = false; // optional future enhancement
+/* Organizer: first name only on a public page. */
+$organizerFullName = trim((string)$b['booker_name']);
+$organizerName = $organizerFullName !== '' ? (preg_split('/\s+/', $organizerFullName)[0] ?? 'Organizer') : 'Organizer';
 
 /* Roster: derive slot names from identity_key if present, else seed guests. */
-$rosterStmt = $conn->prepare("SELECT identity_key, status FROM match_rsvps WHERE booking_id = ? AND status = 'in' ORDER BY id");
+$rosterStmt = $conn->prepare("SELECT r.identity_key, r.status, r.guest_name, u.name AS member_name
+                          FROM match_rsvps r
+                          LEFT JOIN users u ON r.identity_key = CONCAT('u:', u.id)
+                          WHERE r.booking_id = ? AND r.status = 'in' ORDER BY r.id");
 $rosterStmt->bind_param('i', $b['id']);
 $rosterStmt->execute();
 $rosterRows = $rosterStmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -144,16 +143,9 @@ $spotsLeft = max(0, $players - $confirmedCount);
 $slotPlayers = [];
 for ($i = 0; $i < $players; $i++) {
     if (isset($rosterRows[$i])) {
-        $ik = $rosterRows[$i]['identity_key'];
-        $displayName = '';
-        if (strpos($ik, 'u:') === 0) {
-            $displayName = 'Player';
-        } elseif (strpos($ik, 'g:') === 0) {
-            $displayName = str_replace(['g:', '-'], ['', ' '], substr($ik, 2));
-            $displayName = ucwords($displayName);
-        } else {
-            $displayName = ucwords($ik);
-        }
+        $guestName = trim((string)($rosterRows[$i]['guest_name'] ?? ''));
+        $memberName = trim((string)($rosterRows[$i]['member_name'] ?? ''));
+        $displayName = $guestName !== '' ? $guestName : ($memberName !== '' ? $memberName : 'Player');
         $firstName = explode(' ', trim($displayName))[0];
         $slotPlayers[] = ['name' => $firstName, 'filled' => true];
     } else {
@@ -249,7 +241,7 @@ require __DIR__ . '/../includes/header.php';
 </style>
 
 <div class="mfx-wrap reveal"
-     data-ref="<?php echo e($matchRef); ?>"
+     data-token="<?php echo e((string)($b['public_token'] ?? '')); ?>"
      data-id="<?php echo (int)$b['id']; ?>"
      data-auth="<?php echo is_logged_in() ? '1' : '0'; ?>"
      data-csrf="<?php echo e(csrf_token()); ?>"
@@ -265,13 +257,13 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="mfx-body">
-            <p class="mfx-kicker">Organized by <?php echo e($b['booker_name']); ?> • <?php echo e($matchRef); ?></p>
+            <p class="mfx-kicker">Organized by <?php echo e($organizerName); ?> • <?php echo e($matchRef); ?></p>
             <h1 class="mfx-title"><?php echo e($b['ground_name']); ?></h1>
             <p class="mfx-subtitle"><?php echo e($venueLine); ?> • <?php echo e($courtName . ' (' . $courtFormat . ')'); ?></p>
 
             <div class="mfx-quick-actions">
                 <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="mfx-quick-btn"><?php echo $icPin; ?> Open in Maps</a>
-                <a href="tel:<?php echo e($organizerPhone); ?>" class="mfx-quick-btn"><?php echo $icPhone; ?> Call Venue</a>
+                <a href="<?php echo e($groundUrl); ?>" class="mfx-quick-btn"><?php echo $icPhone; ?> View venue</a>
             </div>
 
             <!-- DETAILS GROUP -->
@@ -403,8 +395,18 @@ require __DIR__ . '/../includes/header.php';
     var state = wrap.getAttribute('data-state') || 'open_guest';
     var endpoint = wrap.getAttribute('data-endpoint') || '';
     var csrf = wrap.getAttribute('data-csrf') || '';
-    var ref = wrap.getAttribute('data-ref') || '';
+    var token = wrap.getAttribute('data-token') || '';
     var bkId = wrap.getAttribute('data-id') || '';
+    var guestKey = '';
+    try {
+        guestKey = localStorage.getItem('gs_match_guest') || '';
+        if (!guestKey) {
+            guestKey = 'g-' + Math.random().toString(36).slice(2, 12);
+            localStorage.setItem('gs_match_guest', guestKey);
+        }
+    } catch (e) {
+        guestKey = 'g-' + Math.random().toString(36).slice(2, 12);
+    }
     var auth = wrap.getAttribute('data-auth') === '1';
 
     // Bottom sheet controls
@@ -432,14 +434,13 @@ require __DIR__ . '/../includes/header.php';
             var fd = new FormData(sheetForm);
             fd.append('csrf_token', csrf);
             fd.append('status', 'in');
-            if (ref) fd.append('ref', ref); else fd.append('id', bkId);
-            var guestKey = 'g-' + Math.random().toString(36).slice(2, 10);
+            if (token) fd.append('token', token); else fd.append('id', bkId);
             fd.append('guest_key', guestKey);
             fetch(endpoint, { method: 'POST', body: fd, credentials: 'same-origin' })
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     if (d.ok) {
-                        window.location.href = window.location.pathname + '?ref=' + encodeURIComponent(ref) + '&state=joined';
+                        window.location.href = window.location.pathname + '?token=' + encodeURIComponent(token) + '&state=joined';
                     } else {
                         alert(d.error || 'Could not join.');
                     }
@@ -453,7 +454,7 @@ require __DIR__ . '/../includes/header.php';
         var fd = new FormData();
         fd.append('csrf_token', csrf);
         fd.append('status', st);
-        if (ref) fd.append('ref', ref); else fd.append('id', bkId);
+        if (token) fd.append('token', token); else fd.append('id', bkId);
         if (extra) { for (var k in extra) fd.append(k, extra[k]); }
         fetch(endpoint, { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
@@ -462,7 +463,7 @@ require __DIR__ . '/../includes/header.php';
                     var next = st === 'in' ? 'joined' : (st === 'out' ? 'declined' : (st === 'cancel' ? 'open_member' : 'open_member'));
                     if (st === 'waitlist') next = 'waitlisted';
                     if (st === 'cancel_waitlist') next = 'open_member';
-                    window.location.href = window.location.pathname + (ref ? '?ref=' + encodeURIComponent(ref) : '?id=' + encodeURIComponent(bkId)) + '&state=' + next;
+                    window.location.href = window.location.pathname + (token ? '?token=' + encodeURIComponent(token) : '?id=' + encodeURIComponent(bkId)) + '&state=' + next;
                 } else { alert(d.error || 'Action failed.'); }
             })
             .catch(function () { alert('Network error.'); });

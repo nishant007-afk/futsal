@@ -116,11 +116,6 @@ function bookings_table_html(array $rows, array $opts = []): void
                         <td class="mbt-time" data-label="Time"><?php echo e(substr($b['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($b['end_time'], 0, 5)); ?></td>
                         <td data-label="Status">
                             <span class="status-badge <?php echo $statusClass; ?>"><i class="fa-solid <?php echo $statusIcon; ?>"></i> <?php echo e($statusText); ?></span>
-                            <?php /* KEPT (removed per request): the payment flag used to sit in the Status
-                                     cell, so payment state was mixed in with booking state. It is now a
-                                     sub-label under the Total instead:
-                                     <?php if ($payClass !== ''): ?><span class="badge <?php echo $payClass; ?> mb-pay-pill"><?php echo e($payText); ?></span><?php endif; ?>
-                            */ ?>
                         </td>
                         <td class="num strong cell-total" data-label="Total">
                             <span class="total-amount">Rs&nbsp;<?php echo number_format($netDue, 0); ?></span>

@@ -409,9 +409,6 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
         <div class="form-group<?php echo has_error($errors, 'code'); ?>">
             <div class="input-group floating">
-                <!-- KEPT (removed per request): the code field had no case styling, so a manager
-                     typing "dash10" saw it stored that way until submit. text-transform now shows
-                     DASH10 as they type; the server still uppercases on save as the real guard. -->
                 <input type="text" id="code" name="code" maxlength="40" value="<?php echo e(old_value($old, 'code')); ?>" placeholder=" " required
                        class="js-upper" autocapitalize="characters" autocomplete="off" spellcheck="false">
                 <label for="code">Code <span class="req">*</span></label>
@@ -422,9 +419,6 @@ require __DIR__ . '/../includes/header.php';
         <div class="grid grid-2">
             <div class="form-group<?php echo has_error($errors, 'discount_type'); ?>">
                 <label for="discountType">Discount type <span class="req">*</span></label>
-                <!-- KEPT (removed per request): the value below was a bare number box, so a manager
-                     could not tell "Rs 20 off" from "20% off" without looking at the dropdown.
-                     data-affix-target lets the script swap the inner unit when this changes. -->
                 <select id="discountType" name="discount_type" data-affix-for="discountValue">
                     <option value="percent" <?php echo $pv('discount_type', 'percent') === 'percent' ? 'selected' : ''; ?>>Percent off</option>
                     <option value="flat" <?php echo $pv('discount_type', 'percent') === 'flat' ? 'selected' : ''; ?>>Fixed amount off</option>
@@ -443,10 +437,6 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
         <div class="grid grid-2">
-            <!-- KEPT (removed per request): the instruction was packed into the floating label
-                 itself - "Minimum booking (Rs) (0 = none)" and "Max uses (0 = unlimited)". The
-                 labels are now short and the guidance sits below the box as helper text, which
-                 keeps the label readable while the hint stays discoverable. -->
             <div class="form-group<?php echo has_error($errors, 'min_total'); ?>">
                 <div class="input-group floating">
                     <input type="number" id="minTotal" name="min_total" step="0.01" min="0" value="<?php echo e($pv('min_total', '0')); ?>" placeholder=" ">
@@ -465,10 +455,6 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <!-- KEPT (removed per request): Starts/Expires were floating labels inside date inputs.
-             A date input cannot show a placeholder, so the floating label never lifted reliably and
-             the pair read as an undated stack of boxes. They are now ordinary labelled fields
-             side by side, which is also what the two-column layout wants. -->
         <div class="grid grid-2">
             <div class="form-group<?php echo has_error($errors, 'starts_at'); ?>">
                 <label for="startsAt">Start Date <span class="muted">(optional)</span></label>
@@ -515,8 +501,6 @@ require __DIR__ . '/../includes/header.php';
     </p>
 <?php endif; ?>
 
-<!-- KEPT (removed per request): the table had no summary, so a manager could not see at a
-     glance whether any code was actually working. Three counters derived from the rows below. -->
 <div class="promo-stats reveal" role="group" aria-label="Promo code summary">
     <div class="promo-stat">
         <span class="promo-stat-label">Active promos</span>
@@ -536,24 +520,6 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <?php if (!$promos): ?>
-    <!-- KEPT (removed per request): the empty table rendered column headers with a single grey
-         line, "You haven't created any promos yet.", under seven irrelevant column labels.
-         The bare <table> markup is kept here, commented out. -->
-    <!--
-    <div class="table-wrap reveal">
-        <table>
-            <thead>
-                <tr>
-                    <th>Code</th><th class="num">Discount</th><th class="num">Min booking</th>
-                    <th class="num">Uses</th><th>Valid</th><th>Status</th><th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr><td colspan="7" class="muted table-empty">You haven't created any promos yet.</td></tr>
-            </tbody>
-        </table>
-    </div>
-    -->
     <div class="promo-empty reveal">
         <span class="promo-empty-icon"><i class="fa-solid fa-ticket"></i></span>
         <h3>No active promo codes</h3>
@@ -597,8 +563,6 @@ require __DIR__ . '/../includes/header.php';
                         <td class="strong" data-label="Code">
                             <div class="promo-code-cell">
                                 <span class="promo-chip"><?php echo e($p['code']); ?></span>
-                                <!-- KEPT (removed per request): there was no way to copy a code, so
-                                     sharing one meant retyping it by hand from the table. -->
                                 <button type="button" class="btn btn-outline btn-xs promo-copy"
                                         data-copy="<?php echo e($p['code']); ?>"
                                         aria-label="Copy promo code <?php echo e($p['code']); ?>">
@@ -611,10 +575,6 @@ require __DIR__ . '/../includes/header.php';
                         <td class="num" data-label="Uses"><?php echo (int)$p['used_count']; ?><?php echo $p['max_uses'] > 0 ? ' / ' . (int)$p['max_uses'] : ' / &infin;'; ?></td>
                         <td data-label="Valid"><?php echo $p['expires_at'] ? 'until ' . e(date('M j, Y', strtotime($p['expires_at']))) : 'no expiry'; ?></td>
                         <td data-label="Status">
-                            <!-- KEPT (removed per request): the badge only distinguished
-                                 Expired / Maxed / Active / Paused, so a code about to lapse looked
-                                 identical to a healthy one. promo_status() now also reports
-                                 "Expiring Soon" (today or tomorrow) and "Scheduled", with tones. -->
                             <span class="badge promo-badge promo-badge--<?php echo e($st['tone']); ?>">
                                 <?php echo e($st['label']); ?>
                             </span>
@@ -632,11 +592,7 @@ require __DIR__ . '/../includes/header.php';
                                         <i class="fa-solid fa-receipt"></i> Usage
                                     </a>
                                 <?php endif; ?>
-                                <!-- KEPT (removed per request): pausing was an icon-only button that
-                                     looked like a delete control. It is now a labelled switch that
-                                     still posts the same toggle_promo action, so the backend and CSRF
-                                     handling are unchanged. Expired and depleted codes cannot be
-                                     reactivated, so the switch is disabled for them. -->
+                                  <!-- Expired and depleted codes cannot be reactivated. -->
                                 <form method="post" action="" class="promo-toggle-form" novalidate>
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="toggle_promo" value="<?php echo (int)$p['id']; ?>">

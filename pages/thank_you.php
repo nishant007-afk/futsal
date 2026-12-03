@@ -9,7 +9,7 @@ if ($booking_id <= 0) {
 }
 
 $stmt = $conn->prepare(
-    'SELECT b.*, g.name AS ground_name, g.location, g.address, g.court_number, g.capacity, g.image,
+    'SELECT b.*, g.name AS ground_name, g.location, g.address, g.court_number, g.capacity, g.image, g.manager_id,
             u.name AS user_name, u.email AS user_email, u.phone AS user_phone
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
@@ -27,7 +27,9 @@ if (!$b) {
 // Ownership / authorization verification
 $isOwner = (int)$b['user_id'] === (int)$_SESSION['user_id'];
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
-$isManager = ($_SESSION['role'] ?? '') === 'manager';
+// A manager only sees confirmations for their own courts, not every booking.
+$isManager = ($_SESSION['role'] ?? '') === 'manager'
+    && (int)($b['manager_id'] ?? 0) === (int)$_SESSION['user_id'];
 
 if (!$isOwner && !$isAdmin && !$isManager) {
     http_error_page(403, 'Access denied', 'You do not have permission to view this booking confirmation.');
@@ -42,7 +44,7 @@ $isQr = ($b['payment_method'] === 'qr');
 $refCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
 $courtName = !empty($b['court_number']) ? $b['court_number'] : 'Pitch 1';
 $durationHours = max(1, round((strtotime($b['end_time']) - strtotime($b['start_time'])) / 3600, 1));
-$matchUrl = absolute_url('match?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$b['id'])));
 
 $page_title = 'Booking Confirmed · ' . $b['ground_name'];
 $page_description = 'Your futsal booking at ' . $b['ground_name'] . ' is confirmed. Review your match details and match pass on GoalSpace.';

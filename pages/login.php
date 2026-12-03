@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $user['id'];
+                $_SESSION['auth_fingerprint'] = hash('sha256', (string)$user['password']);
                 if ($rememberMe) {
                     $_SESSION['remember_me'] = true;
                     unset($_SESSION['last_activity']);

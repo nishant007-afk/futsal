@@ -15,11 +15,27 @@ function current_user(): ?array
         return $GLOBALS['__current_user'];
     }
     global $conn;
-    $stmt = $conn->prepare('SELECT id, name, email, phone, avatar, role, email_verified, created_at, notify_bookings, notify_promo, notify_expiry, notify_sms FROM users WHERE id = ?');
+    $stmt = $conn->prepare('SELECT id, name, email, phone, avatar, role, email_verified, created_at, notify_bookings, notify_promo, notify_expiry, notify_sms, password FROM users WHERE id = ?');
     $stmt->bind_param('i', $_SESSION['user_id']);
     $stmt->execute();
     $result = $stmt->get_result();
-    $GLOBALS['__current_user'] = $result->fetch_assoc();
+    $user = $result->fetch_assoc();
+    if (!$user) {
+        unset($_SESSION['user_id'], $_SESSION['auth_fingerprint'], $GLOBALS['__current_user']);
+        return null;
+    }
+    // Password changes invalidate other sessions without a session table: the
+    // stored hash is the version marker.
+    $fingerprint = hash('sha256', (string)$user['password']);
+    if (!empty($_SESSION['auth_fingerprint']) && !hash_equals($_SESSION['auth_fingerprint'], $fingerprint)) {
+        unset($_SESSION['user_id'], $_SESSION['auth_fingerprint'], $GLOBALS['__current_user']);
+        return null;
+    }
+    if (empty($_SESSION['auth_fingerprint'])) {
+        $_SESSION['auth_fingerprint'] = $fingerprint;
+    }
+    unset($user['password']);
+    $GLOBALS['__current_user'] = $user;
     return $GLOBALS['__current_user'];
 }
 

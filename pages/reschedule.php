@@ -39,9 +39,21 @@ if (strtotime($booking['booking_date'] . ' ' . $booking['start_time']) <= time()
 }
 
 $selected_date = $_GET['date'] ?? $booking['booking_date'];
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {
+if (!valid_booking_date($selected_date)) {
     $selected_date = $booking['booking_date'];
 }
+
+// Keep the original match length when moving it. A 2-hour booking must stay
+// 2 hours, not silently become one slot.
+$origStartTs = strtotime($booking['booking_date'] . ' ' . $booking['start_time']);
+$origEndTs = strtotime($booking['booking_date'] . ' ' . $booking['end_time']);
+if ($origEndTs <= $origStartTs) {
+    $origEndTs += 86400;
+}
+$durationMinutes = max(15, (int)round(($origEndTs - $origStartTs) / 60));
+$durationLabel = $durationMinutes >= 60
+    ? rtrim(rtrim(number_format($durationMinutes / 60, 1), '0'), '.') . ' hr'
+    : $durationMinutes . ' min';
 $is_blocked = date_is_blocked((int)$booking['ground_id'], $selected_date);
 
 $slotSettings = ground_slot_settings((int)$booking['ground_id']);
@@ -95,10 +107,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $slot = $_POST['selected_slot'] ?? '';
     $parts = explode('|', $slot);
     $start_time = $parts[0] ?? '';
-    $end_time = $parts[1] ?? '';
+    // The UI sends one slot; the server preserves the booking's real length.
+    $end_time = preg_match('/^\d{2}:\d{2}:\d{2}$/', $start_time)
+        ? date('H:i:s', strtotime($start_time) + $durationMinutes * 60)
+        : '';
 
     $errors = [];
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $new_date)) {
+    if (!valid_booking_date($new_date)) {
         $errors[] = [
             'what' => 'That date doesn\'t look valid.',
             'why' => 'We need a real calendar date to check the court\'s schedule.',
@@ -148,8 +163,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $start_time) && preg_match('/^\d{2}:\d{2}:\d{2}$/', $end_time)) {
         $validSlots = slots_for_day($new_date, (int)$booking['ground_id']);
         $slotOk = false;
+        $settingsNow = ground_slot_settings((int)$booking['ground_id']);
+        $closeTime = strlen((string)$settingsNow['close_time']) === 5 ? $settingsNow['close_time'] . ':00' : (string)$settingsNow['close_time'];
         foreach ($validSlots as $vs) {
-            if ($vs['start'] === $start_time && $vs['end'] === $end_time) { $slotOk = true; break; }
+            if ($vs['start'] === $start_time) { $slotOk = true; break; }
+        }
+        if ($slotOk && $end_time > $closeTime) {
+            $slotOk = false;
         }
         if (!$slotOk) {
             $errors[] = [
@@ -364,7 +384,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </form>
 
-        <p class="slot-hint" id="priceHint">Choose a free hour on this day</p>
+        <p class="slot-hint" id="priceHint">Choose a start time. This booking keeps its <?php echo e($durationLabel); ?> length.</p>
         <?php if ($is_blocked): ?>
             <div class="role-lock">
                 <i class="fa-solid fa-ban"></i>

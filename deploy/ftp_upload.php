@@ -67,7 +67,7 @@ foreach ($strayFiles as $stray) {
 }
 
 // Collect local files
-$excludeDirs = ['.git', '.impeccable', '.opencode', 'dist', 'futsal_low', 'js(lab1)', '.idea', '.vscode'];
+$excludeDirs = ['.git', 'dist', 'futsal_low', 'js(lab1)', '.idea', '.vscode'];
 $excludeFiles = ['.env', '.reticle.json', 'prompt.txt', 'design.docx', 'DESIGN.md', 'PRODUCT.md', 'Proposal.docx', 'lab1.pdf'];
 
 function collectFiles(string $dir, string $baseRel = '', array $excludeDirs = [], array $excludeFiles = []): array {

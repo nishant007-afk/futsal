@@ -5,7 +5,7 @@ require_manager();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     verify_csrf();
     $booking_id = (int)$_POST['cancel_booking'];
-    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.total_price, b.payment_status, b.payment_method, b.promo_id FROM bookings b
+    $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.total_price, b.amount_paid, b.payment_status, b.payment_method, b.promo_id FROM bookings b
          JOIN grounds g ON g.id = b.ground_id
          WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"');
     $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
@@ -29,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
             if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
                 decrement_promo_usage((int)$cancelTarget['promo_id']);
             }
+            create_booking_refund($booking_id, (float)($cancelTarget['amount_paid'] ?? 0), 'Cancelled by court');
             notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $booking_id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
@@ -56,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
     $cancelled = 0;
     $skipped = 0;
     foreach ($cancelIds as $cancelId) {
-        $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.promo_id FROM bookings b
+        $stmt = $conn->prepare('SELECT b.user_id, b.ground_id, b.booking_ref, b.booking_date, b.start_time, b.amount_paid, b.promo_id FROM bookings b
              JOIN grounds g ON g.id = b.ground_id
              WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"');
         $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
@@ -77,6 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
             if ((int)($bulkTarget['promo_id'] ?? 0) > 0) {
                 decrement_promo_usage((int)$bulkTarget['promo_id']);
             }
+            create_booking_refund($cancelId, (float)($bulkTarget['amount_paid'] ?? 0), 'Cancelled by court');
             notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $cancelId);
             notify_waitlist_freed((int)$bulkTarget['ground_id'], $bulkTarget['booking_date'], $bulkTarget['start_time']);
             $cancelled++;
@@ -116,8 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_paid'])) {
         $wasQr = ($target['payment_method'] ?? '') === 'qr';
         // Keep the QR provenance when a QR transfer is being verified, otherwise
         // record it as cash collected at the court.
-        $update = $conn->prepare('UPDATE bookings SET payment_status = "paid", payment_type = "full", amount_paid = ?, payment_method = IF(payment_method = "qr", "qr", "at_court"), paid_at = NOW() WHERE id = ? AND status = "confirmed"');
-        $update->bind_param('di', $netTotal, $booking_id);
+        $update = $conn->prepare('UPDATE bookings SET payment_status = "paid", payment_type = "full", amount_paid = ?, payment_method = IF(payment_method = "qr", "qr", "at_court"), paid_at = NOW(), payment_verified_at = NOW(), payment_verified_by = ? WHERE id = ? AND status = "confirmed"');
+        $update->bind_param('dii', $netTotal, $_SESSION['user_id'], $booking_id);
         if ($update->execute() && $update->affected_rows > 0) {
             $paidLabel = $wasQr ? 'Payment confirmed by the court (QR transfer)' : 'Payment confirmed by the court';
             $paidDetail = $wasQr
@@ -309,18 +311,21 @@ if ($f_ground > 0) {
     $countParams[] = $f_ground;
     $countTypes .= 'i';
 }
-$tabCounts = ['all' => 0, 'upcoming' => 0, 'unpaid' => 0, 'past' => 0];
-$countStmt = $conn->prepare('SELECT b.booking_date, b.status, b.payment_status FROM bookings b JOIN grounds g ON g.id = b.ground_id JOIN users u ON u.id = b.user_id WHERE ' . implode(' AND ', $whereCounts));
-if ($countTypes !== '') { $countStmt->bind_param($countTypes, ...$countParams); }
-$countStmt->execute();
-$countRows = $countStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$tabCounts['all'] = count($countRows);
-foreach ($countRows as $cr) {
-    $crCancelled = $cr['status'] === 'cancelled';
-    if ($cr['booking_date'] >= $today && !$crCancelled) { $tabCounts['upcoming']++; }
-    if (in_array($cr['payment_status'], ['unpaid', 'partial'], true) && !$crCancelled) { $tabCounts['unpaid']++; }
-    if ($cr['booking_date'] < $today || $crCancelled) { $tabCounts['past']++; }
-}
+$whereCountsSql = implode(' AND ', $whereCounts);
+$mgrTabCount = function (string $extra = '') use ($conn, $whereCountsSql, $countTypes, $countParams): int {
+    $stmt = $conn->prepare('SELECT COUNT(*) AS c FROM bookings b JOIN grounds g ON g.id = b.ground_id JOIN users u ON u.id = b.user_id WHERE ' . $whereCountsSql . $extra);
+    if ($countTypes !== '') { $stmt->bind_param($countTypes, ...$countParams); }
+    $stmt->execute();
+    $count = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
+    return $count;
+};
+$tabCounts = [
+    'all' => $mgrTabCount(),
+    'upcoming' => $mgrTabCount(" AND b.booking_date >= CURDATE() AND b.status != 'cancelled'"),
+    'unpaid' => $mgrTabCount(" AND b.payment_status IN ('unpaid','partial') AND b.status != 'cancelled'"),
+    'past' => $mgrTabCount(' AND (b.booking_date < CURDATE() OR b.status = "cancelled")'),
+];
 
 // Quick-tab condition applied to the listing query only (counts above intentionally exclude it).
 if ($quick === 'today') {
@@ -347,48 +352,61 @@ if ($quick === 'past') {
 $perPage = 10;
 $page = max(1, (int)($_GET['page'] ?? 1));
 
-// One query for the FULL filtered set (no LIMIT): ?sort= is applied in PHP over
-// every filtered row (not just the current page), and the CSV export / stat cards
-// reuse the exact set the table paginates over.
-$baseSql = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
-            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
-            g.name AS ground_name, u.name AS user_name, u.email AS user_email
-         FROM bookings b
-         JOIN grounds g ON g.id = b.ground_id
-         JOIN users u ON u.id = b.user_id
-         WHERE ' . implode(' AND ', $where) . '
-         ORDER BY b.booking_date DESC, b.start_time ASC';
-$stmt = $conn->prepare($baseSql);
-if ($types !== '') { $stmt->bind_param($types, ...$params); }
-$stmt->execute();
-$rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
 // Sort keys for the accessible "Sort:" link row above the table. The shared
 // bookings_table_html() owns the markup (so there are no clickable <th>s), and
 // no ?sort= keeps the SQL default order (booking_date DESC, start_time ASC).
 $sortAllowed = ['date', 'player', 'court', 'total'];
-$sortValueFns = [
-    'date' => fn($r) => $r['booking_date'] . ' ' . $r['start_time'],
-    'player' => fn($r) => $r['user_name'],
-    'court' => fn($r) => $r['ground_name'],
-    'total' => fn($r) => (float)$r['total_price'] - (float)($r['discount'] ?? 0),
-];
-apply_sort($rows, $sortValueFns, $sortAllowed);
 [$sortKey, $sortDir] = current_sort($sortAllowed);
+$mgrSortMap = [
+    'date' => 'b.booking_date',
+    'player' => 'u.name',
+    'court' => 'g.name',
+    'total' => '(b.total_price - COALESCE(b.discount, 0))',
+];
+if ($sortKey !== '' && isset($mgrSortMap[$sortKey])) {
+    $mgrOrder = ' ORDER BY ' . $mgrSortMap[$sortKey] . ($sortDir === 'desc' ? ' DESC' : ' ASC');
+} else {
+    $mgrOrder = ' ORDER BY b.booking_date DESC, b.start_time ASC';
+}
 
-$total = count($rows);
+$mgrWhereSql = implode(' AND ', $where);
+$mgrFrom = ' FROM bookings b
+     JOIN grounds g ON g.id = b.ground_id
+     JOIN users u ON u.id = b.user_id';
+
+$mgrCountStmt = $conn->prepare('SELECT COUNT(*) AS c' . $mgrFrom . ' WHERE ' . $mgrWhereSql);
+if ($types !== '') { $mgrCountStmt->bind_param($types, ...$params); }
+$mgrCountStmt->execute();
+$total = (int)($mgrCountStmt->get_result()->fetch_assoc()['c'] ?? 0);
+$mgrCountStmt->close();
+
 $totalPages = max(1, (int)ceil($total / $perPage));
 if ($page > $totalPages) { $page = $totalPages; }
 $offset = ($page - 1) * $perPage;
-$pageRows = array_slice($rows, $offset, $perPage);
+
+$mgrSelect = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
+            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
+            g.name AS ground_name, u.name AS user_name, u.email AS user_email' . $mgrFrom;
+$mgrPageStmt = $conn->prepare($mgrSelect . ' WHERE ' . $mgrWhereSql . $mgrOrder . ' LIMIT ? OFFSET ?');
+$mgrPageTypes = $types . 'ii';
+$mgrPageParams = array_merge($params, [$perPage, $offset]);
+$mgrPageStmt->bind_param($mgrPageTypes, ...$mgrPageParams);
+$mgrPageStmt->execute();
+$pageRows = $mgrPageStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$mgrPageStmt->close();
 
 $hasFilters = $f_search !== '' || (isset($_GET['date']) && $f_date !== '') || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
 
 if (isset($_GET['export'])) {
     // CSV export = the exact filtered (and sorted) set the table paginates over:
     // search, date range, ground, payment, status AND the quick tab all carry over.
+    $mgrExportStmt = $conn->prepare($mgrSelect . ' WHERE ' . $mgrWhereSql . $mgrOrder);
+    if ($types !== '') { $mgrExportStmt->bind_param($types, ...$params); }
+    $mgrExportStmt->execute();
+    $mgrExportRows = $mgrExportStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $mgrExportStmt->close();
     $csvData = [['ID', 'Ref', 'Player', 'Email', 'Court', 'Date', 'Start', 'End', 'Total', 'Discount', 'Status', 'Payment', 'Method', 'Amount Paid', 'Created']];
-    foreach ($rows as $r) {
+    foreach ($mgrExportRows as $r) {
         $csvData[] = [
             $r['id'], $r['booking_ref'], $r['user_name'], $r['user_email'],
             $r['ground_name'], $r['booking_date'], $r['start_time'], $r['end_time'],
@@ -409,19 +427,23 @@ $statTotals = [
     'outstanding' => (float)$mgrFin['outstanding_due'],
 ];
 if ($hasFilters) {
-    $sumGross = 0.0;
-    $sumCollected = 0.0;
-    $sumOutstanding = 0.0;
-    foreach ($rows as $r) {
-        if ($r['status'] !== 'confirmed') { continue; }
-        $netDueRow = (float)$r['total_price'] - (float)($r['discount'] ?? 0);
-        $sumGross += $netDueRow;
-        $sumCollected += (float)$r['amount_paid'];
-        if (in_array($r['payment_status'], ['unpaid', 'partial'], true)) {
-            $sumOutstanding += max(0, $netDueRow - (float)$r['amount_paid']);
-        }
-    }
-    $statTotals = ['gross' => $sumGross, 'collected' => $sumCollected, 'outstanding' => $sumOutstanding];
+    $mgrStatStmt = $conn->prepare(
+        'SELECT
+            COALESCE(SUM(CASE WHEN b.status = "confirmed" THEN (b.total_price - COALESCE(b.discount, 0)) ELSE 0 END), 0) AS gross,
+            COALESCE(SUM(CASE WHEN b.status = "confirmed" THEN b.amount_paid ELSE 0 END), 0) AS collected,
+            COALESCE(SUM(CASE WHEN b.status = "confirmed" AND b.payment_status IN ("unpaid", "partial")
+                THEN GREATEST(0, (b.total_price - COALESCE(b.discount, 0)) - b.amount_paid) ELSE 0 END), 0) AS outstanding
+         ' . $mgrFrom . ' WHERE ' . $mgrWhereSql
+    );
+    if ($types !== '') { $mgrStatStmt->bind_param($types, ...$params); }
+    $mgrStatStmt->execute();
+    $mgrStatRow = $mgrStatStmt->get_result()->fetch_assoc();
+    $mgrStatStmt->close();
+    $statTotals = [
+        'gross' => (float)($mgrStatRow['gross'] ?? 0),
+        'collected' => (float)($mgrStatRow['collected'] ?? 0),
+        'outstanding' => (float)($mgrStatRow['outstanding'] ?? 0),
+    ];
     $statScope = 'filtered results';
 }
 

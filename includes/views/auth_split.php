@@ -45,9 +45,6 @@ if ($active_mode === 'login') {
 
             <!-- Mobile Navigation Overlay (Visible only on mobile <= 900px) -->
             <div class="auth-mobile-header">
-                <a href="<?php echo base_url('/'); ?>" class="auth-mobile-back" aria-label="Back to home" title="Back to GoalSpace home">
-                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                </a>
                 <span class="auth-mobile-brand">GoalSpace</span>
             </div>
         </div>
@@ -60,10 +57,6 @@ if ($active_mode === 'login') {
                 <a href="<?php echo base_url('/'); ?>" class="auth-brand" aria-label="GoalSpace home">
                     <span class="brand-mark"><i class="fa-solid fa-futbol"></i></span>
                     <span class="brand-name">GoalSpace</span>
-                </a>
-                <a href="<?php echo base_url('/'); ?>" class="auth-back-link">
-                    <i class="fa-solid fa-arrow-left"></i>
-                    <span>Back to Home</span>
                 </a>
             </div>
 

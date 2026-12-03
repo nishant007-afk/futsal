@@ -51,14 +51,12 @@ if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $start_time) && preg_match('/^\d{2}:\d{2
         $errors[] = ['what' => 'End time must be after start time.'];
     }
 }
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
+if (!valid_booking_date($booking_date)) {
     $errors[] = ['what' => 'Please pick a valid date.'];
-}
-if ($booking_date < date('Y-m-d')) {
+} elseif ($booking_date < date('Y-m-d')) {
     $errors[] = ['what' => 'Please pick today or a future date.'];
-}
-// Max 60 days ahead – prevents far-future abuse and keeps schedule sane.
-if ($booking_date > date('Y-m-d', strtotime('+60 days'))) {
+} elseif ($booking_date > date('Y-m-d', strtotime('+60 days'))) {
+    // Max 60 days ahead – prevents far-future abuse and keeps schedule sane.
     $errors[] = ['what' => 'Bookings open up to 60 days ahead. Pick an earlier date.'];
 }
 // Past time today is not bookable (30-min buffer).
@@ -78,6 +76,12 @@ if (!$ground) {
         'what' => 'We couldn\'t find that court.',
         'how_url' => 'courts',
     ];
+}
+
+// One account cannot sit on the whole schedule with unpaid checkouts. Pay-at-
+// court and older bookings are excluded from this short-window cap.
+if (!$errors && active_unpaid_booking_count((int)$_SESSION['user_id']) >= 3) {
+    $errors[] = ['what' => 'You already have 3 unpaid checkouts in progress. Complete or cancel one before booking another.'];
 }
 
 if (isset($_POST['join_waitlist']) && !$errors) {
@@ -288,14 +292,16 @@ for ($w = 0; $w < $repeat_weeks; $w++) {
     $durHrs = max(0.25, (strtotime($end_time) - strtotime($start_time)) / 3600);
     $week_price = round($hourly * $durHrs, 2);
     $booking_ref = 'GS-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
+    $public_token = bin2hex(random_bytes(16));
     $repeat_of_val = ($createdCount === 0) ? 0 : $first_id;
     $stmt = $conn->prepare(
-        'INSERT INTO bookings (booking_ref, user_id, ground_id, booking_date, start_time, end_time, total_price, status, repeat_of, repeat_weeks)
-         VALUES (?, ?, ?, ?, ?, ?, ?, "confirmed", ?, ?)'
+        'INSERT INTO bookings (booking_ref, public_token, user_id, ground_id, booking_date, start_time, end_time, total_price, status, repeat_of, repeat_weeks)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, "confirmed", ?, ?)'
     );
     $stmt->bind_param(
-        'siisssdii',
+        'ssiisssdii',
         $booking_ref,
+        $public_token,
         $_SESSION['user_id'],
         $ground_id,
         $week_date,

@@ -1358,13 +1358,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 const seq = ++checkSeq;
                 const query = new URLSearchParams({
                     email: input.value.trim(),
-                    mode: emailCheckMode,
-                    csrf: csrf
+                    mode: emailCheckMode
                 });
                 const exclude = input.getAttribute('data-exclude-id');
                 if (exclude) query.set('exclude', exclude);
                 fetch(ajaxBase + '/ajax/check_email.php?' + query.toString(), {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-Token': csrf
+                    }
                 })
                     .then(function (r) { return r.json(); })
                     .then(function (data) {

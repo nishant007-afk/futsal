@@ -1,17 +1,52 @@
 <?php
 // POST handlers for manager/grounds.php  -  keeps the main page view-focused.
 // Paths use __DIR__ relative to manager/ (this file lives beside grounds.php).
+if (!defined('GOALSPACE_BOOTED')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_ground'])) {
     verify_csrf();
     $id = (int)$_POST['delete_ground'];
     if (user_owns_ground($id)) {
-        $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ? AND manager_id = ?');
-        $stmt->bind_param('ii', $id, $_SESSION['user_id']);
-        if ($stmt->execute() && $stmt->affected_rows > 0) {
-            set_flash('success', 'Court deleted.');
+        // Bookings now use ON DELETE RESTRICT, but check first so the manager
+        // gets a useful message instead of a foreign-key error. Active future
+        // games must be cancelled explicitly; historical courts are archived.
+        $future = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE ground_id = ? AND status = "confirmed" AND (booking_date > CURDATE() OR (booking_date = CURDATE() AND start_time >= CURTIME()))');
+        $future->bind_param('i', $id);
+        $future->execute();
+        $futureCount = (int)($future->get_result()->fetch_assoc()['c'] ?? 0);
+        $future->close();
+        $total = $conn->prepare('SELECT COUNT(*) AS c FROM bookings WHERE ground_id = ?');
+        $total->bind_param('i', $id);
+        $total->execute();
+        $bookingCount = (int)($total->get_result()->fetch_assoc()['c'] ?? 0);
+        $total->close();
+
+        if ($futureCount > 0) {
+            set_flash_error(
+                'This court still has upcoming bookings.',
+                'Deleting it would erase ' . $futureCount . ' confirmed reservation(s) and their payment history.',
+                'Cancel or move those bookings first, or set the court to Inactive.',
+                'manager/grounds'
+            );
+        } elseif ($bookingCount > 0) {
+            $stmt = $conn->prepare('UPDATE grounds SET is_active = 0 WHERE id = ? AND manager_id = ?');
+            $stmt->bind_param('ii', $id, $_SESSION['user_id']);
+            if ($stmt->execute() && $stmt->affected_rows > 0) {
+                set_flash('success', 'Court archived and hidden. Its booking and payment history is preserved.');
+            } else {
+                set_flash('error', 'Could not archive court.');
+            }
         } else {
-            set_flash('error', 'Could not delete court.');
+            $stmt = $conn->prepare('DELETE FROM grounds WHERE id = ? AND manager_id = ?');
+            $stmt->bind_param('ii', $id, $_SESSION['user_id']);
+            if ($stmt->execute() && $stmt->affected_rows > 0) {
+                set_flash('success', 'Court deleted. It had no bookings.');
+            } else {
+                set_flash('error', 'Could not delete court.');
+            }
         }
     } else {
         set_flash_error(

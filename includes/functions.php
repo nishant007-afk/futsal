@@ -19,4 +19,5 @@ require_once __DIR__ . '/lib/views.php';
 require_once __DIR__ . '/lib/bots_forms.php';
 require_once __DIR__ . '/lib/cms_seo.php';
 require_once __DIR__ . '/lib/holds_queue.php';
+require_once __DIR__ . '/lib/refunds.php';
 require_once __DIR__ . '/lib/list_tools.php';

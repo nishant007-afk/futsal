@@ -26,8 +26,7 @@ function policy_scope_count(string $scope): int
         $stmt->bind_param('s', $role);
     }
     $stmt->execute();
-    $n = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
-    return min(500, $n);
+    return (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
 }
 
 // Recipient count preview: JSON answered before any HTML is emitted.
@@ -109,11 +108,7 @@ require __DIR__ . '/../includes/header.php';
         <?php foreach ($legal as $slug => $label): ?>
             <div class="tick-row">
                 <label for="slug_<?php echo e($slug); ?>" class="tick-label"><?php echo e($label); ?></label>
-                <?php /* KEPT (removed per request): every checkbox carried `required`, and a
-                       required checkbox means "must be checked" - the browser refused to submit
-                       unless ALL five pages were ticked, which contradicts "Choose the pages you
-                       updated". The onsubmit check below asks for at least one instead, and the
-                       empty($slugs) branch in the POST handler is the server-side backstop. */ ?>
+                  <?php /* At least one page must be selected; the POST handler checks this too. */ ?>
                 <input type="checkbox" name="slugs[]" value="<?php echo e($slug); ?>" id="slug_<?php echo e($slug); ?>">
             </div>
         <?php endforeach; ?>
@@ -223,9 +218,6 @@ require __DIR__ . '/../includes/header.php';
         gap: 5px;
     }
     .hero-subtext { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-    /* KEPT (removed per request): border-left: 3px solid var(--brand) on .hero-subtext p -
-       the same accent bar removed from the message cards, cookie box and FAQ answers.
-       The tinted panel still separates each block. */
     .hero-subtext p { margin: 0; padding: 10px 14px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; }
     .hero-subtext p strong { color: var(--ink); }
     @media (max-width: 540px) {

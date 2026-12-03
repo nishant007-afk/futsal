@@ -13,7 +13,7 @@ if (is_honeypot_filled()) {
     set_flash('success', 'Thanks for reaching out. We\'ll get back to you soon.');
     redirect('contact');
 }
-if (rate_limit_exceeded('contact', 5, 3600)) {
+if (rate_limit_exceeded('contact', 10, 3600)) {
     set_flash_error(
         'Too many messages.',
         'You\'ve sent too many contact messages recently.',
@@ -34,7 +34,10 @@ $message = trim((string)($_POST['message'] ?? ''));
 // to prevent email header injection via the subject line.
 $name    = str_replace(["\r", "\n"], ' ', $name);
 $subject = str_replace(["\r", "\n"], ' ', $subject);
-$message = str_replace(["\r", "\n"], ' ', $message);
+// Keep the message's line breaks; only header fields are flattened.
+$name = mb_substr($name, 0, 100);
+$subject = mb_substr($subject, 0, 200);
+$message = mb_substr($message, 0, 5000);
 
 if ($name === '') { $errors['name'] = 'Your name is required.'; }
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { $errors['email'] = 'A valid email is required.'; }
@@ -70,11 +73,14 @@ foreach ($admins as $a) {
     );
 }
 
-$to = 'hello@goalspace.com';
-$mailSubject = "GoalSpace Contact: {$topic} - {$subject}";
-$body = "Name: {$name}\nEmail: {$email}\nTopic: {$topic}\nSubject: {$subject}\n\nMessage:\n{$message}\n\n---\nIP: {$ip}\nUA: {$ua}\nMsg ID: {$msgId}";
-$headers = "From: GoalSpace <noreply@goalspace.com>\r\nReply-To: {$email}\r\n";
-@mail($to, $mailSubject, $body, $headers);
+$to = env('CONTACT_EMAIL', 'hello@goalspace.com');
+$mailSubject = 'GoalSpace Contact: ' . $topic . ' - ' . ($subject !== '' ? $subject : 'No subject');
+$bodyHtml = '<p style="margin:0 0 12px;"><strong>From:</strong> ' . e($name) . ' &lt;' . e($email) . '&gt;</p>'
+    . '<p style="margin:0 0 12px;"><strong>Topic:</strong> ' . e($topic) . '<br><strong>Subject:</strong> ' . e($subject) . '</p>'
+    . '<p style="margin:0 0 12px;"><strong>Message:</strong></p>'
+    . '<p style="margin:0;white-space:pre-line;">' . nl2br(e($message)) . '</p>';
+$html = goalspace_email_html($mailSubject, 'New contact message', $bodyHtml, 'Reply directly to ' . $email);
+queue_email($to, $mailSubject, $html);
 
 set_flash('success', 'Thanks for reaching out! We\'ll get back to you soon.');
 redirect('contact');

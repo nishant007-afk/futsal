@@ -11,7 +11,7 @@ require_admin();
  */
 function ab_cancel_booking(mysqli $conn, int $id): string
 {
-    $stmt = $conn->prepare('SELECT user_id, ground_id, booking_date, start_time, promo_id FROM bookings WHERE id = ? AND status != "cancelled"');
+    $stmt = $conn->prepare('SELECT user_id, ground_id, booking_date, start_time, promo_id, amount_paid FROM bookings WHERE id = ? AND status != "cancelled"');
     $stmt->bind_param('i', $id);
     $stmt->execute();
     $cancelTarget = $stmt->get_result()->fetch_assoc();
@@ -28,6 +28,7 @@ function ab_cancel_booking(mysqli $conn, int $id): string
             if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
                 decrement_promo_usage((int)$cancelTarget['promo_id']);
             }
+            create_booking_refund($id, (float)($cancelTarget['amount_paid'] ?? 0), 'Cancelled by platform');
             notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'booking/' . $id);
             notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         }
@@ -91,17 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_booking'])) {
     redirect('admin/walkin');
 }
 
-$bookingsAll = $conn->query(
-    'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
-            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
-            g.name AS ground_name, g.location, u.name AS user_name, u.email AS user_email,
-            m.name AS manager_name
-     FROM bookings b
-     JOIN grounds g ON g.id = b.ground_id
-     JOIN users u ON u.id = b.user_id
-     LEFT JOIN users m ON m.id = g.manager_id
-     ORDER BY b.booking_date DESC, b.start_time ASC'
-)->fetch_all(MYSQLI_ASSOC);
+// Whether the platform has any bookings at all (used only for the first-run
+// empty state, independent of the toolbar filters below).
+$hasAnyBookings = (int)($conn->query('SELECT COUNT(*) AS c FROM bookings')->fetch_assoc()['c'] ?? 0) > 0;
 
 // Toolbar filters (same names/UX as the user-facing My Bookings + manager views)
 $f_search = trim($_GET['search'] ?? '');
@@ -112,79 +105,89 @@ $f_payment = trim($_GET['payment'] ?? '');
 if (!in_array($f_payment, ['', 'unpaid', 'partial', 'paid'], true)) { $f_payment = ''; }
 [$f_from, $f_to, $f_range] = resolve_date_range();
 
-$rows = $bookingsAll;
+// Filter, count, sort and page in SQL instead of loading every booking.
+$abWhere = ['1=1'];
+$abParams = [];
+$abTypes = '';
 if ($f_search !== '') {
-    $needle = mb_strtolower($f_search);
-    $rows = array_values(array_filter($rows, function ($b) use ($needle) {
-        $hay = mb_strtolower(($b['ground_name'] ?? '') . ' ' . ($b['manager_name'] ?? '') . ' '
-            . ($b['user_name'] ?? '') . ' ' . ($b['user_email'] ?? '') . ' ' . ($b['booking_ref'] ?? ''));
-        return mb_strpos($hay, $needle) !== false;
-    }));
+    $like = '%' . $f_search . '%';
+    $abWhere[] = '(g.name LIKE ? OR m.name LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR b.booking_ref LIKE ?)';
+    for ($i = 0; $i < 5; $i++) { $abParams[] = $like; }
+    $abTypes .= 'sssss';
 }
-if ($f_status !== '') {
-    $rows = array_values(array_filter($rows, function ($b) use ($f_status) {
-        return $b['status'] === $f_status;
-    }));
-}
-if ($f_payment !== '') {
-    $rows = array_values(array_filter($rows, function ($b) use ($f_payment) {
-        return $b['payment_status'] === $f_payment;
-    }));
-}
-if ($f_from !== '' || $f_to !== '') {
-    // Date filter runs after the search/status/payment filters so every tab
-    // count below already reflects the active range.
-    $rows = filter_rows_by_date($rows, 'booking_date', $f_from, $f_to);
-}
+if ($f_status !== '') { $abWhere[] = 'b.status = ?'; $abParams[] = $f_status; $abTypes .= 's'; }
+if ($f_payment !== '') { $abWhere[] = 'b.payment_status = ?'; $abParams[] = $f_payment; $abTypes .= 's'; }
+if ($f_from !== '') { $abWhere[] = 'b.booking_date >= ?'; $abParams[] = $f_from; $abTypes .= 's'; }
+if ($f_to !== '') { $abWhere[] = 'b.booking_date <= ?'; $abParams[] = $f_to; $abTypes .= 's'; }
 
-// Same split logic as the player's My Bookings page.
-$today = date('Y-m-d');
-$upcoming = array_values(array_filter($rows, function ($b) use ($today) {
-    return $b['booking_date'] >= $today && $b['status'] !== 'cancelled';
-}));
-$unpaid = array_values(array_filter($rows, function ($b) {
-    return in_array($b['payment_status'], ['unpaid', 'partial'], true) && $b['status'] !== 'cancelled';
-}));
-$past = array_values(array_filter($rows, function ($b) use ($today) {
-    return $b['booking_date'] < $today || $b['status'] === 'cancelled';
-}));
-usort($past, function ($a, $b) {
-    return strcmp($b['booking_date'], $a['booking_date']) ?: strcmp($b['start_time'], $a['start_time']);
-});
+$abFrom = ' FROM bookings b
+     JOIN grounds g ON g.id = b.ground_id
+     JOIN users u ON u.id = b.user_id
+     LEFT JOIN users m ON m.id = g.manager_id';
+$abWhereSql = implode(' AND ', $abWhere);
+
+$abCount = function (string $extra = '') use ($conn, $abFrom, $abWhereSql, $abTypes, $abParams): int {
+    $stmt = $conn->prepare('SELECT COUNT(*) AS c' . $abFrom . ' WHERE ' . $abWhereSql . $extra);
+    if (!$stmt) { return 0; }
+    if ($abTypes !== '') { $stmt->bind_param($abTypes, ...$abParams); }
+    $stmt->execute();
+    $count = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
+    return $count;
+};
+
+$allCount = $abCount();
+$upcomingCount = $abCount(" AND b.booking_date >= CURDATE() AND b.status != 'cancelled'");
+$unpaidCount = $abCount(" AND b.payment_status IN ('unpaid','partial') AND b.status != 'cancelled'");
+$pastCount = $abCount(' AND (b.booking_date < CURDATE() OR b.status = "cancelled")');
 
 $view = $_GET['view'] ?? 'all';
 if (!in_array($view, ['all', 'upcoming', 'unpaid', 'past'], true)) { $view = 'all'; }
-
-$showRows = $rows;
-if ($view === 'unpaid') {
-    $showRows = $unpaid;
-} elseif ($view === 'upcoming') {
-    $showRows = $upcoming;
+$viewWhere = '';
+if ($view === 'upcoming') {
+    $viewWhere = " AND b.booking_date >= CURDATE() AND b.status != 'cancelled'";
+} elseif ($view === 'unpaid') {
+    $viewWhere = " AND b.payment_status IN ('unpaid','partial') AND b.status != 'cancelled'";
 } elseif ($view === 'past') {
-    $showRows = $past;
-} elseif ($view === 'all') {
-    $showRows = array_merge($upcoming, $past);
+    $viewWhere = ' AND (b.booking_date < CURDATE() OR b.status = "cancelled")';
 }
+$totalRows = $abCount($viewWhere);
 
-// Sort the active tab's rows before pagination (and before the export below).
-// The shared bookings_table_html owns the <th>s, so the sort control is a link
-// group rendered above the table. Default order is untouched when no ?sort is set.
 $sortKeys = ['date', 'player', 'court', 'total'];
 [$f_sort, $f_sort_dir] = current_sort($sortKeys);
-apply_sort($showRows, [
-    'date'   => fn($b) => $b['booking_date'] . ' ' . $b['start_time'],
-    'player' => fn($b) => (string)($b['user_name'] ?? ''),
-    'court'  => fn($b) => (string)($b['ground_name'] ?? ''),
-    'total'  => fn($b) => (float)$b['total_price'],
-], $sortKeys);
+$sortMap = [
+    'date'   => 'b.booking_date',
+    'player' => 'u.name',
+    'court'  => 'g.name',
+    'total'  => 'b.total_price',
+];
+if ($f_sort !== '' && isset($sortMap[$f_sort])) {
+    $orderSql = ' ORDER BY ' . $sortMap[$f_sort] . ($f_sort_dir === 'desc' ? ' DESC' : ' ASC');
+} else {
+    $orderSql = " ORDER BY (b.booking_date >= CURDATE() AND b.status != 'cancelled') DESC,
+        CASE WHEN b.booking_date >= CURDATE() AND b.status != 'cancelled' THEN b.booking_date END ASC,
+        CASE WHEN b.booking_date >= CURDATE() AND b.status != 'cancelled' THEN b.start_time END ASC,
+        b.booking_date DESC, b.start_time DESC";
+}
+
+$abSelect = 'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
+            b.payment_status, b.amount_paid, b.payment_method, b.transaction_ref, b.claimed_amount, b.created_at,
+            g.name AS ground_name, g.location, u.name AS user_name, u.email AS user_email,
+            m.name AS manager_name' . $abFrom;
 
 $perPage = 10;
-$totalRows = count($showRows);
 $totalPages = max(1, (int)ceil($totalRows / $perPage));
 $page = max(1, (int)($_GET['page'] ?? 1));
 if ($page > $totalPages) { $page = $totalPages; }
 $offset = ($page - 1) * $perPage;
-$bookings = array_slice($showRows, $offset, $perPage);
+
+$abStmt = $conn->prepare($abSelect . ' WHERE ' . $abWhereSql . $viewWhere . $orderSql . ' LIMIT ? OFFSET ?');
+$abBindTypes = $abTypes . 'ii';
+$abBindParams = array_merge($abParams, [$perPage, $offset]);
+$abStmt->bind_param($abBindTypes, ...$abBindParams);
+$abStmt->execute();
+$bookings = $abStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$abStmt->close();
 
 // Exports carry the active search/status/payment/date/sort/tab so a filtered
 // list exports exactly what is on screen (page aside - exports are complete).
@@ -193,8 +196,13 @@ unset($exportQsBase['export'], $exportQsBase['export_excel'], $exportQsBase['pag
 $exportQs = $exportQsBase ? http_build_query($exportQsBase) . '&' : '';
 
 if (isset($_GET['export']) || isset($_GET['export_excel'])) {
+    $abExportStmt = $conn->prepare($abSelect . ' WHERE ' . $abWhereSql . $viewWhere . $orderSql);
+    if ($abTypes !== '') { $abExportStmt->bind_param($abTypes, ...$abParams); }
+    $abExportStmt->execute();
+    $abExportRows = $abExportStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $abExportStmt->close();
     $csv = [['Reference', 'Court', 'Manager', 'Customer', 'Customer Email', 'Date', 'Start', 'End', 'Total (Rs)', 'Status', 'Payment', 'Method', 'Paid (Rs)', 'Booked At']];
-    foreach ($showRows as $b) {
+    foreach ($abExportRows as $b) {
         $csv[] = [
             $b['booking_ref'] ?? '',
             $b['ground_name'],
@@ -306,17 +314,17 @@ require __DIR__ . '/../includes/header.php';
 <form class="bulk-form" method="post" action="<?php echo base_url('admin/bookings'); ?>">
     <?php echo csrf_field(); ?>
     <div id="bookingsResults">
-        <?php if (!$bookingsAll): ?>
+        <?php if (!$hasAnyBookings): ?>
             <?php empty_state('fa-regular fa-calendar-xmark', 'No bookings yet', 'Once players start reserving, everything lands here.'); ?>
         <?php else: ?>
             <div class="view-tabs">
-                <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo count($rows); ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo count($past); ?>)</a>
+                <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo $allCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo $upcomingCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo $unpaidCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $pastCount; ?>)</a>
             </div>
 
-            <?php if (!$showRows): ?>
+            <?php if ($totalRows === 0): ?>
                 <?php if ($view === 'unpaid'): ?>
                     <?php empty_state('fa-solid fa-circle-check', "You're all paid up", '', ab_url(['view' => '']), 'View all bookings'); ?>
                 <?php elseif ($view === 'upcoming'): ?>

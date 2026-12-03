@@ -131,10 +131,12 @@ require __DIR__ . '/../includes/header.php';
     var ta = document.getElementById('pBody');
     var pv = document.getElementById('editorPreview');
     if (!ta || !pv) { return; }
-    var link = document.querySelector('link[rel="stylesheet"][href*="style.css"]');
+    var links = Array.from(document.querySelectorAll('link[rel="stylesheet"][href*="/assets/css/style"]'));
     function render() {
         var html = (ta.value || '').replace(/<\/?script[^>]*>/gi, '');
-        pv.innerHTML = '<link rel="stylesheet" href="' + (link ? link.href : '') + '">'
+        pv.innerHTML = links.map(function (link) {
+            return '<link rel="stylesheet" href="' + link.href + '">';
+        }).join('')
             + '<div class="prose">' + html + '</div>';
     }
     render();

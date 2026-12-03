@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
         );
     } else {
         // Prevent deleting the last admin
-        $delTarget = $conn->prepare('SELECT role FROM users WHERE id = ?');
+        $delTarget = $conn->prepare('SELECT role, email FROM users WHERE id = ?');
         $delTarget->bind_param('i', $id);
         $delTarget->execute();
         $delRow = $delTarget->get_result()->fetch_assoc();
@@ -31,15 +31,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user'])) {
                 redirect_self();
             }
         }
-        $stmt = $conn->prepare('DELETE FROM users WHERE id = ?');
-        $stmt->bind_param('i', $id);
-        if ($stmt->execute() && $stmt->affected_rows > 0) {
-            set_flash('success', 'User deleted.');
+        if (!$delRow) {
+            set_flash_error('User not found.', 'That account no longer exists.', 'Refresh the user list.', 'admin/users');
+            redirect_self();
+        }
+        // Never hard-delete bookings or revenue history. This anonymises the
+        // player and preserves their bookings, or refuses while future games
+        // are still active.
+        if (delete_user_account($id, (string)$delRow['email'])) {
+            set_flash('success', 'User deleted. Historical bookings were anonymised for financial records.');
         } else {
             set_flash_error(
                 'Could not delete that user.',
-                'The account may have already been removed.',
-                'Refresh the user list to confirm the current state.',
+                'They may have upcoming confirmed bookings or be the last administrator.',
+                'Cancel their upcoming bookings first, then try again.',
                 'admin/users'
             );
         }
@@ -105,6 +110,16 @@ if ($roleFilter !== '') {
     $uParams[] = $roleFilter;
     $uTypes .= 's';
 }
+if ($f_from !== '') {
+    $uWhere[] = 'DATE(u.created_at) >= ?';
+    $uParams[] = $f_from;
+    $uTypes .= 's';
+}
+if ($f_to !== '') {
+    $uWhere[] = 'DATE(u.created_at) <= ?';
+    $uParams[] = $f_to;
+    $uTypes .= 's';
+}
 $perPage = 10;
 $page = max(1, (int)($_GET['page'] ?? 1));
 
@@ -119,9 +134,6 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     if ($uTypes !== '') { $uExportStmt->bind_param($uTypes, ...$uParams); }
     $uExportStmt->execute();
     $exportUsers = $uExportStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    if ($f_from !== '' || $f_to !== '') {
-        $exportUsers = filter_rows_by_date($exportUsers, 'joined_date', $f_from, $f_to);
-    }
 
     $rows = [['ID', 'Name', 'Email', 'Phone', 'Role', 'Courts owned', 'Joined At']];
     foreach ($exportUsers as $u) {
@@ -134,36 +146,42 @@ if (isset($_GET['export']) || isset($_GET['export_excel'])) {
     }
 }
 
-// Fetch every matching user; the joined-date filter, sortable columns and
-// pagination all run in PHP on this one set (created_at is a datetime, so the
-// date filter uses the DATE() alias).
+// Filter, count, sort and paginate in SQL. Loading every user into PHP no
+// longer scales once the platform has real signups.
+$userSortKeys = ['name', 'email', 'role', 'joined'];
+[$userSort, $userSortDir] = current_sort($userSortKeys, 'name');
+$userSortSql = [
+    'name'   => 'u.name',
+    'email'  => 'u.email',
+    'role'   => 'u.role',
+    'joined' => 'u.created_at',
+][$userSort] ?? 'u.id';
+$orderSql = ' ORDER BY ' . $userSortSql . ($userSortDir === 'desc' ? ' DESC' : ' ASC');
+$whereSql = implode(' AND ', $uWhere);
+
+$countStmt = $conn->prepare('SELECT COUNT(*) AS c FROM users u WHERE ' . $whereSql);
+if ($uTypes !== '') { $countStmt->bind_param($uTypes, ...$uParams); }
+$countStmt->execute();
+$totalUsers = (int)($countStmt->get_result()->fetch_assoc()['c'] ?? 0);
+$countStmt->close();
+
+$totalPages = max(1, (int)ceil($totalUsers / $perPage));
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+$offset = ($page - 1) * $perPage;
+
 $uSql = 'SELECT u.id, u.name, u.email, u.phone, u.avatar, u.role, u.created_at, DATE(u.created_at) AS joined_date,
             (SELECT COUNT(*) FROM grounds g WHERE g.manager_id = u.id) AS grounds_owned
      FROM users u
-     WHERE ' . implode(' AND ', $uWhere) . '
-     ORDER BY u.id';
+     WHERE ' . $whereSql . $orderSql . ' LIMIT ? OFFSET ?';
 $uStmt = $conn->prepare($uSql);
-if ($uTypes !== '') { $uStmt->bind_param($uTypes, ...$uParams); }
+$bindTypes = $uTypes . 'ii';
+$bindParams = array_merge($uParams, [$perPage, $offset]);
+$uStmt->bind_param($bindTypes, ...$bindParams);
 $uStmt->execute();
-$allUsers = $uStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-if ($f_from !== '' || $f_to !== '') {
-    $allUsers = filter_rows_by_date($allUsers, 'joined_date', $f_from, $f_to);
-}
-$totalUsers = count($allUsers);
-
-$userSortKeys = ['name', 'email', 'role', 'joined'];
-apply_sort($allUsers, [
-    'name'   => fn($u) => (string)$u['name'],
-    'email'  => fn($u) => (string)$u['email'],
-    'role'   => fn($u) => (string)$u['role'],
-    'joined' => fn($u) => (string)$u['created_at'],
-], $userSortKeys);
-
-$totalPages = max(1, (int)ceil($totalUsers / $perPage));
-if ($page > $totalPages) { $page = $totalPages; }
-$offset = ($page - 1) * $perPage;
-$users = array_slice($allUsers, $offset, $perPage);
+$users = $uStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$uStmt->close();
 
 $errors = form_errors();
 $old = form_old();

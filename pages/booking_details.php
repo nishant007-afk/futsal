@@ -10,7 +10,7 @@ $booking_id = (int)($_GET['id'] ?? 0);
 
 $stmt = $conn->prepare(
     'SELECT b.id, b.ground_id, b.user_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
-            b.payment_status, b.payment_type, b.amount_paid, b.payment_method, b.discount, b.promo_code, b.created_at, b.repeat_weeks,
+            b.payment_status, b.payment_type, b.amount_paid, b.payment_method, b.discount, b.promo_code, b.created_at, b.repeat_weeks, b.public_token,
             g.name AS ground_name, g.location, g.address, g.court_number, g.manager_id, g.capacity,
             g.price_per_hour, g.discount_price, g.price_weekend,
             u.name AS user_name, u.email AS user_email, u.phone AS user_phone,
@@ -94,7 +94,7 @@ if ($b['status'] === 'cancelled') {
 
 // URLs and clean zero-emoji sharing text
 $bookingRefCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
-$matchUrl = absolute_url('match?' . (!empty($b['booking_ref']) ? ('ref=' . urlencode($b['booking_ref'])) : ('id=' . (int)$b['id'])));
+$matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$b['id'])));
 $destQuery = !empty($b['address']) ? ($b['ground_name'] . ', ' . $b['address']) : ($b['ground_name'] . ', ' . $b['location']);
 $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
 

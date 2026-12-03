@@ -20,7 +20,7 @@ $res = $conn->query('SELECT id, slug, updated_at FROM grounds WHERE is_active = 
 if ($res) {
     while ($row = $res->fetch_assoc()) {
         $urls[] = [
-            'loc'        => absolute_url('courts/' . (int) $row['id'] . '&slug=' . $row['slug']),
+            'loc'        => absolute_url('courts/' . (int) $row['id']),
             'lastmod'    => isset($row['updated_at']) ? substr($row['updated_at'], 0, 10) : '',
             'changefreq' => 'weekly',
             'priority'   => '0.8',

@@ -280,35 +280,6 @@ if ($grounds) {
 <div class="court-editor-container">
     <div class="editor-main-pane">
         <div class="editor-card-unified">
-            <!-- Tab Navigation Header (clean, without pills)
-                 REVERTED to the plain tab labels on request: the numbered steps with completion
-                 ticks were not wanted, so the chips, the "n of 4 complete" readout and the divider
-                 are all retired. They are kept below, commented out, in case they are wanted again.
-            <div class="editor-tabs-bar" role="tablist" aria-label="Court Configuration Steps">
-                <button type="button" class="editor-tab-btn active" data-tab="details" role="tab" aria-selected="true" aria-controls="panel-details">
-                    <span class="step-chip" aria-hidden="true"><span class="step-num">1</span><i class="fa-solid fa-check step-done"></i></span>
-                    <i class="fa-solid fa-circle-info step-icon"></i> Details
-                </button>
-                <button type="button" class="editor-tab-btn" data-tab="pricing" role="tab" aria-selected="false" aria-controls="panel-pricing">
-                    <span class="step-chip" aria-hidden="true"><span class="step-num">2</span><i class="fa-solid fa-check step-done"></i></span>
-                    <i class="fa-solid fa-tag step-icon"></i> Pricing &amp; Hours
-                </button>
-                <button type="button" class="editor-tab-btn" data-tab="location" role="tab" aria-selected="false" aria-controls="panel-location">
-                    <span class="step-chip" aria-hidden="true"><span class="step-num">3</span><i class="fa-solid fa-check step-done"></i></span>
-                    <i class="fa-solid fa-map-location-dot step-icon"></i> Location &amp; Pin
-                </button>
-                <button type="button" class="editor-tab-btn" data-tab="media" role="tab" aria-selected="false" aria-controls="panel-media">
-                    <span class="step-chip" aria-hidden="true"><span class="step-num">4</span><i class="fa-solid fa-check step-done"></i></span>
-                    <i class="fa-solid fa-images step-icon"></i> Media &amp; QR
-                </button>
-                <span class="editor-tabs-divider" aria-hidden="true"></span>
-                <a href="<?php echo base_url('manager/promos'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-tags"></i> Promo Codes
-                </a>
-            </div>
-            <p class="editor-steps-progress" id="editorStepsProgress" role="status" aria-live="polite"></p>
-            -->
-
             <div class="editor-tabs-bar" role="tablist" aria-label="Court configuration sections">
                 <button type="button" class="editor-tab-btn active" data-tab="details" role="tab" aria-selected="true" aria-controls="panel-details">
                     <i class="fa-solid fa-circle-info"></i> Details
@@ -387,7 +358,6 @@ if ($grounds) {
                         </div>
                     </div>
                     <div class="form-group">
-                        <!-- KEPT (removed per request): visible label not wanted; placeholder and aria-label describe the field. -->
                         <textarea id="description" name="description" rows="3" aria-label="Court overview" placeholder="Describe the turf, lighting, parking, changing rooms, and amenities"><?php echo e($editing['description'] ?? ($description ?? '')); ?></textarea>
                     </div>
                     <div class="form-group" style="margin-top: 14px;">
@@ -536,14 +506,6 @@ if ($grounds) {
                         <form method="post" action="" enctype="multipart/form-data" id="photoUploadForm" novalidate>
                             <?php echo csrf_field(); ?>
                             <input type="hidden" name="upload_photos" value="1">
-                            <!-- KEPT (removed per request): same plain file input as the add form,
-                                 replaced here by the drag-and-drop zone for consistency.
-                            <div class="form-group file-pick">
-                                <label class="file-btn" for="photoInput"><i class="fa-solid fa-cloud-arrow-up"></i> Select New Photos</label>
-                                <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
-                                <span class="file-name" id="fileNames">No files selected</span>
-                            </div>
-                            -->
                             <div class="form-group file-pick">
                                 <div class="dropzone" id="photoDropzone" data-for="photoInput">
                                     <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
@@ -1274,10 +1236,6 @@ if ($grounds) {
 .editor-side-pane {
     position: sticky;
     top: 24px;
-    /* KEPT (removed per request): a tall preview (long gallery, long description)
-       made the sticky pane taller than the viewport, so it scrolled away instead of
-       staying put. It now scrolls internally and never exceeds the viewport.
-       Previous values were simply `position: sticky; top: 24px;` with no cap. */
     max-height: calc(100vh - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1429,35 +1387,7 @@ if ($grounds) {
     }
 }
 
-/* ============================================================
-   ADD / EDIT COURT: floating label clearance + tighter field spacing
-   Added after review of this page. Two real problems were measured here.
-
-   1. THE LABEL OVERLAPPED THE TEXT. The rule above at "line 934" sets
-      `padding: 10px 14px !important` on every panel input, which overrode the
-      global floating-label padding (`padding: 31px 14px 3px 16px !important`
-      in assets/css/style.css). The floated label sits at top 4px with an 11px
-      font and line-height 1, so it occupies 4px-15px, while the text started at
-      10px: a -5px gap, i.e. the label was drawn on top of the typed value.
-      Scoped to `.input-group.floating input` so the plain labelled controls in
-      these panels - the "Court Overview" textarea and the Active status checkbox -
-      keep their normal 10px padding.
-      30px of top padding puts the text 15px below the label; min-height rises to
-      60px so the 14.5px text still gets its full 20px line box (was 44px tall).
-
-   2. THE FIELD SPACING WAS DOUBLE-COUNTED AND TOO LOOSE. `.grid-2` had an 18px
-      row gap *and* every `.form-group` added another 18px margin-bottom, so
-      stacked rows were really 36px apart, with a 20px column gutter.
-
-   Previous values, kept for reference:
-     .editor-panel-card input/select/textarea   padding: 10px 14px; min-height: 44px
-     .editor-panel-card .grid-2                gap: 18px 20px   (14px on <=768px)
-     .editor-panel-card .form-group            margin-bottom: 18px
-   ============================================================ */
-
-/* 1. Restore room for the floated label (floating inputs only).
-      KEPT (removed per request): min-height: 60px; padding: 30px 14px 8px;
-      and on mobile min-height: 56px; padding: 27px 13px 7px.  */
+/* Floating inputs need enough top padding for the label. */
 .editor-panel-card .input-group.floating input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
     min-height: 46px;
     padding: 21px 16px 2px 16px !important;
@@ -1467,11 +1397,7 @@ if ($grounds) {
       form-group margin no longer doubles it up. */
 .editor-panel-card .grid-2 {
     gap: 10px 12px;
-    /* Zeroing the grid children's margin-bottom (below) removed the only space
-       that used to sit between the grid and whatever followed it. In the Details
-       panel that collapsed the gap between "Full Street Address" and the Court
-       Overview textarea to 0. The grid carries its own trailing space instead,
-       matching its 10px row gap. */
+    /* Keep a gap between the final grid row and the following field. */
     margin-bottom: 10px;
 }
 .editor-panel-card .grid-2 > .form-group {
@@ -1544,39 +1470,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (history.replaceState) {
             history.replaceState(null, null, '#' + targetKey);
         }
-
-        /* RETIRED on request: per-step completion tracking (green ticks + the "n of 4 complete"
-           readout). The tabs are plain labels again, so this no longer runs. Kept for reference:
-        var stepDone = {
-            details: function (p) {
-                return p.querySelector('[name="name"]') &&
-                       p.querySelector('[name="name"]').value.trim() !== '';
-            },
-            pricing: function (p) {
-                var price = p.querySelector('[name="price_per_hour"]');
-                return price && parseFloat(price.value) > 0;
-            },
-            location: function (p) {
-                var loc = p.querySelector('[name="location"]');
-                return loc && loc.value.trim() !== '';
-            },
-            media: function () { return true; }
-        };
-
-        tabs.forEach(function (b) {
-            var key = b.getAttribute('data-tab');
-            var panel = document.getElementById('panel-' + key);
-            var done = !!(stepDone[key] && panel && stepDone[key](panel));
-            b.classList.toggle('is-complete', done);
-            b.setAttribute('data-step-state', done ? 'complete' : 'todo');
-        });
-
-        var progress = document.getElementById('editorStepsProgress');
-        if (progress) {
-            var completeCount = tabs.filter(function (b) { return b.classList.contains('is-complete'); }).length;
-            progress.textContent = completeCount + ' of ' + tabs.length + ' steps complete';
-        }
-        */
 
         // Navigation footer state: Back on left, Next on right beside Create Ground
         if (prevBtn && nextBtn) {
@@ -1767,10 +1660,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (priceInput) { priceInput.addEventListener('input', syncPreview); }
     if (capacityInput) { capacityInput.addEventListener('input', syncPreview); }
 
-    // 3. Client file names preview & live gallery update for photo uploads
-    //    KEPT (removed per request): this was bound only to the <input>'s change event, so the
-    //    preview could not be produced any other way. The body below is unchanged apart from
-    //    being extracted into handlePhotoFiles() so the drop zone can reuse it verbatim.
+    // Update the preview for file input and drag-and-drop selections.
     var photoInput = document.getElementById('photoInput');
     var fileNames = document.getElementById('fileNames');
     var photoGrid = document.getElementById('photoPreviewGrid');

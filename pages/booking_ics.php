@@ -2,12 +2,12 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/functions.php';
 
-$ref = trim($_GET['ref'] ?? '');
+$token = trim((string)($_GET['token'] ?? ''));
 $booking_id = (int)($_GET['id'] ?? ($_GET['booking_id'] ?? 0));
 
-if ($ref !== '') {
-    $stmt = $conn->prepare('SELECT b.*, g.name AS ground_name, g.location FROM bookings b JOIN grounds g ON g.id = b.ground_id WHERE b.booking_ref = ?');
-    $stmt->bind_param('s', $ref);
+if ($token !== '') {
+    $stmt = $conn->prepare('SELECT b.*, g.name AS ground_name, g.location FROM bookings b JOIN grounds g ON g.id = b.ground_id WHERE b.public_token = ?');
+    $stmt->bind_param('s', $token);
     $stmt->execute();
     $b = $stmt->get_result()->fetch_assoc();
 } else {

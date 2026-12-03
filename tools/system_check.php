@@ -78,6 +78,9 @@ $public = [
     '/uploads/grounds/ground_1_111d21fbae40.webp' => 200,
     '/ajax/search_suggest.php?q=ground'       => 200,
 ];
+foreach (glob(__DIR__ . '/../assets/css/style-*.css') ?: [] as $cssModule) {
+    $public['/assets/css/' . basename($cssModule)] = 200;
+}
 foreach ($public as $path => $want) {
     $out = get_scope($B . $path, '');
     check($path, $out['code'] === $want, 'HTTP ' . $out['code']);
@@ -244,11 +247,15 @@ foreach ($it as $f) {
 }
 check('no em dashes in PHP', count($filesWithDashes) === 0, implode(', ', $filesWithDashes));
 
-$css = file_get_contents($root . '/assets/css/style.css');
+$cssFiles = array_merge(
+    [$root . '/assets/css/style.css'],
+    glob($root . '/assets/css/style-*.css') ?: []
+);
+$css = implode("\n", array_map('file_get_contents', $cssFiles));
 $glassSafe = preg_replace('/\.(?:popup-backdrop|sheet-backdrop|msg-backdrop|modal-backdrop|top-flash-wrap|site-header|fc-badge|thumb-tag|card-fav|toast)[^{]*\{[^}]*\}/si', '', $css);
 check('CSS: blur only on glass surfaces & backdrops', stripos($glassSafe, 'backdrop-filter') === false);
 check('CSS: no blue/purple remnants', preg_match('/#2563eb|#4f46e5|#5b5bd6|#60a5fa|#667eea|#764ba2|#6366f1|#eef1ff|#eef2ff|#e8f1fd|#dfe4ff/i', $css) === 0);
-check('CSS: body font = Geist', strpos($css, "'Geist'") !== false);
+check('CSS: body font = Geist', preg_match('/[\'"]Geist[\'"]/', $css) === 1);
 $gradCount = substr_count($css, 'gradient(');
     check('CSS: only functional gradients remain', $gradCount <= 14, "gradient() x$gradCount");
 

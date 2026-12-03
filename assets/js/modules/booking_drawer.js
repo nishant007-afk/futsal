@@ -115,6 +115,11 @@
         var back = wrap.querySelector('.bd-back-link, .page-back-arrow');
         if (back) back.remove();
 
+        // Defense-in-depth: fetched same-origin HTML should not inject executable scripts.
+        Array.prototype.forEach.call(wrap.querySelectorAll('script'), function (s) {
+            s.remove();
+        });
+
         // .reveal starts at opacity 0 and is un-hidden by the reveal-on-scroll observer in
         // core.js, which only ever observes the initial document. Content injected after
         // load would stay invisible, so mark it revealed here. The wrapper itself is the
@@ -132,12 +137,28 @@
 
     function fail(url) {
         els.title.textContent = 'Could not load';
-        els.body.innerHTML =
-            '<div class="bdrawer-error">' +
-                '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>' +
-                '<p>That booking could not be loaded.</p>' +
-                '<a class="btn btn-outline btn-sm" href="' + url + '">Open full page</a>' +
-            '</div>';
+        els.body.innerHTML = '';
+
+        var wrap = document.createElement('div');
+        wrap.className = 'bdrawer-error';
+
+        var icon = document.createElement('i');
+        icon.className = 'fa-solid fa-triangle-exclamation';
+        icon.setAttribute('aria-hidden', 'true');
+
+        var msg = document.createElement('p');
+        msg.textContent = 'That booking could not be loaded.';
+
+        var link = document.createElement('a');
+        link.className = 'btn btn-outline btn-sm';
+        link.textContent = 'Open full page';
+        var safeUrl = (typeof url === 'string' && /^(https?:\/\/|\/)/i.test(url)) ? url : '#';
+        link.setAttribute('href', safeUrl);
+
+        wrap.appendChild(icon);
+        wrap.appendChild(msg);
+        wrap.appendChild(link);
+        els.body.appendChild(wrap);
     }
 
     function open(id, url, trigger) {

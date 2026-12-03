@@ -2409,6 +2409,8 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
 .date-chips .date-chip-cal:hover {
   background: var(--brand-soft);
   border-style: solid;
+  border-color: var(--brand);
+  color: var(--brand-700);
 }
 
 /* 4. Booking summary: date on one line, full time range on the next. The old
@@ -3299,7 +3301,7 @@ html[data-theme="dark"] .date-chips .date-chip-cal {
 html[data-theme="dark"] .date-chips .date-chip-cal:hover {
   background: rgba(16, 185, 129, 0.18) !important;
   border-color: #10b981 !important;
-  color: #ffffff !important;
+  color: #d1fae5 !important;
   border-style: solid !important;
 }
 
@@ -4741,10 +4743,10 @@ html[data-theme="dark"]
 @media (min-width: 821px) {
   .site-header .header-inner > .desktop-main-nav {
     margin-left: 16px !important;
-    gap: 30px !important;
+    gap: 8px !important;
   }
   .site-header .header-inner > .desktop-main-nav .dmn-link {
-    padding: 8px 4px;
+    padding: 8px 10px;
   }
   .site-header .header-inner > .nav-auth {
     margin-left: auto !important;
@@ -4752,10 +4754,10 @@ html[data-theme="dark"]
 }
 @media (min-width: 821px) and (max-width: 1100px) {
   .site-header .header-inner > .desktop-main-nav {
-    gap: 16px !important;
+    gap: 6px !important;
   }
   .site-header .header-inner > .desktop-main-nav .dmn-link {
-    padding: 7px 4px;
+    padding: 7px 8px;
   }
   .site-header .header-inner > .nav-auth {
     margin-left: auto !important;

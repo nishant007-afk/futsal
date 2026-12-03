@@ -135,7 +135,7 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="page-title">Platform promo codes</h1>
     </div>
     <div class="actions">
-        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('createPromoModal').style.display='flex'">
+        <button type="button" class="btn btn-primary btn-sm" id="openCreatePromoBtn">
             <i class="fa-solid fa-plus"></i> Create promo code
         </button>
     </div>
@@ -297,7 +297,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <!-- Modal: Create Promo Code with Conditions -->
-<div id="createPromoModal" class="modal-wrap" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+<div id="createPromoModal" class="modal-wrap" style="display:none;" data-modal-backdrop>
     <div class="modal" role="dialog" aria-labelledby="createPromoTitle" style="max-width:520px;">
         <div class="modal-head">
             <h2 id="createPromoTitle"><i class="fa-solid fa-ticket"></i> Create Promo Code</h2>
@@ -314,7 +314,7 @@ require __DIR__ . '/../includes/header.php';
 
                     <div class="form-group">
                         <label for="pScope" style="display:block; font-weight:600; font-size:13px; margin-bottom:4px;">Target / Scope</label>
-                        <select id="pScope" name="target_scope" class="input" style="width:100%; height:42px;" onchange="document.getElementById('managerSelectWrap').style.display = (this.value==='specific' ? 'block' : 'none');">
+                        <select id="pScope" name="target_scope" class="input" style="width:100%; height:42px;">
                             <option value="all">Platform-wide (All venues)</option>
                             <option value="specific">Specific Manager / Partner</option>
                         </select>
@@ -374,11 +374,28 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="modal-foot" style="padding:14px 22px; display:flex; justify-content:flex-end; gap:8px;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('createPromoModal').style.display='none'">Cancel</button>
+                <button type="button" class="btn btn-outline btn-sm" id="closeCreatePromoBtn">Cancel</button>
                 <button type="submit" name="create_promo" value="1" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Create Promo</button>
             </div>
         </form>
     </div>
 </div>
 
+<script>
+(function () {
+    var modal = document.getElementById('createPromoModal');
+    var openBtn = document.getElementById('openCreatePromoBtn');
+    var closeBtn = document.getElementById('closeCreatePromoBtn');
+    var scope = document.getElementById('pScope');
+    var mgrWrap = document.getElementById('managerSelectWrap');
+    function openModal() { if (modal) modal.style.display = 'flex'; }
+    function closeModal() { if (modal) modal.style.display = 'none'; }
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    if (scope && mgrWrap) scope.addEventListener('change', function () {
+        mgrWrap.style.display = scope.value === 'specific' ? 'block' : 'none';
+    });
+})();
+</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

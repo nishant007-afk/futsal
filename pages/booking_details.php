@@ -174,8 +174,8 @@ require __DIR__ . '/../includes/header.php';
                     <div class="bd-card-divider"></div>
                     <h3 class="bd-card-title">Invite teammates</h3>
                     <div class="bd-link-copy-row">
-                        <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="bdInviteInput" class="bd-copy-field" onclick="this.select()">
-                        <button type="button" class="bd-copy-btn" id="bdCopyBtn" onclick="copyInviteLink()">
+                        <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="bdInviteInput" class="bd-copy-field">
+                        <button type="button" class="bd-copy-btn" id="bdCopyBtn">
                             <span id="bdCopyLabel">Copy link</span>
                         </button>
                     </div>
@@ -292,31 +292,38 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
-function copyInviteLink() {
+(function () {
+    function copyInviteLink() {
+        var input = document.getElementById('bdInviteInput');
+        if (!input) return;
+        input.select();
+        input.setSelectionRange(0, 99999);
+        var text = input.value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onCopied).catch(fallback);
+        } else {
+            fallback();
+        }
+        function fallback() {
+            try {
+                document.execCommand('copy');
+                onCopied();
+            } catch (e) {}
+        }
+        function onCopied() {
+            var label = document.getElementById('bdCopyLabel');
+            if (label) label.textContent = 'Copied';
+            setTimeout(function () {
+                if (label) label.textContent = 'Copy link';
+            }, 2200);
+        }
+    }
+
     var input = document.getElementById('bdInviteInput');
-    if (!input) return;
-    input.select();
-    input.setSelectionRange(0, 99999);
-    var text = input.value;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(onCopied).catch(fallback);
-    } else {
-        fallback();
-    }
-    function fallback() {
-        try {
-            document.execCommand('copy');
-            onCopied();
-        } catch(e) {}
-    }
-    function onCopied() {
-        var label = document.getElementById('bdCopyLabel');
-        if (label) label.textContent = 'Copied';
-        setTimeout(function() {
-            if (label) label.textContent = 'Copy link';
-        }, 2200);
-    }
-}
+    var btn = document.getElementById('bdCopyBtn');
+    if (input) input.addEventListener('click', function () { input.select(); });
+    if (btn) btn.addEventListener('click', copyInviteLink);
+})();
 </script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

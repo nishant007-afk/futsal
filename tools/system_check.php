@@ -116,8 +116,12 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     $testManagerPass = (string)(env('TEST_PASSWORD') ?: 'password123');
     $dbc = @new mysqli(env('DB_HOST', 'localhost'), env('DB_USER', 'root'), (string)env('DB_PASS', ''), env('DB_NAME', 'futsal_booking'), (int)env('DB_PORT', '3306'));
     if (!$dbc->connect_errno) {
-        $escMgr = $dbc->real_escape_string($testManagerEmail);
-        $dbc->query("UPDATE users SET login_count = 0 WHERE email = '$escMgr'");
+        $stmt = $dbc->prepare('UPDATE users SET login_count = 0 WHERE email = ?');
+        if ($stmt) {
+            $stmt->bind_param('s', $testManagerEmail);
+            $stmt->execute();
+            $stmt->close();
+        }
         $dbc->close();
     }
     $ch = curl_init();
@@ -178,8 +182,12 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
         $testPlayerEmail = (string)(env('TEST_PLAYER_EMAIL') ?: 'john@example.com');
         $dbc = @new mysqli(env('DB_HOST', 'localhost'), env('DB_USER', 'root'), (string)env('DB_PASS', ''), env('DB_NAME', 'futsal_booking'), (int)env('DB_PORT', '3306'));
         if (!$dbc->connect_errno) {
-            $escP = $dbc->real_escape_string($testPlayerEmail);
-            $dbc->query("UPDATE users SET login_count = 0 WHERE email = '$escP'");
+            $stmt = $dbc->prepare('UPDATE users SET login_count = 0 WHERE email = ?');
+            if ($stmt) {
+                $stmt->bind_param('s', $testPlayerEmail);
+                $stmt->execute();
+                $stmt->close();
+            }
             $dbc->close();
         }
         $ch = curl_init();

@@ -548,7 +548,7 @@ html[data-theme="dark"] .review-date {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 12px 14px;
-  background: var(--bg-soft);
+  background: var(--bg);
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -625,7 +625,7 @@ html[data-theme="dark"] .review-date {
   display: grid;
   grid-template-columns: 160px 1fr;
   gap: 20px;
-  background: var(--bg-soft);
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 18px;
@@ -757,8 +757,8 @@ html[data-theme="dark"] .review-date {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line-2);
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 10px 14px;
   margin-bottom: 16px;
@@ -846,7 +846,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .osc-date-badge {
-  background: var(--bg-soft);
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 8px 12px;
@@ -1318,6 +1318,13 @@ html[data-theme="dark"] .btn-outline:hover {
   color: #34d399 !important;
 }
 
+html[data-theme="dark"] .mbt-detail-btn:hover,
+html[data-theme="dark"] .mbt-detail-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #e2e8f0 !important;
+}
+
 html[data-theme="dark"] .ha-pill,
 html[data-theme="dark"] .cap-pill {
   background: var(--bg-soft) !important;
@@ -1587,6 +1594,39 @@ body.landing .site-header .header-search-toggle {
 .view-tab:hover {
   color: var(--ink);
   background: var(--bg-soft);
+}
+
+.view-tab.active,
+.view-tab.active:hover,
+.view-tab.active:focus-visible {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+.date-chip.active,
+.date-chip.active:hover,
+.date-chip.active:focus-visible {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+.date-chip.active:hover .chip-day,
+.date-chip.active:hover .chip-num,
+.date-chip.active:hover .chip-mon,
+.date-chip.active:focus-visible .chip-day,
+.date-chip.active:focus-visible .chip-num,
+.date-chip.active:focus-visible .chip-mon {
+  color: #ffffff;
+}
+
+.slot-tab.active,
+.slot-tab.active:hover,
+.slot-tab.active:focus-visible {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
 }
 
 /* active view tabs follow the shared green active-state language
@@ -2979,10 +3019,37 @@ html[data-theme="dark"] .view-tab:hover {
   background: rgba(255, 255, 255, 0.08) !important;
 }
 
-html[data-theme="dark"] .view-tab.active {
+html[data-theme="dark"] .view-tab.active,
+html[data-theme="dark"] .view-tab.active:hover,
+html[data-theme="dark"] .view-tab.active:focus-visible {
   background: #10b981 !important;
   color: #ffffff !important;
   border: 1px solid #10b981 !important;
+}
+
+html[data-theme="dark"] .date-chip.active,
+html[data-theme="dark"] .date-chip.active:hover,
+html[data-theme="dark"] .date-chip.active:focus-visible {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .date-chip.active:hover .chip-day,
+html[data-theme="dark"] .date-chip.active:hover .chip-num,
+html[data-theme="dark"] .date-chip.active:hover .chip-mon,
+html[data-theme="dark"] .date-chip.active:focus-visible .chip-day,
+html[data-theme="dark"] .date-chip.active:focus-visible .chip-num,
+html[data-theme="dark"] .date-chip.active:focus-visible .chip-mon {
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .slot-tab.active,
+html[data-theme="dark"] .slot-tab.active:hover,
+html[data-theme="dark"] .slot-tab.active:focus-visible {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
 }
 
 html[data-theme="dark"] .mbooking.mbooking--card,

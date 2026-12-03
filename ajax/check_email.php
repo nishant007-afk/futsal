@@ -1,5 +1,6 @@
 <?php
 header('Content-Type: application/json');
+header('Cache-Control: no-store, private');
 require_once __DIR__ . '/../config/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -8,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
-// Rate-limit email oracle: max 10 checks / 10 min per IP (DB-backed, prevents enumeration).
-if (rate_limit_exceeded('emailchk', 10, 600)) {
+// Rate-limit email oracle: per-IP and per-email to reduce enumeration.
+if (rate_limit_exceeded('emailchk', 5, 600)) {
     http_response_code(429);
     echo json_encode(['error' => 'too many requests']);
     exit;
@@ -31,6 +32,13 @@ if (!in_array($mode, ['exists', 'available'], true)) {
 
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     echo json_encode(['ok' => false]);
+    exit;
+}
+
+$emailKey = 'emailchk_e:' . substr(hash('sha256', strtolower($email)), 0, 32);
+if (rate_limit_exceeded($emailKey, 3, 600)) {
+    http_response_code(429);
+    echo json_encode(['error' => 'too many requests']);
     exit;
 }
 

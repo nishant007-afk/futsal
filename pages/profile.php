@@ -78,13 +78,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Role-tailored data fetching
 if ($userRole === 'manager') {
-    $groundCount = (int)$conn->query('SELECT COUNT(*) c FROM grounds WHERE manager_id = ' . $uid)->fetch_assoc()['c'];
-    $todayBookings = (int)$conn->query("SELECT COUNT(*) c FROM bookings b JOIN grounds g ON g.id = b.ground_id WHERE g.manager_id = $uid AND b.booking_date = '$today' AND b.status != 'cancelled'")->fetch_assoc()['c'];
+    $stmt = $conn->prepare('SELECT COUNT(*) c FROM grounds WHERE manager_id = ?');
+    $stmt->bind_param('i', $uid);
+    $stmt->execute();
+    $groundCount = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
+
+    $stmt = $conn->prepare("SELECT COUNT(*) c FROM bookings b JOIN grounds g ON g.id = b.ground_id WHERE g.manager_id = ? AND b.booking_date = ? AND b.status != 'cancelled'");
+    $stmt->bind_param('is', $uid, $today);
+    $stmt->execute();
+    $todayBookings = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
+
     $mgrSub = subscription_status($uid);
 } elseif ($userRole === 'admin') {
-    $platformGrounds = (int)$conn->query('SELECT COUNT(*) c FROM grounds')->fetch_assoc()['c'];
-    $platformManagers = (int)$conn->query('SELECT COUNT(*) c FROM users WHERE role = "manager"')->fetch_assoc()['c'];
-    $todayPlatform = (int)$conn->query("SELECT COUNT(*) c FROM bookings WHERE booking_date = '$today' AND status != 'cancelled'")->fetch_assoc()['c'];
+    $platformGrounds = (int)($conn->query('SELECT COUNT(*) c FROM grounds')->fetch_assoc()['c'] ?? 0);
+    $platformManagers = (int)($conn->query('SELECT COUNT(*) c FROM users WHERE role = "manager"')->fetch_assoc()['c'] ?? 0);
+
+    $stmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE booking_date = ? AND status != 'cancelled'");
+    $stmt->bind_param('s', $today);
+    $stmt->execute();
+    $todayPlatform = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+    $stmt->close();
 } else {
     $statStmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE user_id = ? AND status != 'cancelled'");
     $statStmt->bind_param('i', $uid);

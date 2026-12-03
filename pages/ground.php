@@ -227,7 +227,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="gallery-wrap reveal" id="galleryWrap"<?php if ($photos): ?> data-images="<?php echo e(json_encode(array_map(function ($p) { return base_url('uploads/grounds/' . rawurlencode($p['image'])); }, $photos))); ?>"<?php endif; ?>>
             <?php if ($photos): ?>
                 <div class="gallery-main">
-                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async" onerror="this.onerror=null;this.src='<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>';">
+                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async" data-fallback-src="<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>">
                     <span class="gallery-counter" aria-live="polite" aria-atomic="true"><span class="gallery-counter-current">1</span>&nbsp;/&nbsp;<span class="gallery-counter-total"><?php echo count($photos); ?></span></span>
                 </div>
                 <?php if (count($photos) > 1): ?>
@@ -581,7 +581,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <?php if (is_logged_in() && is_player() && $rating['count'] > 0): ?>
-            <button type="button" class="btn btn-outline btn-sm rh-write-btn" id="toggleReviewFormBtn" onclick="toggleReviewForm()">
+            <button type="button" class="btn btn-outline btn-sm rh-write-btn" id="toggleReviewFormBtn" data-toggle-review-form>
                 <i class="fa-solid fa-pen-to-square"></i> <?php echo $my_review ? 'Edit review' : 'Write a review'; ?>
             </button>
         <?php endif; ?>
@@ -612,7 +612,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="rfc-actions">
                     <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <?php echo $my_review ? 'Save changes' : 'Publish review'; ?></button>
-                    <button type="button" class="btn btn-ghost" onclick="toggleReviewForm()">Cancel</button>
+                    <button type="button" class="btn btn-ghost" data-toggle-review-form>Cancel</button>
                 </div>
             </form>
         </div>
@@ -664,7 +664,7 @@ require __DIR__ . '/../includes/header.php';
             <i class="fa-regular fa-star"></i>
             <p class="res-title">No reviews yet</p>
             <?php if (is_logged_in() && is_player()): ?>
-                <button type="button" class="btn btn-outline btn-sm" onclick="toggleReviewForm()">
+                <button type="button" class="btn btn-outline btn-sm" data-toggle-review-form>
                     Write a review
                 </button>
             <?php elseif (!is_logged_in()): ?>
@@ -692,6 +692,9 @@ function toggleReviewForm() {
         if (empty) empty.style.display = '';
     }
 }
+document.querySelectorAll('[data-toggle-review-form]').forEach(function (btn) {
+    btn.addEventListener('click', toggleReviewForm);
+});
 </script>
 
 <?php if ($similar): ?>

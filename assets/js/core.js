@@ -3488,6 +3488,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // The homepage location pills run their own glider script.
             if (container.querySelector('.loc-pill-glider')) return;
             if (container.dataset.pillGlider === '1') return;
+            if (container.dataset.noGlider === '1') return;
 
             var items = container.querySelectorAll('.loc-pill, .view-tab, .notif-tab, .slot-tab, .subtab');
             if (items.length < 2) return;
@@ -3596,6 +3597,16 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
+    // CSP-safe fallback for images that previously used inline onerror handlers.
+    document.querySelectorAll('img[data-fallback-src]').forEach(function (img) {
+        img.addEventListener('error', function () {
+            var fallback = img.getAttribute('data-fallback-src');
+            if (!fallback || img.getAttribute('data-fallback-applied') === '1') return;
+            img.setAttribute('data-fallback-applied', '1');
+            img.src = fallback;
+        }, { once: true });
+    });
+
     initPillGliders();
 
 });

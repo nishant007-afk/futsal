@@ -77,9 +77,11 @@ header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
-// CSP Level 3: inline <script>/<style> blocks carry a per-request nonce. Inline
-// attributes (onclick, style="") remain allowed via *-src-attr so existing
-// markup keeps working while injected script tags without the nonce are blocked.
+// CSP Level 3: inline <script>/<style> blocks carry a per-request nonce.
+// Compatibility tradeoff: inline attributes (onclick, style="") are still
+// allowed via *-src-attr because legacy templates/JS rely on them. Removing
+// these requires a dedicated refactor of inline handlers/styles across the app;
+// keep nonce enforcement on script/style blocks to block injected tags.
 $cspNonce = base64_encode(random_bytes(18));
 define('CSP_NONCE', $cspNonce);
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$cspNonce' https://www.googletagmanager.com https://www.google-analytics.com; script-src-attr 'unsafe-inline'; style-src 'self' 'nonce-$cspNonce' https://fonts.googleapis.com https://cdnjs.cloudflare.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.arcgisonline.com https://www.google-analytics.com https://*.google-analytics.com; frame-src https://maps.googleapis.com https://www.google.com https://maps.google.com https://accounts.google.com https://oauth2.googleapis.com; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io https://www.google-analytics.com https://region1.google-analytics.com https://*.google-analytics.com; base-uri 'self'; frame-ancestors 'self'; object-src 'none';");

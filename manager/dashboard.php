@@ -11,14 +11,42 @@ $myGrounds = $conn->query(
     'SELECT id, name FROM grounds WHERE manager_id = ' . (int)$_SESSION['user_id']
 )->fetch_all(MYSQLI_ASSOC);
 
-$ids = array_map(fn($g) => (int)$g['id'], $myGrounds);
-$idList = implode(',', $ids ?: [0]);
+$ids = array_values(array_map(fn($g) => (int)$g['id'], $myGrounds));
+if (!$ids) {
+    $ids = [0];
+}
+$idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
+$idTypes = str_repeat('i', count($ids));
+
+$bindIds = static function (mysqli_stmt $stmt, string $types, array $params): void {
+    $refs = [];
+    $refs[] = $types;
+    foreach ($params as $k => $v) {
+        $refs[] = &$params[$k];
+    }
+    call_user_func_array([$stmt, 'bind_param'], $refs);
+};
 
 $totalGrounds = count($myGrounds);
-$todayBookings = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND status != 'cancelled'")->fetch_assoc()['c'];
+
+$stmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idPlaceholders) AND booking_date = CURDATE() AND status != 'cancelled'");
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$todayBookings = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+$stmt->close();
+
 // Match the paid count to the bookings shown for today.
-$paidCount = $conn->query("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idList) AND booking_date = CURDATE() AND payment_status = 'paid' AND status != 'cancelled'")->fetch_assoc()['c'];
-$revenue = $conn->query("SELECT COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) s FROM bookings WHERE ground_id IN ($idList) AND status != 'cancelled'")->fetch_assoc()['s'];
+$stmt = $conn->prepare("SELECT COUNT(*) c FROM bookings WHERE ground_id IN ($idPlaceholders) AND booking_date = CURDATE() AND payment_status = 'paid' AND status != 'cancelled'");
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$paidCount = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+$stmt->close();
+
+$stmt = $conn->prepare("SELECT COALESCE(SUM(total_price - COALESCE(discount, 0)), 0) s FROM bookings WHERE ground_id IN ($idPlaceholders) AND status != 'cancelled'");
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$revenue = $stmt->get_result()->fetch_assoc()['s'] ?? 0;
+$stmt->close();
 
 $chart = manager_chart_data((int)$_SESSION['user_id'], $days);
 $weekDays = $chart['points'];
@@ -29,39 +57,52 @@ $setupFee = manager_setup_fee();
 $monthlyFee = manager_monthly_fee();
 
 // Keep the preview to six rows and link to the full list when needed.
-$todayAll = $conn->query(
+$stmt = $conn->prepare(
     "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.discount, b.status,
             b.payment_status, b.amount_paid, b.payment_method, b.created_at,
             g.name AS ground_name, u.name AS user_name
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
      JOIN users u ON u.id = b.user_id
-     WHERE b.ground_id IN ($idList) AND b.booking_date = CURDATE() AND b.status != 'cancelled'
+     WHERE b.ground_id IN ($idPlaceholders) AND b.booking_date = CURDATE() AND b.status != 'cancelled'
      ORDER BY b.start_time ASC"
-)->fetch_all(MYSQLI_ASSOC);
+);
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$todayAll = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
 $todayList = array_slice($todayAll, 0, 6);
 $todayHidden = max(0, count($todayAll) - count($todayList));
 
 // Needs-attention: upcoming unpaid bookings. The strip prints the REAL total
 // (separate COUNT) while the list below stays capped at 5 names, so the copy
 // can never under-report ("max 5" used to be presented as the whole problem).
-$attentionTotal = (int)$conn->query(
+$stmt = $conn->prepare(
     "SELECT COUNT(*) c
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
-     WHERE b.ground_id IN ($idList) AND b.status = 'confirmed' AND b.payment_status = 'unpaid'
+     WHERE b.ground_id IN ($idPlaceholders) AND b.status = 'confirmed' AND b.payment_status = 'unpaid'
            AND b.booking_date >= CURDATE()"
-)->fetch_assoc()['c'];
-$attentionUnpaid = $conn->query(
+);
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$attentionTotal = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+$stmt->close();
+
+$stmt = $conn->prepare(
     "SELECT b.id, b.booking_ref, b.booking_date, b.start_time, g.name AS ground_name, u.name AS user_name
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
      JOIN users u ON u.id = b.user_id
-     WHERE b.ground_id IN ($idList) AND b.status = 'confirmed' AND b.payment_status = 'unpaid'
+     WHERE b.ground_id IN ($idPlaceholders) AND b.status = 'confirmed' AND b.payment_status = 'unpaid'
            AND b.booking_date >= CURDATE()
      ORDER BY b.booking_date ASC, b.start_time ASC
      LIMIT 5"
-)->fetch_all(MYSQLI_ASSOC);
+);
+$bindIds($stmt, $idTypes, $ids);
+$stmt->execute();
+$attentionUnpaid = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
 
 $page_title = 'Manager dashboard';
 require __DIR__ . '/../includes/header.php';

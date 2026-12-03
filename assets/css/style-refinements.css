@@ -313,6 +313,7 @@ body {
 .btn-outline:hover {
   background: var(--bg-soft);
   border-color: var(--line);
+  color: var(--ink);
 }
 
 /* Card Improvements */

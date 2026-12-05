@@ -69,6 +69,16 @@
   --header-h: 64px;
 }
 
+/* Theme switching is instant: core.js adds .theme-switching, flips
+   data-theme and removes the class two frames later, so the kill and
+   the flip batch into a single style recalculation and paint. */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
 * {
   margin: 0;
   padding: 0;

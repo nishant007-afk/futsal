@@ -2789,16 +2789,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
     function applyTheme(theme) {
-        // Prevent transition lag and backdrop-filter jank when toggling theme
-        const noTrans = document.createElement('style');
-        noTrans.appendChild(
-            document.createTextNode(
-                '*, *::before, *::after { -webkit-transition: none !important; -moz-transition: none !important; -o-transition: none !important; -ms-transition: none !important; transition: none !important; }'
-            )
-        );
-        document.head.appendChild(noTrans);
-
-        document.documentElement.setAttribute('data-theme', theme);
+        // Instant switch: mark transitions off and flip data-theme in the
+        // same frame so both land in a single recalculation/paint. (The
+        // old always-injected <style> plus a forced getComputedStyle
+        // caused extra synchronous recalcs that blocked the paint.)
+        const root = document.documentElement;
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', theme);
         const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
         if (colorSchemeMeta) {
             colorSchemeMeta.content = theme === 'dark' ? 'dark' : (theme === 'light' ? 'light' : 'light dark');
@@ -2820,11 +2817,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        // Force reflow and restore transition rules on the next frame
-        window.getComputedStyle(document.body).opacity;
+        // Restore transitions two frames later (after the new theme has
+        // painted), without forcing a synchronous reflow in between.
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
-                if (noTrans.parentNode) noTrans.parentNode.removeChild(noTrans);
+                root.classList.remove('theme-switching');
             });
         });
     }

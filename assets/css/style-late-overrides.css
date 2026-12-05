@@ -4228,10 +4228,11 @@ html[data-theme="dark"] .hero-quick-search .hqs-input {
   color: #f1f5f9 !important;
 }
 
-/* Landing page hero quick-search: In light mode, Date input matches Area color exactly (#0f172a) */
-.hero-quick-search .hqs-input,
-.hqs-field-date .hqs-input,
-#hqsDate,
+/* Landing page hero quick-search: In light mode, Date input matches Area color exactly (#0f172a).
+   These rules must stay scoped to :not(dark): the previous unscoped
+   #hqsDate selectors outranked the dark-mode colour rule above and
+   forced near-black text (and a light calendar picker) in dark mode,
+   making the date value invisible on the dark hero bar. */
 html:not([data-theme="dark"]) .hero-quick-search .hqs-input,
 html:not([data-theme="dark"]) .hqs-field-date .hqs-input,
 html:not([data-theme="dark"]) #hqsDate {
@@ -4240,14 +4241,40 @@ html:not([data-theme="dark"]) #hqsDate {
   color-scheme: light !important;
 }
 
-.hero-quick-search .hqs-input::placeholder,
-.hqs-field-date .hqs-input::placeholder,
-#hqsDate::placeholder,
 html:not([data-theme="dark"]) .hero-quick-search .hqs-input::placeholder,
 html:not([data-theme="dark"]) .hqs-field-date .hqs-input::placeholder,
 html:not([data-theme="dark"]) #hqsDate::placeholder {
   color: #64748b !important;
   -webkit-text-fill-color: #64748b !important;
+}
+
+/* Dark-mode counterparts: light text, dark native picker. */
+html[data-theme="dark"] .hero-quick-search .hqs-input,
+html[data-theme="dark"] #hqsDate,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit-fields-wrapper,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit-text,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit-month-field,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit-day-field,
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-datetime-edit-year-field {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .hero-quick-search .hqs-input,
+html[data-theme="dark"] #hqsDate {
+  color-scheme: dark !important;
+}
+
+html[data-theme="dark"] .hero-quick-search .hqs-input::placeholder,
+html[data-theme="dark"] #hqsDate::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .hero-quick-search .hqs-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
 }
 
 html:not([data-theme="dark"])

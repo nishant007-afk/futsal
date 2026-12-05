@@ -79,13 +79,16 @@ $qrFile = ground_qr((int)$booking['ground_id']);
         <div class="checkout-main">
             <div class="pay-methods-list">
                 <?php if (!$isPartial): ?>
+                <h2 class="pay-section-title">Payment method</h2>
                 <div class="pay-method-switch" role="radiogroup" aria-label="Payment method">
                     <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="cardMethodQr" data-method="qr">
                         <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                        <i class="fa-solid fa-qrcode pm-icon" aria-hidden="true"></i>
                         <span class="pm-opt-label">Pay with QR</span>
                     </div>
                     <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="cardMethodCourt" data-method="court">
                         <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                        <i class="fa-solid fa-store pm-icon" aria-hidden="true"></i>
                         <span class="pm-opt-label">Pay at the court</span>
                     </div>
                 </div>
@@ -99,7 +102,8 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                         <div class="qr-payment-box">
                             <?php if (!$isPartial): ?>
-                                <div class="split-pills" role="radiogroup" aria-label="Amount to pay now">
+                                <div class="pay-section-label" id="splitPillsLabel">Amount to pay now</div>
+                                <div class="split-pills" role="radiogroup" aria-labelledby="splitPillsLabel">
                                     <button type="button" class="split-pill active" id="pillAdvance" role="radio" aria-checked="true" data-split="advance" data-amount="<?php echo $advance; ?>">
                                         <span class="sp-tag">20% advance</span>
                                         <span class="sp-amount">Rs <?php echo number_format($advance, 0); ?></span>
@@ -112,6 +116,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                 </div>
                             <?php endif; ?>
 
+                            <div class="pay-section-label">Scan &amp; pay</div>
                             <div class="qr-showcase">
                                 <div class="qr-frame">
                                     <?php if ($qrFile !== ''): ?>
@@ -127,7 +132,8 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                                 <div class="qr-meta-side">
                                     <div class="tx-input-wrap">
-                                        <input type="text" id="txRefInput" name="transaction_ref" placeholder="Transaction ID (optional)" aria-label="Transaction ID (optional)" maxlength="60" autocomplete="off">
+                                        <label for="txRefInput">Transaction ID <span class="muted font-normal">(optional)</span></label>
+                                        <input type="text" id="txRefInput" name="transaction_ref" placeholder="Enter after you pay" maxlength="60" autocomplete="off">
                                     </div>
 
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">
@@ -145,7 +151,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         <div id="courtPayBox" style="display:none;" class="court-pay-reveal">
                             <div class="court-pay-notice">
                                 <i class="fa-solid fa-circle-info"></i>
-                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the desk before kickoff.</span>
+                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the desk before kickoff. Your slot is held as soon as you reserve.</span>
                             </div>
                             <form method="post" action="" novalidate>
                                 <?php echo csrf_field(); ?>
@@ -162,9 +168,15 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
         <div class="checkout-sidebar">
             <div class="order-summary-card">
+                <div class="osc-head">
+                    <h3 class="osc-title">Booking summary</h3>
+                    <span class="osc-ref"><?php echo e($booking['booking_ref']); ?></span>
+                </div>
+
                 <div class="osc-venue">
                     <h4><?php echo e($booking['ground_name']); ?></h4>
-                    <p class="osc-loc"><?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?>&ndash;<?php echo substr($booking['end_time'], 0, 5); ?></p>
+                    <p class="osc-loc"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?php echo e($booking['location']); ?></p>
+                    <p class="osc-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> <?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?>&ndash;<?php echo substr($booking['end_time'], 0, 5); ?> (<?php echo $durationHours; ?> hr)</p>
                 </div>
 
                 <div class="osc-lines">
@@ -206,6 +218,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                 <?php else: ?>
                     <form method="post" action="" class="promo-form" id="promoForm" novalidate data-booking-id="<?php echo (int)$booking_id; ?>">
                         <?php echo csrf_field(); ?>
+                        <label class="promo-label" for="promo_code">Promo code</label>
                         <div class="promo-input-group<?php echo $promoError !== '' ? ' has-error' : ''; ?>" id="promoInputGroup">
                             <div class="promo-input">
                                 <i class="fa-solid fa-tag promo-tag-icon" aria-hidden="true"></i>

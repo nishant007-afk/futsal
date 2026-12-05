@@ -407,6 +407,38 @@ html[data-theme="dark"] .review-date {
   min-width: 0;
 }
 
+/* Section hierarchy: page title (32px) > section titles (15px bold)
+   > step labels (13px semibold muted) > meta/body text (13px muted). */
+.pay-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+
+.pay-section-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}
+
+.checkout-wrap .osc-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 12px;
+}
+
+.checkout-wrap .promo-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
 .pay-methods-list {
   display: flex;
   flex-direction: column;
@@ -609,6 +641,20 @@ html[data-theme="dark"] .review-date {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.checkout-wrap .pm-head .pm-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.checkout-wrap .pm-head[aria-checked="true"] .pm-icon {
+  color: var(--brand-700);
 }
 
 
@@ -1704,7 +1750,8 @@ body.landing .site-header .header-search-toggle {
     justify-content: center;
     padding: 9px 8px;
   }
-  .checkout-wrap .pm-head .pm-radio {
+  .checkout-wrap .pm-head .pm-radio,
+  .checkout-wrap .pm-head .pm-icon {
     display: none;
   }
   .checkout-wrap .pm-opt-label {

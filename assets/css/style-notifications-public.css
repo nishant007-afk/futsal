@@ -560,7 +560,7 @@ html[data-theme="dark"] .review-date {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  background: var(--bg-subtle);
+  background: transparent;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 4px;
@@ -578,8 +578,8 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .pm-head[aria-checked="true"] {
-  background: var(--bg);
-  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
 /* Dots render only on the selected row. Without this, the legacy
@@ -671,7 +671,7 @@ html[data-theme="dark"] .review-date {
 /* Amount choice as one segmented track inside checkout, matching the
    method switch above it: soft track, white active segment. */
 .checkout-wrap .split-pills {
-  background: var(--bg-subtle);
+  background: transparent;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 4px;
@@ -687,9 +687,25 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .split-pill.active {
-  background: var(--bg);
+  background: transparent;
   border-color: transparent;
-  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+/* Amount labels are plain text: no green/grey chip fills behind them. */
+.checkout-wrap .sp-tag {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.checkout-wrap .split-pill .sp-amount {
+  color: var(--ink-2);
+}
+
+.checkout-wrap .split-pill.active .sp-amount {
+  color: var(--ink);
 }
 
 .split-pill:focus-visible {
@@ -1267,42 +1283,10 @@ html[data-theme="dark"] .review-date {
   border: 0;
 }
 
-/* Promo tucked behind a disclosure until needed: summary stays a calm
-   text section; the input only appears on demand (or when an error or
-   typed code must stay visible, via the open attribute). */
-.checkout-wrap .promo-details {
-  margin-top: 14px;
-}
-
-.checkout-wrap .promo-details > summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--brand-700);
-}
-
-.checkout-wrap .promo-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.checkout-wrap .promo-details > summary::after {
-  content: "\f078";
-  font-family: "Font Awesome 6 Free";
-  font-weight: 900;
-  font-size: 10px;
-  transition: transform 0.15s ease;
-}
-
-.checkout-wrap .promo-details[open] > summary::after {
-  transform: rotate(180deg);
-}
-
-.checkout-wrap .promo-details .promo-form {
-  margin-top: 10px;
+/* Promo is always visible in the summary column (no disclosure):
+   just spacing above the form. */
+.checkout-wrap .promo-form {
+  margin-top: 16px;
 }
 
 /* Dark card-skin rules elsewhere in this file target the old boxed
@@ -1314,6 +1298,18 @@ html[data-theme="dark"] .checkout-wrap .pm-icon {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
+}
+
+html[data-theme="dark"] .checkout-wrap .split-pill.active {
+  background: transparent !important;
+}
+
+/* style-final-pages repaints the amount tags in dark mode; keep the
+   checkout tags as plain text there too. */
+html[data-theme="dark"] .checkout-wrap .sp-tag {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--ink-2) !important;
 }
 
 .promo-remove {

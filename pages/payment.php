@@ -204,8 +204,6 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         </form>
                     </div>
                 <?php else: ?>
-                    <details class="promo-details"<?php echo ($promoError !== '' || $promoEntered !== '') ? ' open' : ''; ?>>
-                    <summary>Have a promo code?</summary>
                     <form method="post" action="" class="promo-form" id="promoForm" novalidate data-booking-id="<?php echo (int)$booking_id; ?>">
                         <?php echo csrf_field(); ?>
                         <div class="promo-input-group<?php echo $promoError !== '' ? ' has-error' : ''; ?>" id="promoInputGroup">
@@ -223,7 +221,6 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             </div>
                         </div>
                     </form>
-                    </details>
                 <?php endif; ?>
             </div>
         </div>

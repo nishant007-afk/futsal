@@ -4490,9 +4490,7 @@ html[data-theme="dark"] .btn-primary:hover {
   background: var(--brand-700) !important;
   border-color: var(--brand-700) !important;
   color: var(--page) !important;
-  transform: translateY(-1px) !important;
   transition:
-    transform 0.15s ease,
     background-color 0.15s ease,
     border-color 0.15s ease !important;
 }
@@ -4501,9 +4499,7 @@ html[data-theme="dark"] .btn-outline:hover {
   background: var(--bg-soft) !important;
   border-color: #34d399 !important;
   color: #34d399 !important;
-  transform: translateY(-1px) !important;
   transition:
-    transform 0.15s ease,
     background-color 0.15s ease,
     border-color 0.15s ease,
     color 0.15s ease !important;
@@ -4512,18 +4508,7 @@ html[data-theme="dark"] .btn-outline:hover {
 html[data-theme="dark"] .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
-  transform: translateY(-1px) !important;
-  transition:
-    transform 0.15s ease,
-    background-color 0.15s ease !important;
-}
-
-html[data-theme="dark"] .btn-sm:hover,
-html[data-theme="dark"] .auth-submit-btn:hover,
-html[data-theme="dark"] .mb-cta-pay:hover,
-html[data-theme="dark"] .mb-cta:hover {
-  transform: translateY(-1px) !important;
-  transition: transform 0.15s ease !important;
+  transition: background-color 0.15s ease !important;
 }
 
 html[data-theme="dark"] .view-tab:hover:not(.active),
@@ -4541,10 +4526,7 @@ html[data-theme="dark"] .date-chip:hover:not(.active) {
 
 html[data-theme="dark"] .hqs-btn:hover {
   background: #059669 !important;
-  transform: translateY(-1px) !important;
-  transition:
-    transform 0.15s ease,
-    background-color 0.15s ease !important;
+  transition: background-color 0.15s ease !important;
 }
 
 html[data-theme="dark"] .desktop-main-nav .dmn-link:hover {

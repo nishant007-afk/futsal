@@ -153,7 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (!$ok) {
                 $failuresLeft = 5 - $after['failures'];
                 $errorTitle = 'Incorrect password';
-                $errors['general'] = 'Attempts remaining: ' . max(0, $failuresLeft);
+                $errors['password'] = 'Incorrect email or password.';
+                $errors['general'] = 'Incorrect email or password. Attempts remaining: ' . max(0, $failuresLeft) . '.';
             } else {
                 $errors['general'] = 'Please verify your email before logging in. Check your inbox for the verification link.';
             }

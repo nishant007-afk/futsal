@@ -1292,6 +1292,24 @@ textarea {
   border-color: var(--danger);
 }
 
+/* Failed login shakes the offending field once so the mistake is
+   unmistakable even at a glance. */
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+#loginForm .form-group.has-error .input-group {
+  animation: authShake 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loginForm .form-group.has-error .input-group {
+    animation: none;
+  }
+}
+
 .field-error {
   display: flex;
   align-items: flex-start;

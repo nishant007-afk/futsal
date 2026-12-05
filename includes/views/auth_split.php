@@ -126,7 +126,7 @@ if ($active_mode === 'login') {
 
                                 <div class="form-group<?php echo has_error($loginErrors, 'email'); ?>">
                                     <div class="input-group floating">
-                                        <input type="email" id="loginEmail" name="email" value="<?php echo e($loginEmail); ?>" placeholder=" " autocomplete="email" required aria-required="true" <?php echo $lock ? 'disabled' : ''; ?>>
+                                        <input type="email" id="loginEmail" name="email" value="<?php echo e($loginEmail); ?>" placeholder=" " autocomplete="email" required aria-required="true" <?php echo !empty($loginErrors['email']) ? 'aria-invalid="true" ' : ''; ?><?php echo $lock ? 'disabled' : ''; ?>>
                                         <label for="loginEmail">Email <span class="req">*</span></label>
                                     </div>
                                     <?php field_error($loginErrors, 'email'); ?>
@@ -134,7 +134,7 @@ if ($active_mode === 'login') {
 
                                 <div class="form-group<?php echo has_error($loginErrors, 'password'); ?>">
                                     <div class="input-group floating">
-                                        <input type="password" id="loginPassword" name="password" placeholder=" " autocomplete="current-password" required aria-required="true" <?php echo $lock ? 'disabled' : ''; ?>>
+                                        <input type="password" id="loginPassword" name="password" placeholder=" " autocomplete="current-password" required aria-required="true" <?php echo !empty($loginErrors['password']) ? 'aria-invalid="true" autofocus ' : ''; ?><?php echo $lock ? 'disabled' : ''; ?>>
                                         <label for="loginPassword">Password <span class="req">*</span></label>
                                         <button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
                                     </div>

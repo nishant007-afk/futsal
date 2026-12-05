@@ -1476,9 +1476,17 @@ html[data-theme="dark"] .review-date {
   color: var(--brand-700);
 }
 
-/* Promo uses the standard boxed row from the base .promo-input styles
-   above (one bordered container holding the borderless input and the
-   Apply button), so no checkout overrides are needed here. */
+/* Promo is one box: the container carries the only border/fill. The
+   generic dark form-input skin otherwise paints the input's own opaque
+   background (and focus outline) inside it, drawing a second inner
+   rectangle - reset the input fully transparent/borderless here; the
+   container's :focus-within ring is the focus indicator. */
+.checkout-wrap .promo-input-group .promo-field-wrap input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
 
 /* Minimal checkout footer (footer.php $minimal_footer branch). */
 .footer-minimal-links {

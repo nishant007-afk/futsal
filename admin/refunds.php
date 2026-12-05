@@ -91,11 +91,15 @@ require __DIR__ . '/../includes/header.php';
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="refund_id" value="<?php echo (int)$r['id']; ?>">
                                 <input type="text" name="note" maxlength="255" placeholder="Note (optional)" aria-label="Refund note">
-                                <?php if ($r['status'] === 'pending'): ?>
-                                    <button class="btn btn-outline btn-sm" name="refund_status" value="approved">Approve</button>
+                                <?php if (in_array($r['status'], ['pending', 'approved'], true)): ?>
+                                    <?php if ($r['status'] === 'pending'): ?>
+                                        <button class="btn btn-outline btn-sm" name="refund_status" value="approved">Approve</button>
+                                    <?php endif; ?>
+                                    <button class="btn btn-primary btn-sm" name="refund_status" value="paid">Mark paid</button>
+                                    <button class="btn btn-danger btn-sm" name="refund_status" value="rejected">Decline</button>
+                                <?php else: ?>
+                                    <span class="muted">No further actions</span>
                                 <?php endif; ?>
-                                <button class="btn btn-primary btn-sm" name="refund_status" value="paid">Mark paid</button>
-                                <button class="btn btn-danger btn-sm" name="refund_status" value="rejected">Decline</button>
                             </form>
                         </td>
                     </tr>

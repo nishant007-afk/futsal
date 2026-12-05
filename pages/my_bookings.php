@@ -111,25 +111,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                     $placeholders = implode(',', array_fill(0, count($cancelIds), '?'));
                     $cancelTypes = 'i' . str_repeat('i', count($cancelIds));
                     $cancelParams = array_merge([(int)$_SESSION['user_id']], $cancelIds);
-                    $cancelStmt = $conn->prepare(
-                        'UPDATE bookings SET status = "cancelled"
-                         WHERE user_id = ? AND status = "confirmed" AND id IN (' . $placeholders . ')'
-                    );
-                    $cancelStmt->bind_param($cancelTypes, ...$cancelParams);
-                    $cancelStmt->execute();
-                    $cancelledCount = (int)$cancelStmt->affected_rows;
-                    $cancelStmt->close();
+                    $cancelledCount = 0;
+                    $seriesCancelled = run_refund_transaction(static function () use (
+                        $conn,
+                        $placeholders,
+                        $cancelTypes,
+                        $cancelParams,
+                        $cancelIds,
+                        $seriesRows,
+                        $refundByBooking,
+                        &$cancelledCount
+                    ): bool {
+                        $cancelStmt = $conn->prepare(
+                            'UPDATE bookings SET status = "cancelled"
+                             WHERE user_id = ? AND status = "confirmed" AND id IN (' . $placeholders . ')'
+                        );
+                        if (!$cancelStmt) {
+                            return false;
+                        }
+                        $cancelStmt->bind_param($cancelTypes, ...$cancelParams);
+                        $ok = $cancelStmt->execute();
+                        $cancelledCount = (int)$cancelStmt->affected_rows;
+                        $cancelStmt->close();
+                        if (!$ok || $cancelledCount !== count($cancelIds)) {
+                            return false;
+                        }
 
-                    if ($cancelledCount > 0) {
+                        foreach ($seriesRows as $seriesRow) {
+                            $seriesId = (int)$seriesRow['id'];
+                            if (!in_array($seriesId, $cancelIds, true)) {
+                                continue;
+                            }
+                            if ((int)($seriesRow['promo_id'] ?? 0) > 0 && !decrement_promo_usage((int)$seriesRow['promo_id'])) {
+                                return false;
+                            }
+                            $refundAmount = (float)($refundByBooking[$seriesId] ?? 0);
+                            if ($refundAmount > 0 && !create_booking_refund($seriesId, $refundAmount, 'Customer cancellation (series)')) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    });
+
+                    if ($seriesCancelled) {
                         foreach ($seriesRows as $seriesRow) {
                             if (!in_array((int)$seriesRow['id'], $cancelIds, true)) {
                                 continue;
-                            }
-                            if ((int)($seriesRow['promo_id'] ?? 0) > 0) {
-                                decrement_promo_usage((int)$seriesRow['promo_id']);
-                            }
-                            if (!empty($refundByBooking[(int)$seriesRow['id']])) {
-                                create_booking_refund((int)$seriesRow['id'], (float)$refundByBooking[(int)$seriesRow['id']], 'Customer cancellation (series)');
                             }
                             notify_waitlist_freed(
                                 (int)$target['ground_id'],
@@ -176,20 +203,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
                         }
                         set_flash('success', $seriesMsg);
                         redirect('my-bookings');
+                    } else {
+                        set_flash_error(
+                            'Your booking series could not be cancelled.',
+                            'No bookings or refund records were changed.',
+                            'Refresh My bookings and try again.',
+                            'my-bookings'
+                        );
+                        redirect('my-bookings');
                     }
                 }
                 // If nothing in the series could be cancelled, fall through to the
                 // single-booking handler for a clear per-booking message.
             }
-            $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND user_id = ? AND status = "confirmed"');
-            $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
-            if ($stmt->execute() && $stmt->affected_rows > 0) {
-                if ((int)($target['promo_id'] ?? 0) > 0) {
-                    decrement_promo_usage((int)$target['promo_id']);
+            $cancelled = cancel_booking_with_refund(
+                $booking_id,
+                (float)$policy['refund'],
+                'Customer cancellation',
+                static function () use ($conn, $booking_id, $target): bool {
+                    $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND user_id = ? AND status = "confirmed"');
+                    if (!$stmt) {
+                        return false;
+                    }
+                    $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
+                    $ok = $stmt->execute() && $stmt->affected_rows > 0;
+                    $stmt->close();
+                    if (!$ok) {
+                        return false;
+                    }
+                    if ((int)($target['promo_id'] ?? 0) > 0 && !decrement_promo_usage((int)$target['promo_id'])) {
+                        return false;
+                    }
+                    return true;
                 }
-                if ($policy['refund'] > 0) {
-                    create_booking_refund($booking_id, (float)$policy['refund'], 'Customer cancellation');
-                }
+            );
+            if ($cancelled) {
                 notify_waitlist_freed((int)$target['ground_id'], $target['booking_date'], $target['start_time']);
                 notify_user((int)$_SESSION['user_id'], 'Booking cancelled', 'Your booking was cancelled.', 'fa-circle-xmark', 'booking/' . $booking_id);
                 $cancelEmail = $conn->prepare('SELECT email, name FROM users WHERE id = ?');
@@ -329,7 +377,7 @@ $showTo = min($totalRows, $page * $perPage);
 <?php if (!$bookings): ?>
     <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing booked yet', '', grounds_list_url(), 'Browse courts', 'btn btn-primary btn-sm'); ?>
 <?php else: ?>
-    <div class="view-tabs reveal" data-ajax-link="myBookingsResults">
+    <div class="view-tabs reveal" data-ajax-link="myBookingsResults" data-no-glider="1">
         <a href="<?php echo mb_view_url('all'); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">All (<?php echo count($bookings); ?>)</a>
         <a href="<?php echo mb_view_url('upcoming'); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
         <a href="<?php echo mb_view_url('unpaid'); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>

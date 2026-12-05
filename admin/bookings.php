@@ -15,23 +15,40 @@ function ab_cancel_booking(mysqli $conn, int $id): string
     $stmt->bind_param('i', $id);
     $stmt->execute();
     $cancelTarget = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$cancelTarget) {
+        return 'failed';
+    }
 
     // Do not cancel games that already started.
-    if ($cancelTarget && strtotime($cancelTarget['booking_date'] . ' ' . $cancelTarget['start_time']) < time()) {
+    if (strtotime($cancelTarget['booking_date'] . ' ' . $cancelTarget['start_time']) < time()) {
         return 'started';
     }
 
-    $stmt = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND status != "cancelled"');
-    $stmt->bind_param('i', $id);
-    if ($stmt->execute() && $stmt->affected_rows > 0) {
-        if ($cancelTarget) {
-            if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
-                decrement_promo_usage((int)$cancelTarget['promo_id']);
+    $cancelled = cancel_booking_with_refund(
+        $id,
+        (float)($cancelTarget['amount_paid'] ?? 0),
+        'Cancelled by platform',
+        static function () use ($conn, $id, $cancelTarget): bool {
+            $update = $conn->prepare('UPDATE bookings SET status = "cancelled" WHERE id = ? AND status != "cancelled"');
+            if (!$update) {
+                return false;
             }
-            create_booking_refund($id, (float)($cancelTarget['amount_paid'] ?? 0), 'Cancelled by platform');
-            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'booking/' . $id);
-            notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
+            $update->bind_param('i', $id);
+            $ok = $update->execute() && $update->affected_rows > 0;
+            $update->close();
+            if (!$ok) {
+                return false;
+            }
+            if ((int)($cancelTarget['promo_id'] ?? 0) > 0 && !decrement_promo_usage((int)$cancelTarget['promo_id'])) {
+                return false;
+            }
+            return true;
         }
+    );
+    if ($cancelled) {
+        notify_user((int)$cancelTarget['user_id'], 'Booking cancelled', 'Your booking was cancelled by the platform. Any advance will be refunded.', 'fa-circle-xmark', 'booking/' . $id);
+        notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         return 'cancelled';
     }
     return 'failed';

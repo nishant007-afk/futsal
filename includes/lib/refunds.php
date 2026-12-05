@@ -16,6 +16,10 @@ function create_booking_refund(int $booking_id, float $amount, string $reason = 
     }
 
     $stmt = $conn->prepare('SELECT user_id, ground_id FROM bookings WHERE id = ? LIMIT 1');
+    if (!$stmt) {
+        error_log('create_booking_refund: booking lookup failed');
+        return false;
+    }
     $stmt->bind_param('i', $booking_id);
     $stmt->execute();
     $booking = $stmt->get_result()->fetch_assoc();
@@ -40,6 +44,48 @@ function create_booking_refund(int $booking_id, float $amount, string $reason = 
     $ok = $ins->execute();
     $ins->close();
     return (bool)$ok;
+}
+
+function refund_status_transition_allowed(string $current, string $next): bool
+{
+    $allowed = [
+        'pending' => ['approved', 'paid', 'rejected'],
+        'approved' => ['paid', 'rejected'],
+    ];
+    return in_array($next, $allowed[$current] ?? [], true);
+}
+
+function run_refund_transaction(callable $operation): bool
+{
+    global $conn;
+    if (!$conn->begin_transaction()) {
+        return false;
+    }
+    try {
+        if (!$operation()) {
+            $conn->rollback();
+            return false;
+        }
+        if (!$conn->commit()) {
+            $conn->rollback();
+            return false;
+        }
+        return true;
+    } catch (Throwable $e) {
+        $conn->rollback();
+        error_log('refund transaction failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function cancel_booking_with_refund(int $booking_id, float $amount, string $reason, callable $cancel): bool
+{
+    return run_refund_transaction(static function () use ($booking_id, $amount, $reason, $cancel): bool {
+        if (!$cancel()) {
+            return false;
+        }
+        return $amount <= 0 || create_booking_refund($booking_id, $amount, $reason);
+    });
 }
 
 /**
@@ -85,16 +131,49 @@ function refund_status_update(int $refund_id, string $status, int $admin_id, str
     }
     $note = mb_substr(trim($note), 0, 255);
     $final = in_array($status, ['paid', 'rejected'], true);
-    $stmt = $conn->prepare(
-        'UPDATE refunds SET status = ?, note = ?, processed_by = ?,
-                processed_at = ' . ($final ? 'NOW()' : 'processed_at') . '
-         WHERE id = ? AND status != "paid"'
-    );
-    if (!$stmt) {
+    if (!$conn->begin_transaction()) {
         return false;
     }
-    $stmt->bind_param('ssii', $status, $note, $admin_id, $refund_id);
-    $ok = $stmt->execute() && $stmt->affected_rows > 0;
-    $stmt->close();
-    return $ok;
+    try {
+        $currentStmt = $conn->prepare('SELECT status FROM refunds WHERE id = ? FOR UPDATE');
+        if (!$currentStmt) {
+            $conn->rollback();
+            return false;
+        }
+        $currentStmt->bind_param('i', $refund_id);
+        $currentStmt->execute();
+        $current = $currentStmt->get_result()->fetch_assoc();
+        $currentStmt->close();
+        if (!$current || !refund_status_transition_allowed((string)$current['status'], $status)) {
+            $conn->rollback();
+            return false;
+        }
+
+        $stmt = $conn->prepare(
+            'UPDATE refunds SET status = ?, note = ?, processed_by = ?,
+                    processed_at = ' . ($final ? 'NOW()' : 'processed_at') . '
+             WHERE id = ? AND status = ?'
+        );
+        if (!$stmt) {
+            $conn->rollback();
+            return false;
+        }
+        $currentStatus = (string)$current['status'];
+        $stmt->bind_param('ssiis', $status, $note, $admin_id, $refund_id, $currentStatus);
+        $ok = $stmt->execute() && $stmt->affected_rows > 0;
+        $stmt->close();
+        if (!$ok) {
+            $conn->rollback();
+            return false;
+        }
+        if (!$conn->commit()) {
+            $conn->rollback();
+            return false;
+        }
+        return true;
+    } catch (Throwable $e) {
+        $conn->rollback();
+        error_log('refund status update failed: ' . $e->getMessage());
+        return false;
+    }
 }

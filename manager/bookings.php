@@ -2,6 +2,37 @@
 require_once __DIR__ . '/../config/db.php';
 require_manager();
 
+function manager_cancel_booking(int $bookingId, int $managerId, array $target): bool
+{
+    global $conn;
+    return cancel_booking_with_refund(
+        $bookingId,
+        (float)($target['amount_paid'] ?? 0),
+        'Cancelled by court',
+        static function () use ($conn, $bookingId, $managerId, $target): bool {
+            $stmt = $conn->prepare(
+                'UPDATE bookings b
+                 JOIN grounds g ON g.id = b.ground_id
+                 SET b.status = "cancelled"
+                 WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"'
+            );
+            if (!$stmt) {
+                return false;
+            }
+            $stmt->bind_param('ii', $bookingId, $managerId);
+            $ok = $stmt->execute() && $stmt->affected_rows > 0;
+            $stmt->close();
+            if (!$ok) {
+                return false;
+            }
+            if ((int)($target['promo_id'] ?? 0) > 0 && !decrement_promo_usage((int)$target['promo_id'])) {
+                return false;
+            }
+            return true;
+        }
+    );
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
     verify_csrf();
     $booking_id = (int)$_POST['cancel_booking'];
@@ -17,22 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
         redirect_self();
     }
 
-    $stmt = $conn->prepare(
-        'UPDATE bookings b
-         JOIN grounds g ON g.id = b.ground_id
-         SET b.status = "cancelled"
-         WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"'
-    );
-    $stmt->bind_param('ii', $booking_id, $_SESSION['user_id']);
-    if ($stmt->execute() && $stmt->affected_rows > 0) {
-        if ($cancelTarget) {
-            if ((int)($cancelTarget['promo_id'] ?? 0) > 0) {
-                decrement_promo_usage((int)$cancelTarget['promo_id']);
-            }
-            create_booking_refund($booking_id, (float)($cancelTarget['amount_paid'] ?? 0), 'Cancelled by court');
-            notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $booking_id);
-            notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
-        }
+    if ($cancelTarget && manager_cancel_booking($booking_id, (int)$_SESSION['user_id'], $cancelTarget)) {
+        notify_user((int)$cancelTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $booking_id);
+        notify_waitlist_freed((int)$cancelTarget['ground_id'], $cancelTarget['booking_date'], $cancelTarget['start_time']);
         set_flash('success', 'Booking cancelled.');
     } else {
         set_flash_error(
@@ -67,18 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_selected'])) {
             $skipped++;
             continue;
         }
-        $stmt = $conn->prepare(
-            'UPDATE bookings b
-             JOIN grounds g ON g.id = b.ground_id
-             SET b.status = "cancelled"
-             WHERE b.id = ? AND g.manager_id = ? AND b.status != "cancelled"'
-        );
-        $stmt->bind_param('ii', $cancelId, $_SESSION['user_id']);
-        if ($stmt->execute() && $stmt->affected_rows > 0) {
-            if ((int)($bulkTarget['promo_id'] ?? 0) > 0) {
-                decrement_promo_usage((int)$bulkTarget['promo_id']);
-            }
-            create_booking_refund($cancelId, (float)($bulkTarget['amount_paid'] ?? 0), 'Cancelled by court');
+        if (manager_cancel_booking($cancelId, (int)$_SESSION['user_id'], $bulkTarget)) {
             notify_user((int)$bulkTarget['user_id'], 'Booking cancelled by the court', 'The court cancelled your booking. Any eligible advance will be refunded after confirmation.', 'fa-circle-xmark', 'booking/' . $cancelId);
             notify_waitlist_freed((int)$bulkTarget['ground_id'], $bulkTarget['booking_date'], $bulkTarget['start_time']);
             $cancelled++;

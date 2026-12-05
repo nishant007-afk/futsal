@@ -77,14 +77,21 @@ function increment_promo_usage(int $promo_id): bool
     return $ok;
 }
 
-function decrement_promo_usage(int $promo_id): void
+function decrement_promo_usage(int $promo_id): bool
 {
     global $conn;
     // Floor at 0 so an unbalanced remove can never show a negative count.
+    // Returns whether the statement ran, so transactional callers can roll
+    // back when the give-back fails. A missing promo row still counts as
+    // ran (0 affected rows) — only a prepare/execute failure is false.
     $stmt = $conn->prepare('UPDATE promo_codes SET used_count = GREATEST(used_count - 1, 0) WHERE id = ?');
+    if (!$stmt) {
+        return false;
+    }
     $stmt->bind_param('i', $promo_id);
-    $stmt->execute();
+    $ok = $stmt->execute();
     $stmt->close();
+    return (bool)$ok;
 }
 
 function manager_promo_codes(int $manager_id): array

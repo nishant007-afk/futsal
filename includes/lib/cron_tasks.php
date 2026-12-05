@@ -115,15 +115,30 @@ function cron_run_auto_cancel(): array
 
     $affected = 0;
     foreach ($staleBookings as $bk) {
-        $cancelStmt = $conn->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'");
-        $cancelStmt->bind_param('i', $bk['id']);
-        if ($cancelStmt->execute() && $cancelStmt->affected_rows > 0) {
-            $affected++;
-            if (!empty($bk['promo_id'])) {
-                decrement_promo_usage((int)$bk['promo_id']);
+        $bookingId = (int)$bk['id'];
+        $cancelled = cancel_booking_with_refund(
+            $bookingId,
+            (float)($bk['amount_paid'] ?? 0),
+            'Unpaid balance timeout',
+            static function () use ($conn, $bk, $bookingId): bool {
+                $cancelStmt = $conn->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'");
+                if (!$cancelStmt) {
+                    return false;
+                }
+                $cancelStmt->bind_param('i', $bookingId);
+                $ok = $cancelStmt->execute() && $cancelStmt->affected_rows > 0;
+                $cancelStmt->close();
+                if (!$ok) {
+                    return false;
+                }
+                if (!empty($bk['promo_id']) && !decrement_promo_usage((int)$bk['promo_id'])) {
+                    return false;
+                }
+                return true;
             }
-            // A partial payment must leave a refundable ledger row, not just a note.
-            create_booking_refund((int)$bk['id'], (float)($bk['amount_paid'] ?? 0), 'Unpaid balance timeout');
+        );
+        if ($cancelled) {
+            $affected++;
             notify_waitlist_freed(
                 (int)$bk['ground_id'],
                 (string)$bk['booking_date'],
@@ -137,7 +152,6 @@ function cron_run_auto_cancel(): array
                 'booking/' . (int)$bk['id']
             );
         }
-        $cancelStmt->close();
     }
 
     // Deactivate grounds whose manager subscriptions have expired.

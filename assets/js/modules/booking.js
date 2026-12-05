@@ -1039,26 +1039,47 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    var paySwapSeq = 0;
     window.selectPayMethod = function (method) {
         var cardQr = document.getElementById('cardMethodQr');
         var cardCourt = document.getElementById('cardMethodCourt');
         var courtBox = document.getElementById('courtPayBox');
         var headQr = document.querySelector('.pm-head[data-method="qr"]');
         var headCourt = document.querySelector('.pm-head[data-method="court"]');
-        if (method === 'court') {
-            if (cardQr) cardQr.classList.remove('active');
-            if (cardCourt) cardCourt.classList.add('active');
-            if (courtBox) courtBox.style.display = 'block';
-            if (headQr) headQr.setAttribute('aria-checked', 'false');
-            if (headCourt) headCourt.setAttribute('aria-checked', 'true');
-        } else {
-            if (cardCourt) cardCourt.classList.remove('active');
-            if (cardQr) cardQr.classList.add('active');
-            if (courtBox) courtBox.style.display = 'none';
-            if (headQr) headQr.setAttribute('aria-checked', 'true');
-            if (headCourt) headCourt.setAttribute('aria-checked', 'false');
+        function applyMethod() {
+            if (method === 'court') {
+                if (cardQr) cardQr.classList.remove('active');
+                if (cardCourt) cardCourt.classList.add('active');
+                if (courtBox) courtBox.style.display = 'block';
+                if (headQr) headQr.setAttribute('aria-checked', 'false');
+                if (headCourt) headCourt.setAttribute('aria-checked', 'true');
+            } else {
+                if (cardCourt) cardCourt.classList.remove('active');
+                if (cardQr) cardQr.classList.add('active');
+                if (courtBox) courtBox.style.display = 'none';
+                if (headQr) headQr.setAttribute('aria-checked', 'true');
+                if (headCourt) headCourt.setAttribute('aria-checked', 'false');
+            }
+            updateSummarySplit();
         }
-        updateSummarySplit();
+        // Crossfade: fade the outgoing panel away, then swap; the incoming
+        // panel's entrance animation is CSS. Rapid re-clicks cancel via seq.
+        var outgoing = method === 'court' ? cardQr : cardCourt;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!outgoing || !outgoing.classList.contains('active') || reducedMotion) {
+            paySwapSeq++;
+            if (cardQr) cardQr.classList.remove('is-leaving');
+            if (cardCourt) cardCourt.classList.remove('is-leaving');
+            applyMethod();
+            return;
+        }
+        var seq = ++paySwapSeq;
+        outgoing.classList.add('is-leaving');
+        setTimeout(function () {
+            if (seq !== paySwapSeq) return;
+            applyMethod();
+            outgoing.classList.remove('is-leaving');
+        }, 160);
     };
 
     window.setSplitOption = function (choice, amount) {

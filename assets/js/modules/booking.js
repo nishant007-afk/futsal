@@ -1079,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (seq !== paySwapSeq) return;
             applyMethod();
             outgoing.classList.remove('is-leaving');
-        }, 160);
+        }, 90);
     };
 
     window.setSplitOption = function (choice, amount) {

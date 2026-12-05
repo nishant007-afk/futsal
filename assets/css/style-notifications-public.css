@@ -485,60 +485,56 @@ html[data-theme="dark"] .review-date {
    applied, promo error, summary split rows) fade-rise whenever they
    appear. Everything is disabled under reduced motion. */
 .checkout-wrap .pay-method-card {
-  transition: opacity 0.16s ease, transform 0.16s ease;
+  transition: opacity 0.09s ease-out, transform 0.09s ease-out;
 }
 
 .checkout-wrap .pay-method-card.is-leaving {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-3px);
   pointer-events: none;
 }
 
 @keyframes payPanelIn {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes payFadeUp {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
 }
 
 .checkout-wrap .pay-method-card.active #qrPayForm,
 .checkout-wrap .pay-method-card.active .court-pay-reveal {
-  animation: payPanelIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: payPanelIn 0.18s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .checkout-wrap .promo-applied {
-  animation: payFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.checkout-wrap .promo-form {
-  animation: payFadeUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: payFadeUp 0.18s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .checkout-wrap .promo-input-group .field-error {
-  animation: payFadeUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: payFadeUp 0.16s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .checkout-wrap .osc-row.split-row {
-  animation: payFadeUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: payFadeUp 0.16s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .checkout-wrap .pm-head {
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .checkout-wrap .split-pill {
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .checkout-wrap .tx-helper {
-  transition: color 0.2s ease;
+  transition: color 0.15s ease;
 }
 
 .checkout-wrap .hold-pill {
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -548,7 +544,6 @@ html[data-theme="dark"] .review-date {
   .checkout-wrap .pay-method-card.active #qrPayForm,
   .checkout-wrap .pay-method-card.active .court-pay-reveal,
   .checkout-wrap .promo-applied,
-  .checkout-wrap .promo-form,
   .checkout-wrap .promo-input-group .field-error,
   .checkout-wrap .osc-row.split-row {
     animation: none;

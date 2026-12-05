@@ -74,7 +74,7 @@ require __DIR__ . '/../includes/header.php';
 $qrFile = ground_qr((int)$booking['ground_id']);
 ?>
 
-<div class="checkout-wrap reveal">
+<div class="checkout-wrap">
     <div class="title-back-row">
         <a href="<?php echo base_url('booking/' . $booking_id); ?>" class="page-back-arrow" data-back aria-label="Back to booking"><i class="fa-solid fa-arrow-left"></i></a>
         <h1 class="page-title"><?php echo $isPartial ? 'Pay remaining balance' : 'Complete your booking'; ?></h1>

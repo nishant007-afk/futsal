@@ -534,6 +534,8 @@ body.modal-open {
   gap: 6px;
   margin: 0 0 12px;
   overflow-x: auto;
+  /* Breathing room so hover-lifted tabs are not clipped at the top. */
+  padding: 4px 2px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }

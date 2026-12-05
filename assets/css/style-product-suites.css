@@ -1123,7 +1123,10 @@ html[data-theme="dark"] body.register-page .check-line a {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  /* Vertical padding: overflow-x:auto also clips vertically, and the
+     dark-mode hover lift (translateY(-1px)) otherwise slices the
+     chip's top border off at the container edge. */
+  padding: 4px 2px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   flex: 1 1 auto;

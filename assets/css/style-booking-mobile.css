@@ -589,6 +589,11 @@ html[data-theme="dark"] .receipt-share-box {
     flex-wrap: nowrap;
     gap: 6px;
     overflow-x: auto;
+    /* Room for the dark-mode hover lift so tab borders are not clipped
+       by the scroll container's top edge. */
+    padding-top: 4px;
+    padding-left: 2px;
+    padding-right: 2px;
   }
 
   .view-tab {

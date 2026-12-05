@@ -276,7 +276,10 @@
 /* 5. Profile Menu Left Aligned with Full Email Visibility */
 .profile-menu {
   position: absolute !important;
-  top: calc(100% + 8px) !important;
+  /* +24px (not +8px): the wrap sits inside the taller header, so +8px
+     started the menu inside the header band and its top border/caret
+     crossed the header's bottom border line. */
+  top: calc(100% + 24px) !important;
   right: 0 !important;
   width: 252px !important;
   background: var(--bg) !important;

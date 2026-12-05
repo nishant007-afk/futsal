@@ -2932,7 +2932,9 @@ html[data-theme="dark"] body:has(.cookie-banner.show)::before {
 
 .bell-panel {
   position: absolute !important;
-  top: calc(100% + 8px) !important;
+  /* +24px clears the header bottom border (see .profile-menu note in
+     style-product-suites.css); +8px crossed it. */
+  top: calc(100% + 24px) !important;
   right: 0 !important;
   left: auto !important;
   width: min(350px, calc(100vw - 28px)) !important;

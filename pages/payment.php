@@ -77,16 +77,22 @@ $qrFile = ground_qr((int)$booking['ground_id']);
     <div class="checkout-panel">
     <div class="checkout-grid">
         <div class="checkout-main">
-            <div class="pay-methods-list" role="radiogroup" aria-label="Payment method">
-                <!-- QR payment option (accordion row: head selects, body expands) -->
-                <div class="pay-method-card active" id="cardMethodQr">
-                    <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="qrPayForm" data-method="qr">
+            <div class="pay-methods-list">
+                <?php if (!$isPartial): ?>
+                <div class="pay-method-switch" role="radiogroup" aria-label="Payment method">
+                    <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="cardMethodQr" data-method="qr">
                         <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
-                        <span class="pm-head-texts">
-                            <span class="pm-head-title">Pay with QR</span>
-                        </span>
+                        <span class="pm-opt-label">Pay with QR</span>
                     </div>
-                    <form method="post" action="" id="qrPayForm" class="pm-body" novalidate>
+                    <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="cardMethodCourt" data-method="court">
+                        <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                        <span class="pm-opt-label">Pay at the court</span>
+                    </div>
+                </div>
+                <?php endif; ?>
+                <!-- QR payment panel -->
+                <div class="pay-method-card active" id="cardMethodQr">
+                    <form method="post" action="" id="qrPayForm" novalidate>
                         <?php echo csrf_field(); ?>
                         <input type="hidden" name="payment_action" value="pay_qr">
                         <input type="hidden" name="split_choice" id="splitChoiceInput" value="<?php echo $isPartial ? 'remaining' : 'advance'; ?>">
@@ -95,17 +101,13 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             <?php if (!$isPartial): ?>
                                 <div class="split-pills" role="radiogroup" aria-label="Amount to pay now">
                                     <button type="button" class="split-pill active" id="pillAdvance" role="radio" aria-checked="true" data-split="advance" data-amount="<?php echo $advance; ?>">
+                                        <span class="sp-tag">20% advance</span>
                                         <span class="sp-amount">Rs <?php echo number_format($advance, 0); ?></span>
-                                        <span class="sp-texts">
-                                            <span class="sp-title">20% advance</span>
-                                            <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> at court</span>
-                                        </span>
+                                        <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> at court</span>
                                     </button>
                                     <button type="button" class="split-pill" id="pillFull" role="radio" aria-checked="false" data-split="full" data-amount="<?php echo $netTotal; ?>">
+                                        <span class="sp-tag sp-tag--full">Full payment</span>
                                         <span class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></span>
-                                        <span class="sp-texts">
-                                            <span class="sp-title">Full payment</span>
-                                        </span>
                                     </button>
                                 </div>
                             <?php endif; ?>
@@ -137,16 +139,10 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                     </form>
                 </div>
 
-                <!-- Pay at court option (accordion row) -->
+                <!-- Pay at court panel -->
                 <?php if (!$isPartial): ?>
                     <div class="pay-method-card" id="cardMethodCourt">
-                        <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="courtPayBox" data-method="court">
-                            <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
-                            <span class="pm-head-texts">
-                                <span class="pm-head-title">Pay at the court</span>
-                            </span>
-                        </div>
-                        <div id="courtPayBox" style="display:none;" class="court-pay-reveal pm-body">
+                        <div id="courtPayBox" style="display:none;" class="court-pay-reveal">
                             <div class="court-pay-notice">
                                 <i class="fa-solid fa-circle-info"></i>
                                 <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the desk before kickoff.</span>

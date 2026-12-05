@@ -343,7 +343,7 @@ html[data-theme="dark"] .review-date {
 /* Top rhythm matches .page-head pages (title sits ~18px below the navbar);
    no inline padding so the column aligns with the container like other pages. */
 .checkout-wrap {
-  max-width: 680px;
+  max-width: 1040px;
   margin: 18px auto 36px;
   padding: 0;
 }
@@ -388,22 +388,22 @@ html[data-theme="dark"] .review-date {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--s1);
-  padding: 30px 34px;
+  padding: 26px 28px;
 }
 
-/* Single reading column (summary first, then payment options), like
-   Stripe/Airbnb checkout: one task at a time, hairlines between sections. */
+/* Payment methods left, summary right behind one divider (stacks with
+   the summary first on narrow screens, via the <=860px block below). */
 .checkout-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
   align-items: start;
   min-width: 0;
 }
 
 .checkout-sidebar {
-  order: -1;
-  padding-bottom: 0;
-  margin-bottom: 26px;
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
   min-width: 0;
 }
 
@@ -439,34 +439,20 @@ html[data-theme="dark"] .review-date {
    flat inside .checkout-panel (no second card border/shadow). Scoped to
    checkout so the subscription page's own .pay-method-card blocks,
    which share the class name, keep their standalone card look. */
-/* Accordion options inside checkout: each method is a radio row whose
-   body expands underneath when selected; rows separated by hairlines.
+/* Selected method panel inside checkout, flat in the panel flow.
    Scoped to checkout so the subscription page's standalone
    .pay-method-card blocks keep their card look. */
 .checkout-wrap .pay-method-card {
-  display: block;
+  display: none;
   background: transparent;
   border: 0;
   box-shadow: none;
-  padding: 20px 0;
+  padding: 0;
   border-radius: 0;
   overflow: visible;
 }
 
-.checkout-wrap .pay-method-card:first-of-type {
-  padding-top: 0;
-}
-
-.checkout-wrap .pay-method-card + .pay-method-card {
-  border-top: 0;
-}
-
-.checkout-wrap .pay-method-card .pm-body {
-  display: none;
-  margin: 18px 0 0 32px;
-}
-
-.checkout-wrap .pay-method-card.active .pm-body {
+.checkout-wrap .pay-method-card.active {
   display: block;
 }
 
@@ -567,26 +553,38 @@ html[data-theme="dark"] .review-date {
   line-height: 1.35;
 }
 
-/* Accordion method rows (Stripe-style): radio + title/subtext, method
-   icon muted at the right. Selection state comes from aria-checked
-   (set by selectPayMethod in booking.js); body visibility uses the
-   card's .active class. */
+/* Method switch: one segmented control at the top of the payment
+   column. Selection comes from aria-checked (set by selectPayMethod
+   in booking.js); panel visibility uses the card's .active class. */
+.pay-method-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+
 .checkout-wrap .pm-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 0;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
   min-width: 0;
 }
 
-.checkout-wrap .pm-head .pm-radio {
-  margin-top: 2px;
+.checkout-wrap .pm-head[aria-checked="true"] {
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
 }
 
 /* Dots render only on the selected row. Without this, the legacy
    .pay-method-card.active .pm-radio-dot size rule fills every radio
-   inside the expanded card, including both amount rows. */
+   inside the expanded card. */
 .checkout-wrap .pay-method-card .pm-radio-dot {
   display: none;
 }
@@ -603,23 +601,14 @@ html[data-theme="dark"] .review-date {
   display: block;
 }
 
-.checkout-wrap .pm-head-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.checkout-wrap .pm-head-title {
-  font-size: 15px;
+.checkout-wrap .pm-opt-label {
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--ink-2);
-}
-
-.checkout-wrap .pay-method-card.active .pm-head-title {
   color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 
@@ -679,70 +668,28 @@ html[data-theme="dark"] .review-date {
   box-shadow: 0 0 0 1px var(--brand);
 }
 
-/* Amount choice as two quiet text tabs (amount over label, brand
-   underline on the selected one): no radios, no boxes, one hairline. */
+/* Amount choice as one segmented track inside checkout, matching the
+   method switch above it: soft track, white active segment. */
 .checkout-wrap .split-pills {
-  display: flex;
-  gap: 24px;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  padding: 0;
-  margin-bottom: 22px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 20px;
 }
 
 .checkout-wrap .split-pill {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
   background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 10px 2px 12px;
-  font-family: inherit;
-  text-align: left;
-}
-
-.checkout-wrap .split-pill + .split-pill {
-  border-top: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 10px 12px;
 }
 
 .checkout-wrap .split-pill.active {
-  background: transparent;
-  border-bottom-color: var(--brand);
-  box-shadow: none;
-}
-
-.checkout-wrap .sp-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.checkout-wrap .sp-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--ink-3);
-}
-
-.checkout-wrap .split-pill.active .sp-title {
-  color: var(--ink-2);
-}
-
-.checkout-wrap .split-pill .sp-amount {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.checkout-wrap .split-pill.active .sp-amount {
-  color: var(--ink);
+  background: var(--bg);
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
 }
 
 .split-pill:focus-visible {
@@ -814,7 +761,10 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .qr-showcase {
-  display: block;
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
   background: transparent;
   border: 0;
   padding: 0;
@@ -824,7 +774,7 @@ html[data-theme="dark"] .review-date {
   width: fit-content;
   max-width: 100%;
   height: auto;
-  margin: 0 auto;
+  margin: 0;
   box-shadow: none;
 }
 
@@ -836,7 +786,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .qr-meta-side {
-  margin-top: 18px;
+  margin-top: 0;
   gap: 14px;
 }
 
@@ -1360,7 +1310,6 @@ html[data-theme="dark"] .review-date {
 html[data-theme="dark"] .checkout-wrap .pay-method-card,
 html[data-theme="dark"] .checkout-wrap .order-summary-card,
 html[data-theme="dark"] .checkout-wrap .qr-showcase,
-html[data-theme="dark"] .checkout-wrap .split-pill.active,
 html[data-theme="dark"] .checkout-wrap .pm-icon {
   background: transparent !important;
   border-color: transparent !important;
@@ -1703,8 +1652,8 @@ body.landing .site-header .header-search-toggle {
   .checkout-sidebar {
     order: -1;
     border-left: 0;
-    border-bottom: 0;
-    padding: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 18px;
     margin-bottom: 18px;
   }
   .order-summary-card {
@@ -1717,12 +1666,12 @@ body.landing .site-header .header-search-toggle {
   .steps-grid {
     grid-template-columns: 1fr;
   }
-  .qr-showcase {
+  .checkout-wrap .qr-showcase {
     grid-template-columns: 1fr;
     justify-items: center;
     text-align: center;
     gap: 16px;
-    padding: 16px;
+    padding: 0;
   }
   .qr-meta-side {
     width: 100%;
@@ -1752,8 +1701,22 @@ body.landing .site-header .header-search-toggle {
   .checkout-wrap .pay-method-card {
     padding: 0;
   }
-  .checkout-wrap .pm-body {
-    margin-left: 0;
+  /* Method switch on phones: label-only segments (radio would
+     truncate "Pay at the court"); the raised white segment still
+     shows the selection, radio semantics stay in the DOM. */
+  .checkout-wrap .pm-head {
+    justify-content: center;
+    padding: 9px 8px;
+  }
+  .checkout-wrap .pm-head .pm-radio {
+    display: none;
+  }
+  .checkout-wrap .pm-opt-label {
+    font-size: 13.5px;
+    text-align: center;
+  }
+  .checkout-wrap .split-pill .sp-amount {
+    font-size: 16px;
   }
   .checkout-wrap .sp-sub {
     font-size: 11.5px;

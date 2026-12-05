@@ -515,6 +515,18 @@ html.js .stagger > .reveal:nth-child(6) {
   opacity: 0.7;
 }
 
+/* Header Log in / Sign up stay put on hover: no lift, no shadow pop
+   (the generic primary/btn-sm hover transforms would otherwise move
+   them, including in dark mode). Colour feedback still applies. */
+.site-header .nav-auth .btn:hover,
+.site-header .nav-auth .btn:active {
+  transform: none !important;
+}
+
+.site-header .nav-auth .btn-primary:hover {
+  box-shadow: 0 2px 3px rgb(22 163 74 / 25%) !important;
+}
+
 .btn-primary {
   background: var(--brand);
   color: #fff;

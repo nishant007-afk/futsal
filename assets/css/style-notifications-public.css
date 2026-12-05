@@ -1489,7 +1489,10 @@ html[data-theme="dark"] .review-date {
 html[data-theme="dark"] .checkout-wrap .promo-input .btn {
   background: var(--brand) !important;
   border-color: var(--brand) !important;
-  color: #ffffff !important;
+  /* Dark primary buttons site-wide pair the bright mint fill with
+     near-black text (var(--page)): white on #34d399 is only ~2.2:1 and
+     glares. Match the established pattern instead of forcing white. */
+  color: var(--page) !important;
 }
 
 html[data-theme="dark"] .checkout-wrap .promo-input .btn:hover {

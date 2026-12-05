@@ -50,6 +50,10 @@ lab1.pdf
 /.impeccable/
 .reticle.json
 
+# Local agent config (this machine only, never publish)
+/AGENTS.md
+/opencode.json
+
 # Deployment build output
 /dist/
 

@@ -102,12 +102,16 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                 <div class="pay-section-label" id="splitPillsLabel">Amount to pay now</div>
                                 <div class="split-pills" role="radiogroup" aria-labelledby="splitPillsLabel">
                                     <button type="button" class="split-pill active" id="pillAdvance" role="radio" aria-checked="true" data-split="advance" data-amount="<?php echo $advance; ?>">
-                                        <span class="sp-tag">20% advance</span>
+                                        <span class="sp-texts">
+                                            <span class="sp-tag">20% advance</span>
+                                            <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> at court</span>
+                                        </span>
                                         <span class="sp-amount">Rs <?php echo number_format($advance, 0); ?></span>
-                                        <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> at court</span>
                                     </button>
                                     <button type="button" class="split-pill" id="pillFull" role="radio" aria-checked="false" data-split="full" data-amount="<?php echo $netTotal; ?>">
-                                        <span class="sp-tag sp-tag--full">Full payment</span>
+                                        <span class="sp-texts">
+                                            <span class="sp-tag sp-tag--full">Full payment</span>
+                                        </span>
                                         <span class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></span>
                                     </button>
                                 </div>

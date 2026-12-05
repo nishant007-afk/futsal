@@ -394,6 +394,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-sidebar {
+  align-self: start;
   min-width: 0;
 }
 
@@ -579,8 +580,7 @@ html[data-theme="dark"] .review-date {
    column. Selection comes from aria-checked (set by selectPayMethod
    in booking.js); panel visibility uses the card's .active class. */
 .pay-method-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 10px;
   background: transparent;
   border: 0;
@@ -594,8 +594,9 @@ html[data-theme="dark"] .review-date {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 1 auto;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 11px 18px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg);
@@ -707,11 +708,23 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .split-pill {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 12px 14px;
   box-shadow: none;
+}
+
+.checkout-wrap .sp-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
 }
 
 .checkout-wrap .split-pill.active {
@@ -830,8 +843,8 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .qr-frame img {
-  width: 170px;
-  height: 170px;
+  width: 150px;
+  height: 150px;
   max-width: 100%;
   object-fit: contain;
 }
@@ -1726,6 +1739,9 @@ body.landing .site-header .header-search-toggle {
   .checkout-wrap .pm-opt-label {
     font-size: 13.5px;
     text-align: center;
+  }
+  .checkout-wrap .split-pills {
+    grid-template-columns: 1fr;
   }
   .checkout-wrap .split-pill .sp-amount {
     font-size: 16px;

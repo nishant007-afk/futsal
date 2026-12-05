@@ -1459,6 +1459,23 @@ html[data-theme="dark"] .review-date {
   margin-top: 16px;
 }
 
+/* One box only: the container border is the single outline; Apply is a
+   borderless text button inside it (no second bordered button). */
+.checkout-wrap .promo-input .btn {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--brand-700);
+  font-weight: 700;
+  padding: 8px 10px;
+}
+
+.checkout-wrap .promo-input .btn:hover {
+  background: var(--brand-soft);
+  border: 0;
+  color: var(--brand-700);
+}
+
 /* Promo uses the standard boxed row from the base .promo-input styles
    above (one bordered container holding the borderless input and the
    Apply button), so no checkout overrides are needed here. */

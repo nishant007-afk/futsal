@@ -23,9 +23,6 @@ if (in_array($active, ['ground.php', 'courts.php', 'book.php', 'payment.php', 'r
 
 $scriptDir = basename(dirname($_SERVER['SCRIPT_NAME']));
 $is_admin_console = $site_user && $site_user['role'] === 'admin' && in_array($scriptDir, ['admin'], true);
-// The admin console is a work surface, not a marketing page: it gets the
-// minimal footer (footer.php) like checkout does.
-$minimal_footer = $minimal_footer ?? (bool)$is_admin_console;
 
 // Admin top navigation. Each entry is either a direct link or a titled group of
 // dropdown links. 'match' lists the script basenames that light the item up, so

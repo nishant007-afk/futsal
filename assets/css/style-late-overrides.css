@@ -6248,6 +6248,125 @@ body.has-sidebar.adm-topnav .site-header .header-inner > .brand {
   }
 }
 
+/* ---- Admin dashboard: one KPI card + one attention list ----
+   Replaces six floating stat cards and repeated full-width alert bars
+   with a single divided strip and a single quiet list. */
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--s1);
+}
+.dash-kpi {
+  display: block;
+  background: var(--bg);
+  padding: 18px 20px;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.dash-kpi:hover {
+  background: var(--bg-soft);
+}
+.dash-kpi-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: 5px;
+}
+.dash-kpi-val {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-kpi-val.is-warn {
+  color: var(--warn);
+}
+.dash-kpi-sub {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+@media (max-width: 860px) {
+  .dash-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .dash-kpi {
+    padding: 14px 16px;
+  }
+  .dash-kpi-val {
+    font-size: 19px;
+  }
+}
+
+.attention-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--s1);
+  margin: 16px 0 20px;
+  overflow: hidden;
+}
+.attention-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  padding: 16px 20px 4px;
+}
+.attention-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 20px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.attention-row + .attention-row {
+  border-top: 1px solid var(--line);
+}
+.attention-row:hover {
+  background: var(--bg-soft);
+}
+.attention-row > i:first-child {
+  width: 20px;
+  text-align: center;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+.attention-row.is-warn > i:first-child {
+  color: var(--warn);
+}
+.attention-row .attention-go {
+  margin-left: auto;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+/* Revenue bars: value only, no grey track column behind zero months
+   (the track made Rs 0 look like a full-height bar). */
+.dash-grid .bar-track,
+.dash-grid .bar-group:hover .bar-track,
+.dash-grid .bar-group:focus-visible .bar-track {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 /* Actionable stat card */
 .stat.stat-link {
   display: block;

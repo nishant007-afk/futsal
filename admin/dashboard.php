@@ -120,72 +120,67 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<div class="stat-grid six">
-    <?php /* Each KPI is a whole-card link (same .stat-link pattern as the Overdue card),
-             so the card itself is the hit target - no inner stretched-link markup and no
-             extra CSS needed. */ ?>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/bookings'); ?>"
-       title="Open all bookings">
-        <h3>Bookings revenue</h3>
-        <p class="stat-amount"><?php echo format_price($revenue); ?></p>
-        <span class="muted"><?php echo $totalBookings; ?> total bookings &middot; paid to courts directly</span>
+<div class="dash-kpis reveal">
+    <?php /* One divided KPI card instead of six floating stat cards; each
+             cell is a whole-cell link to its list, dividers are the grid gap. */ ?>
+    <a class="dash-kpi" href="<?php echo base_url('admin/bookings'); ?>" title="Open all bookings">
+        <span class="dash-kpi-label">Bookings revenue</span>
+        <span class="dash-kpi-val"><?php echo format_price($revenue); ?></span>
+        <span class="dash-kpi-sub"><?php echo $totalBookings; ?> total bookings &middot; paid to courts directly</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements'); ?>"
-       title="Open manager billing and settlements">
-        <h3>Subscription revenue</h3>
-        <p class="stat-amount"><?php echo format_price($subRevenue); ?></p>
-        <span class="muted"><?php echo $setupCollected; ?> setup fees collected</span>
+    <a class="dash-kpi" href="<?php echo base_url('admin/settlements'); ?>" title="Open manager billing and settlements">
+        <span class="dash-kpi-label">Subscription revenue</span>
+        <span class="dash-kpi-val"><?php echo format_price($subRevenue); ?></span>
+        <span class="dash-kpi-sub"><?php echo $setupCollected; ?> setup fees collected</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/grounds'); ?>"
-       title="Manage courts">
-        <h3>Total courts</h3>
-        <p><?php echo $totalGrounds; ?></p>
-        <span class="muted">Across <?php echo $managerCount; ?> manager<?php echo $managerCount === 1 ? '' : 's'; ?></span>
+    <a class="dash-kpi" href="<?php echo base_url('admin/grounds'); ?>" title="Manage courts">
+        <span class="dash-kpi-label">Total courts</span>
+        <span class="dash-kpi-val"><?php echo $totalGrounds; ?></span>
+        <span class="dash-kpi-sub">Across <?php echo $managerCount; ?> manager<?php echo $managerCount === 1 ? '' : 's'; ?></span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/users?role=user'); ?>"
-       title="Manage players">
-        <h3>Platform players</h3>
-        <p><?php echo $roleMap['user']; ?></p>
-        <span class="muted"><?php echo $totalUsers; ?> total registered accounts</span>
+    <a class="dash-kpi" href="<?php echo base_url('admin/users?role=user'); ?>" title="Manage players">
+        <span class="dash-kpi-label">Platform players</span>
+        <span class="dash-kpi-val"><?php echo $roleMap['user']; ?></span>
+        <span class="dash-kpi-sub"><?php echo $totalUsers; ?> total registered accounts</span>
     </a>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements?filter=active'); ?>"
-       title="Open active subscriptions">
-        <h3>Active subscriptions</h3>
-        <p><?php echo $activeSubs; ?></p>
-        <span class="muted"><?php echo $setupCollected; ?> / <?php echo $managerCount; ?> managers setup</span>
+    <a class="dash-kpi" href="<?php echo base_url('admin/settlements?filter=active'); ?>" title="Open active subscriptions">
+        <span class="dash-kpi-label">Active subscriptions</span>
+        <span class="dash-kpi-val"><?php echo $activeSubs; ?></span>
+        <span class="dash-kpi-sub"><?php echo $setupCollected; ?> / <?php echo $managerCount; ?> managers setup</span>
     </a>
-    <?php /* Actionable: goes straight to the delinquent accounts, pre-filtered. */ ?>
-    <a class="stat stat-link reveal" href="<?php echo base_url('admin/settlements?filter=overdue'); ?>"
-       <?php if ($overdueSubs === 0): ?>aria-disabled="true"<?php endif; ?>>
-        <h3>Overdue accounts</h3>
-        <p style="color: <?php echo $overdueSubs > 0 ? 'var(--warn)' : 'var(--ink)'; ?>;"><?php echo $overdueSubs; ?></p>
-        <span class="muted"><?php echo $overdueSubs > 0 ? 'Requires subscription renewal' : 'All accounts current'; ?></span>
-        <?php if ($overdueSubs > 0): ?>
-            <span class="stat-go">Review delinquent accounts <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-        <?php else: ?>
-            <span class="stat-go" hidden>Review delinquent accounts <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-        <?php endif; ?>
+    <a class="dash-kpi" href="<?php echo base_url('admin/settlements?filter=overdue'); ?>" title="Open overdue accounts">
+        <span class="dash-kpi-label">Overdue accounts</span>
+        <span class="dash-kpi-val<?php echo $overdueSubs > 0 ? ' is-warn' : ''; ?>"><?php echo $overdueSubs; ?></span>
+        <span class="dash-kpi-sub"><?php echo $overdueSubs > 0 ? 'Requires subscription renewal' : 'All accounts current'; ?></span>
     </a>
 </div>
 
-<?php if ($setupPendingTotal > 0 && $setupPending): ?>
-    <div class="attention-strip reveal">
-        <a href="<?php echo base_url('admin/settlements'); ?>" class="attention-item">
-            <i class="fa-solid fa-file-invoice-dollar"></i>
-            <span><strong><?php echo $setupPendingTotal; ?> manager<?php echo $setupPendingTotal > 1 ? "s haven't" : " hasn't"; ?> paid the setup fee:</strong> <em><?php echo e(implode(', ', array_map(fn($m) => $m['name'], array_slice($setupPending, 0, 3)))); ?><?php echo $setupPendingTotal > 3 ? ' +' . ($setupPendingTotal - 3) . ' more' : ''; ?></em></span>
-            <i class="fa-solid fa-arrow-right attention-go"></i>
-        </a>
-    </div>
-<?php endif; ?>
-
-<?php /* Actionable: money sitting on the table, straight into the unpaid list. */ ?>
-<?php if ($unpaidBookings > 0): ?>
-    <div class="attention-strip reveal">
-        <a href="<?php echo base_url('admin/bookings?payment=unpaid&view=unpaid'); ?>" class="attention-item">
-            <i class="fa-solid fa-wallet"></i>
-            <span><strong><?php echo $unpaidBookings; ?> booking<?php echo $unpaidBookings === 1 ? '' : 's'; ?> unpaid:</strong> <em>partial or full payment still outstanding</em></span>
-            <i class="fa-solid fa-arrow-right attention-go"></i>
-        </a>
+<?php /* All actionable issues in one quiet list card (the overdue count
+         also lives in the KPI strip; its row here is the direct link). */ ?>
+<?php if (($setupPendingTotal > 0 && $setupPending) || $unpaidBookings > 0 || $overdueSubs > 0): ?>
+    <div class="attention-card reveal">
+        <h3 class="attention-title">Needs attention</h3>
+        <?php if ($setupPendingTotal > 0 && $setupPending): ?>
+            <a href="<?php echo base_url('admin/settlements'); ?>" class="attention-row">
+                <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+                <span><strong><?php echo $setupPendingTotal; ?> manager<?php echo $setupPendingTotal > 1 ? "s haven't" : " hasn't"; ?> paid the setup fee:</strong> <em><?php echo e(implode(', ', array_map(fn($m) => $m['name'], array_slice($setupPending, 0, 3)))); ?><?php echo $setupPendingTotal > 3 ? ' +' . ($setupPendingTotal - 3) . ' more' : ''; ?></em></span>
+                <i class="fa-solid fa-arrow-right attention-go" aria-hidden="true"></i>
+            </a>
+        <?php endif; ?>
+        <?php if ($unpaidBookings > 0): ?>
+            <a href="<?php echo base_url('admin/bookings?payment=unpaid&view=unpaid'); ?>" class="attention-row">
+                <i class="fa-solid fa-wallet" aria-hidden="true"></i>
+                <span><strong><?php echo $unpaidBookings; ?> booking<?php echo $unpaidBookings === 1 ? '' : 's'; ?> unpaid:</strong> <em>partial or full payment still outstanding</em></span>
+                <i class="fa-solid fa-arrow-right attention-go" aria-hidden="true"></i>
+            </a>
+        <?php endif; ?>
+        <?php if ($overdueSubs > 0): ?>
+            <a href="<?php echo base_url('admin/settlements?filter=overdue'); ?>" class="attention-row is-warn">
+                <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                <span><strong><?php echo $overdueSubs; ?> overdue account<?php echo $overdueSubs === 1 ? '' : 's'; ?>:</strong> <em>subscription renewal needed</em></span>
+                <i class="fa-solid fa-arrow-right attention-go" aria-hidden="true"></i>
+            </a>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 
@@ -239,10 +234,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="<?php echo empty($todayBookings) ? 'dash-bookings-empty' : ''; ?>">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin: <?php echo empty($todayBookings) ? '18px 0 8px;' : '24px 0 14px;'; ?>">
-        <h3 class="dash-section" style="margin:0;">Today's bookings</h3>
-        <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm">All bookings &rarr;</a>
-    </div>
+    <h3 class="dash-section">Today's bookings</h3>
     <?php bookings_table_html($todayBookings, [
         'show_player' => true,
         'show_ref' => true,

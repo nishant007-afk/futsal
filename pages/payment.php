@@ -84,9 +84,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
                         <span class="pm-head-texts">
                             <span class="pm-head-title">Pay with QR</span>
-                            <span class="pm-head-sub">Scan with any Nepal QR app</span>
                         </span>
-                        <i class="fa-solid fa-qrcode pm-head-icon" aria-hidden="true"></i>
                     </div>
                     <form method="post" action="" id="qrPayForm" class="pm-body" novalidate>
                         <?php echo csrf_field(); ?>
@@ -108,17 +106,9 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                         <span class="pm-radio sp-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
                                         <span class="sp-texts">
                                             <span class="sp-title">Full payment</span>
-                                            <span class="sp-sub">Nothing due at court</span>
                                         </span>
                                         <span class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></span>
                                     </button>
-                                </div>
-                            <?php endif; ?>
-
-                            <?php if ($isPartial): ?>
-                                <div class="notice notice-info mb-14">
-                                    <i class="fa-solid fa-circle-info"></i>
-                                    <span>Remaining balance: <strong>Rs <?php echo number_format($remaining, 0); ?></strong></span>
                                 </div>
                             <?php endif; ?>
 
@@ -137,12 +127,12 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                                 <div class="qr-meta-side">
                                     <div class="tx-input-wrap">
-                                        <label for="txRefInput">Transaction ID <span class="muted font-normal">(optional)</span></label>
+                                        <label for="txRefInput">Transaction ID</label>
                                         <input type="text" id="txRefInput" name="transaction_ref" placeholder="Enter after you pay" maxlength="60" autocomplete="off">
                                     </div>
 
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">
-                                        <i class="fa-solid fa-check"></i> <span id="btnSubmitQrLabel">I paid &ndash; submit Rs <?php echo number_format($isPartial ? $remaining : $advance, 0); ?></span>
+                                        <i class="fa-solid fa-check"></i> <span id="btnSubmitQrLabel">I paid &ndash; Rs <?php echo number_format($isPartial ? $remaining : $advance, 0); ?></span>
                                     </button>
                                 </div>
                             </div>
@@ -157,22 +147,18 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
                             <span class="pm-head-texts">
                                 <span class="pm-head-title">Pay at the court</span>
-                                <span class="pm-head-sub">Pay at the ground desk</span>
                             </span>
-                            <i class="fa-solid fa-store pm-head-icon" aria-hidden="true"></i>
                         </div>
                         <div id="courtPayBox" style="display:none;" class="court-pay-reveal pm-body">
                             <div class="court-pay-notice">
                                 <i class="fa-solid fa-circle-info"></i>
-                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the ground desk before kickoff.
-                                    <span class="court-pay-sub">Reserving now holds your slot; nothing is due online.</span>
-                                </span>
+                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the desk before kickoff.</span>
                             </div>
                             <form method="post" action="" novalidate>
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="payment_action" value="pay_court">
                                 <button type="submit" class="btn btn-primary btn-block court-pay-btn" id="btnPayAtCourt">
-                                    <i class="fa-solid fa-check"></i> <span>Reserve &middot; pay Rs <?php echo number_format($netTotal, 0); ?> at court</span>
+                                    <i class="fa-solid fa-check"></i> <span>Reserve my slot</span>
                                 </button>
                             </form>
                         </div>
@@ -183,32 +169,22 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
         <div class="checkout-sidebar">
             <div class="order-summary-card">
-                <div class="osc-head">
-                    <h3 class="osc-title">Booking summary</h3>
-                    <span class="osc-ref"><?php echo e($booking['booking_ref']); ?></span>
-                </div>
-
                 <div class="osc-venue">
                     <h4><?php echo e($booking['ground_name']); ?></h4>
-                    <p class="osc-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($booking['location']); ?></p>
-                    <p class="osc-time"><i class="fa-regular fa-clock"></i> <?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?> &ndash; <?php echo substr($booking['end_time'], 0, 5); ?> (<?php echo $durationHours; ?> hr)</p>
+                    <p class="osc-loc"><?php echo e($booking['location']); ?> &middot; <?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?>&ndash;<?php echo substr($booking['end_time'], 0, 5); ?></p>
                 </div>
 
                 <div class="osc-lines">
-                    <div class="osc-row">
-                        <span>Pitch fee (<?php echo $durationHours; ?> hr)</span>
-                        <strong>Rs <?php echo number_format($total, 0); ?></strong>
-                    </div>
                     <?php if ($discount > 0): ?>
+                        <div class="osc-row">
+                            <span>Pitch fee</span>
+                            <strong>Rs <?php echo number_format($total, 0); ?></strong>
+                        </div>
                         <div class="osc-row discount">
-                            <span>Promo discount (<strong><?php echo e($booking['promo_code']); ?></strong>)</span>
+                            <span>Promo (<strong><?php echo e($booking['promo_code']); ?></strong>)</span>
                             <strong>&minus; Rs <?php echo number_format($discount, 0); ?></strong>
                         </div>
                     <?php endif; ?>
-                    <div class="osc-row total">
-                        <span>Total</span>
-                        <strong>Rs <?php echo number_format($netTotal, 0); ?></strong>
-                    </div>
                     <?php if ($isPartial): ?>
                         <div class="osc-row">
                             <span>Already paid</span>
@@ -217,6 +193,11 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         <div class="osc-row total">
                             <span>Remaining</span>
                             <strong>Rs <?php echo number_format($remaining, 0); ?></strong>
+                        </div>
+                    <?php else: ?>
+                        <div class="osc-row total">
+                            <span>Total</span>
+                            <strong>Rs <?php echo number_format($netTotal, 0); ?></strong>
                         </div>
                     <?php endif; ?>
                 </div>

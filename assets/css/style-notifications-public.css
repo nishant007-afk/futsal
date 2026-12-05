@@ -623,22 +623,7 @@ html[data-theme="dark"] .review-date {
   color: var(--ink);
 }
 
-.checkout-wrap .pm-head-sub {
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
 
-.checkout-wrap .pm-head-icon {
-  margin-left: auto;
-  padding-top: 3px;
-  font-size: 16px;
-  color: var(--ink-3);
-  flex-shrink: 0;
-}
-
-.checkout-wrap .pm-head[aria-checked="true"] .pm-head-icon {
-  color: var(--brand-700);
-}
 
 /* QR Payment Section */
 .qr-payment-box {
@@ -1018,13 +1003,6 @@ html[data-theme="dark"] .review-date {
   background: transparent;
   border: 0;
   padding: 0 0 14px;
-}
-
-.checkout-wrap .court-pay-sub {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 .court-pay-btn {

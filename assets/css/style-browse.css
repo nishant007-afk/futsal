@@ -1733,6 +1733,77 @@ a.card-mini:hover {
   z-index: 20;
 }
 
+/* Admin bookings toolbar: exports as quiet text links in the filter row
+   (not header buttons), and view tabs + sorting share one row. */
+.admin-bookings-toolbar {
+  margin-bottom: 14px;
+}
+.toolbar-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.toolbar-export:hover {
+  color: var(--brand-700);
+  background: var(--bg-soft);
+}
+.admin-bk-viewbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.admin-bk-viewbar .view-tabs {
+  margin: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.admin-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.admin-sort-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-right: 4px;
+}
+.sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.sort-link:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+.sort-link.active {
+  background: var(--brand-soft);
+  color: var(--brand-700);
+}
+.sort-link i {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
 /* the filter bar owns search on the courts page - collapse the global navbar search there */
 body.courts-page .site-header .header-search-wrap,
 body.courts-page .site-header .header-search-toggle {

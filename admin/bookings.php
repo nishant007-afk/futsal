@@ -270,13 +270,11 @@ require __DIR__ . '/../includes/header.php';
         <h1 class="page-title">All bookings</h1>
         <div class="actions actions-compact">
             <a href="<?php echo base_url('admin/walkin'); ?>" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> New booking</a>
-            <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export_excel=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export=1'); ?>" class="btn btn-outline btn-sm btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
 
-<div class="courts-toolbar reveal">
+<div class="courts-toolbar admin-bookings-toolbar reveal">
     <form method="get" action="<?php echo base_url('admin/bookings'); ?>" class="courts-search" data-ajax-results="bookingsResults">
         <div class="courts-search-main courts-search-main--4">
             <div class="search-field sf-grow">
@@ -302,6 +300,8 @@ require __DIR__ . '/../includes/header.php';
                 </select>
             </div>
             <div class="toolbar-actions">
+                <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export_excel=1'); ?>" class="toolbar-export"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</a>
+                <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export=1'); ?>" class="toolbar-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</a>
                 <?php if ($f_search !== '' || $f_status !== '' || $f_payment !== '' || $f_from !== '' || $f_to !== ''): ?>
                     <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
@@ -334,11 +334,36 @@ require __DIR__ . '/../includes/header.php';
         <?php if (!$hasAnyBookings): ?>
             <?php empty_state('fa-regular fa-calendar-xmark', 'No bookings yet', 'Once players start reserving, everything lands here.'); ?>
         <?php else: ?>
+            <div class="admin-bk-viewbar">
             <div class="view-tabs">
                 <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo $allCount; ?>)</a>
                 <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo $upcomingCount; ?>)</a>
                 <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo $unpaidCount; ?>)</a>
                 <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $pastCount; ?>)</a>
+            </div>
+            <?php if ($totalRows > 0): ?>
+                <?php $sortLabels = ['date' => 'Date', 'player' => 'Player', 'court' => 'Court', 'total' => 'Total']; ?>
+                <div class="admin-sort" role="group" aria-label="Sort bookings">
+                    <span class="admin-sort-label">Sort:</span>
+                    <?php foreach ($sortLabels as $sortKey => $sortLabel): ?>
+                        <?php
+                        $sortActive = $f_sort === $sortKey;
+                        $sortNextDir = ($sortActive && $f_sort_dir === 'asc') ? 'desc' : 'asc';
+                        ?>
+                        <a class="sort-link<?php echo $sortActive ? ' active' : ''; ?>" href="<?php echo e(qs_url('admin/bookings', ['sort' => $sortKey, 'dir' => $sortNextDir])); ?>"<?php echo $sortActive ? ' aria-current="true"' : ''; ?>>
+                            <?php echo e($sortLabel); ?>
+                            <i class="fa-solid <?php echo $sortActive ? ($f_sort_dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'; ?>" aria-hidden="true"></i>
+                            <span class="sr-only"><?php echo $sortActive ? 'Sorted by ' . e($sortLabel) . ' ' . e($f_sort_dir) . ', activate to reverse' : 'Sort by ' . e($sortLabel); ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if ($f_sort !== ''): ?>
+                        <?php $sortToggleDir = $f_sort_dir === 'asc' ? 'desc' : 'asc'; ?>
+                        <a class="sort-link" href="<?php echo e(qs_url('admin/bookings', ['sort' => $f_sort, 'dir' => $sortToggleDir])); ?>" aria-label="Sort <?php echo e($sortLabels[$f_sort] ?? 'bookings'); ?> <?php echo $sortToggleDir === 'asc' ? 'ascending' : 'descending'; ?> first" title="Reverse sort direction">
+                            <i class="fa-solid fa-sort" aria-hidden="true"></i>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
             </div>
 
             <?php if ($totalRows === 0): ?>
@@ -350,32 +375,6 @@ require __DIR__ . '/../includes/header.php';
                     <?php empty_state('fa-regular fa-calendar-xmark', 'No past bookings yet', ''); ?>
                 <?php endif; ?>
             <?php else: ?>
-                <?php
-                // Sort control: sort_th() cannot go in the shared table's <th>s,
-                // so the sorts live in this accessible link group above it.
-                $sortLabels = ['date' => 'Date', 'player' => 'Player', 'court' => 'Court', 'total' => 'Total'];
-                ?>
-                <div role="group" aria-label="Sort bookings" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 14px;">
-                    <span class="muted" style="font-size:13px; font-weight:600;">Sort:</span>
-                    <?php foreach ($sortLabels as $sortKey => $sortLabel): ?>
-                        <?php
-                        $sortActive = $f_sort === $sortKey;
-                        $sortNextDir = ($sortActive && $f_sort_dir === 'asc') ? 'desc' : 'asc';
-                        ?>
-                        <a class="view-tab<?php echo $sortActive ? ' active' : ''; ?>" href="<?php echo e(qs_url('admin/bookings', ['sort' => $sortKey, 'dir' => $sortNextDir])); ?>"<?php echo $sortActive ? ' aria-current="true"' : ''; ?>>
-                            <?php echo e($sortLabel); ?>
-                            <i class="fa-solid <?php echo $sortActive ? ($f_sort_dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'; ?>" aria-hidden="true"></i>
-                            <span class="sr-only"><?php echo $sortActive ? 'Sorted by ' . e($sortLabel) . ' ' . e($f_sort_dir) . ', activate to reverse' : 'Sort by ' . e($sortLabel); ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                    <?php if ($f_sort !== ''): ?>
-                        <?php $sortToggleDir = $f_sort_dir === 'asc' ? 'desc' : 'asc'; ?>
-                        <a class="view-tab" href="<?php echo e(qs_url('admin/bookings', ['sort' => $f_sort, 'dir' => $sortToggleDir])); ?>" aria-label="Sort <?php echo e($sortLabels[$f_sort] ?? 'bookings'); ?> <?php echo $sortToggleDir === 'asc' ? 'ascending' : 'descending'; ?> first" title="Reverse sort direction">
-                            <i class="fa-solid fa-sort" aria-hidden="true"></i> Direction
-                        </a>
-                    <?php endif; ?>
-                </div>
-
                 <table style="display:none;" aria-hidden="true"><tbody><tr><td><form></form></td></tr></tbody></table>
                 <?php bookings_table_html($bookings, ['cancel_action' => 'admin/bookings', 'bulk' => true, 'show_player' => true, 'show_ref' => true, 'drawer' => true]); ?>
             <?php endif; ?>

@@ -388,7 +388,7 @@ html[data-theme="dark"] .review-date {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--s1);
-  padding: 26px 30px;
+  padding: 30px 34px;
 }
 
 /* Single reading column (summary first, then payment options), like
@@ -402,9 +402,8 @@ html[data-theme="dark"] .review-date {
 
 .checkout-sidebar {
   order: -1;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 20px;
-  margin-bottom: 22px;
+  padding-bottom: 0;
+  margin-bottom: 26px;
   min-width: 0;
 }
 
@@ -449,7 +448,7 @@ html[data-theme="dark"] .review-date {
   background: transparent;
   border: 0;
   box-shadow: none;
-  padding: 18px 0;
+  padding: 20px 0;
   border-radius: 0;
   overflow: visible;
 }
@@ -459,7 +458,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .pay-method-card + .pay-method-card {
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
 
 .checkout-wrap .pay-method-card .pm-body {
@@ -680,77 +679,69 @@ html[data-theme="dark"] .review-date {
   box-shadow: 0 0 0 1px var(--brand);
 }
 
-/* Amount choice as plain radio rows inside the expanded QR body:
-   same radio pattern as the methods, hairline between the two rows,
-   amount right-aligned. No track, no pill cards. */
+/* Amount choice as two quiet text tabs (amount over label, brand
+   underline on the selected one): no radios, no boxes, one hairline. */
 .checkout-wrap .split-pills {
   display: flex;
-  flex-direction: column;
-  gap: 0;
+  gap: 24px;
   background: transparent;
   border: 0;
+  border-bottom: 1px solid var(--line);
   padding: 0;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .checkout-wrap .split-pill {
+  flex: 1;
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   background: transparent;
   border: 0;
+  border-bottom: 2px solid transparent;
   border-radius: 0;
-  padding: 11px 0;
+  padding: 10px 2px 12px;
   font-family: inherit;
   text-align: left;
 }
 
 .checkout-wrap .split-pill + .split-pill {
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
 
 .checkout-wrap .split-pill.active {
   background: transparent;
-  border-color: transparent;
+  border-bottom-color: var(--brand);
   box-shadow: none;
-}
-
-.checkout-wrap .split-pill.active .pm-radio {
-  border-color: var(--brand);
-}
-
-.checkout-wrap .split-pill.active .pm-radio-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brand);
-  display: block;
 }
 
 .checkout-wrap .sp-texts {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  flex: 1;
   min-width: 0;
 }
 
 .checkout-wrap .sp-title {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-2);
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
 }
 
 .checkout-wrap .split-pill.active .sp-title {
-  color: var(--ink);
+  color: var(--ink-2);
 }
 
 .checkout-wrap .split-pill .sp-amount {
-  margin-left: auto;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-wrap .split-pill.active .sp-amount {
   color: var(--ink);
 }
 
@@ -830,8 +821,18 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .qr-frame {
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
   margin: 0 auto;
   box-shadow: none;
+}
+
+.checkout-wrap .qr-frame img {
+  width: 170px;
+  height: 170px;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .checkout-wrap .qr-meta-side {
@@ -1050,10 +1051,15 @@ html[data-theme="dark"] .review-date {
   letter-spacing: -0.01em;
 }
 
-.checkout-wrap .osc-head {
+.checkout-wrap .osc-lines {
   border-bottom: 0;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.checkout-wrap .osc-row.total {
+  border-top: 0;
+  padding-top: 16px;
 }
 
 .checkout-wrap .osc-ref {
@@ -1354,6 +1360,7 @@ html[data-theme="dark"] .review-date {
 html[data-theme="dark"] .checkout-wrap .pay-method-card,
 html[data-theme="dark"] .checkout-wrap .order-summary-card,
 html[data-theme="dark"] .checkout-wrap .qr-showcase,
+html[data-theme="dark"] .checkout-wrap .split-pill.active,
 html[data-theme="dark"] .checkout-wrap .pm-icon {
   background: transparent !important;
   border-color: transparent !important;
@@ -1696,8 +1703,9 @@ body.landing .site-header .header-search-toggle {
   .checkout-sidebar {
     order: -1;
     border-left: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0 0 18px;
+    border-bottom: 0;
+    padding: 0;
+    margin-bottom: 18px;
   }
   .order-summary-card {
     position: static;

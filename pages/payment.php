@@ -95,19 +95,17 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             <?php if (!$isPartial): ?>
                                 <div class="split-pills" role="radiogroup" aria-label="Amount to pay now">
                                     <button type="button" class="split-pill active" id="pillAdvance" role="radio" aria-checked="true" data-split="advance" data-amount="<?php echo $advance; ?>">
-                                        <span class="pm-radio sp-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                                        <span class="sp-amount">Rs <?php echo number_format($advance, 0); ?></span>
                                         <span class="sp-texts">
                                             <span class="sp-title">20% advance</span>
-                                            <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> due at court</span>
+                                            <span class="sp-sub">Rs <?php echo number_format($balance, 0); ?> at court</span>
                                         </span>
-                                        <span class="sp-amount">Rs <?php echo number_format($advance, 0); ?></span>
                                     </button>
                                     <button type="button" class="split-pill" id="pillFull" role="radio" aria-checked="false" data-split="full" data-amount="<?php echo $netTotal; ?>">
-                                        <span class="pm-radio sp-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                                        <span class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></span>
                                         <span class="sp-texts">
                                             <span class="sp-title">Full payment</span>
                                         </span>
-                                        <span class="sp-amount">Rs <?php echo number_format($netTotal, 0); ?></span>
                                     </button>
                                 </div>
                             <?php endif; ?>
@@ -127,8 +125,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                                 <div class="qr-meta-side">
                                     <div class="tx-input-wrap">
-                                        <label for="txRefInput">Transaction ID</label>
-                                        <input type="text" id="txRefInput" name="transaction_ref" placeholder="Enter after you pay" maxlength="60" autocomplete="off">
+                                        <input type="text" id="txRefInput" name="transaction_ref" placeholder="Transaction ID (optional)" aria-label="Transaction ID (optional)" maxlength="60" autocomplete="off">
                                     </div>
 
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">
@@ -171,7 +168,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
             <div class="order-summary-card">
                 <div class="osc-venue">
                     <h4><?php echo e($booking['ground_name']); ?></h4>
-                    <p class="osc-loc"><?php echo e($booking['location']); ?> &middot; <?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?>&ndash;<?php echo substr($booking['end_time'], 0, 5); ?></p>
+                    <p class="osc-loc"><?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?>&ndash;<?php echo substr($booking['end_time'], 0, 5); ?></p>
                 </div>
 
                 <div class="osc-lines">

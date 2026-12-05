@@ -1014,8 +1014,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var cardQr = document.getElementById('cardMethodQr');
         var cardCourt = document.getElementById('cardMethodCourt');
         var courtBox = document.getElementById('courtPayBox');
-        var headQr = cardQr ? cardQr.querySelector('.pm-head') : null;
-        var headCourt = cardCourt ? cardCourt.querySelector('.pm-head') : null;
+        var headQr = document.querySelector('.pm-head[data-method="qr"]');
+        var headCourt = document.querySelector('.pm-head[data-method="court"]');
         if (method === 'court') {
             if (cardQr) cardQr.classList.remove('active');
             if (cardCourt) cardCourt.classList.add('active');
@@ -1060,7 +1060,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (btnLabel) btnLabel.textContent = 'I paid – submit ' + formatted;
     };
 
-    var pmHeads = document.querySelectorAll('.pay-method-card .pm-head');
+    var pmHeads = document.querySelectorAll('.pm-head[data-method]');
     if (pmHeads.length) {
         pmHeads.forEach(function (head) {
             function activate() {
@@ -1152,12 +1152,19 @@ document.addEventListener('DOMContentLoaded', function () {
         function checkPromoServer(code, onComplete) {
             var seq = ++promoSeq;
             var ajaxBase = (document.body.getAttribute('data-base') || '').replace(/\/$/, '');
-            var url = ajaxBase + '/ajax/check_promo.php?booking_id=' + encodeURIComponent(bookingId) +
-                      '&code=' + encodeURIComponent(code) +
-                      '&csrf=' + encodeURIComponent(csrfToken);
+            var url = ajaxBase + '/ajax/check_promo.php';
+
+            // Endpoint requires POST + CSRF (header or field); a GET here
+            // always 405s and every code, valid included, reads as wrong.
+            var body = new FormData();
+            body.append('csrf_token', csrfToken);
+            body.append('promo_code', code);
+            body.append('booking_id', bookingId);
 
             fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                method: 'POST',
+                body: body,
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken }
             })
             .then(function (res) { return res.json(); })
             .then(function (data) {

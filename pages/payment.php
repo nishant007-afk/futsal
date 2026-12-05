@@ -74,22 +74,26 @@ $qrFile = ground_qr((int)$booking['ground_id']);
         </div>
     <?php endif; ?>
 
+    <div class="checkout-panel">
     <div class="checkout-grid">
         <div class="checkout-main">
-            <div class="pay-methods-list" role="radiogroup" aria-label="Payment method">
-                <!-- Method 1: QR Payment -->
-                <div class="pay-method-card active" id="cardMethodQr">
-                    <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="qrPayForm" data-method="qr">
-                        <div class="pm-head-left">
-                            <div class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></div>
-                            <div class="pm-icon" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></div>
-                            <div class="pm-title-wrap">
-                                <h3>Pay with QR</h3>
-                                <p>Scan with any Nepal QR app</p>
-                            </div>
-                        </div>
+            <div class="pay-methods-list">
+                <?php if (!$isPartial): ?>
+                <div class="pay-method-switch" role="radiogroup" aria-label="Payment method">
+                    <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="cardMethodQr" data-method="qr">
+                        <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                        <i class="fa-solid fa-qrcode pm-icon" aria-hidden="true"></i>
+                        <span class="pm-opt-label">Pay with QR</span>
                     </div>
-
+                    <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="cardMethodCourt" data-method="court">
+                        <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
+                        <i class="fa-solid fa-store pm-icon" aria-hidden="true"></i>
+                        <span class="pm-opt-label">Pay at the court</span>
+                    </div>
+                </div>
+                <?php endif; ?>
+                <!-- QR payment panel -->
+                <div class="pay-method-card active" id="cardMethodQr">
                     <form method="post" action="" id="qrPayForm" novalidate>
                         <?php echo csrf_field(); ?>
                         <input type="hidden" name="payment_action" value="pay_qr">
@@ -153,24 +157,15 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                     </form>
                 </div>
 
-                <!-- Method 2: Pay at Court -->
+                <!-- Pay at court panel -->
                 <?php if (!$isPartial): ?>
                     <div class="pay-method-card" id="cardMethodCourt">
-                        <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="courtPayBox" data-method="court">
-                            <div class="pm-head-left">
-                                <div class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></div>
-                                <div class="pm-icon pm-icon--cash" aria-hidden="true"><i class="fa-solid fa-store"></i></div>
-                                <div class="pm-title-wrap">
-                                    <h3>Pay at the court</h3>
-                                    <p>Pay on arrival</p>
-                                </div>
-                            </div>
-                        </div>
-
                         <div id="courtPayBox" style="display:none;" class="court-pay-reveal">
                             <div class="court-pay-notice">
                                 <i class="fa-solid fa-circle-info"></i>
-                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the ground desk before kickoff.</span>
+                                <span>Pay <strong>Rs <?php echo number_format($netTotal, 0); ?></strong> at the ground desk before kickoff.
+                                    <span class="court-pay-sub">Reserving now holds your slot; nothing is due online.</span>
+                                </span>
                             </div>
                             <form method="post" action="" novalidate>
                                 <?php echo csrf_field(); ?>
@@ -192,16 +187,10 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                     <span class="osc-ref"><?php echo e($booking['booking_ref']); ?></span>
                 </div>
 
-                <div class="osc-venue-header">
-                    <div class="osc-date-badge">
-                        <span class="odb-m"><?php echo e(date('M', strtotime($booking['booking_date']))); ?></span>
-                        <span class="odb-d"><?php echo (int)date('d', strtotime($booking['booking_date'])); ?></span>
-                    </div>
-                    <div class="osc-venue-info">
-                        <h4><?php echo e($booking['ground_name']); ?></h4>
-                        <p class="osc-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($booking['location']); ?></p>
-                        <p class="osc-time"><i class="fa-regular fa-clock"></i> <?php echo substr($booking['start_time'], 0, 5); ?> &ndash; <?php echo substr($booking['end_time'], 0, 5); ?> (<?php echo $durationHours; ?> hr)</p>
-                    </div>
+                <div class="osc-venue">
+                    <h4><?php echo e($booking['ground_name']); ?></h4>
+                    <p class="osc-loc"><i class="fa-solid fa-location-dot"></i> <?php echo e($booking['location']); ?></p>
+                    <p class="osc-time"><i class="fa-regular fa-clock"></i> <?php echo e(date('M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo substr($booking['start_time'], 0, 5); ?> &ndash; <?php echo substr($booking['end_time'], 0, 5); ?> (<?php echo $durationHours; ?> hr)</p>
                 </div>
 
                 <div class="osc-lines">
@@ -260,6 +249,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                 <?php endif; ?>
             </div>
         </div>
+    </div>
     </div>
 </div>
 

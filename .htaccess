@@ -192,6 +192,11 @@
     ErrorDocument 500 /pages/500.php
 </Else>
 
+# Gzip text assets (CSS/JS is ~1MB uncompressed across the module files)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/x-javascript application/json text/xml application/xml image/svg+xml
+</IfModule>
+
 # Far-future caching for versioned static assets (files are cache-busted with ?v=)
 <IfModule mod_expires.c>
     ExpiresActive On

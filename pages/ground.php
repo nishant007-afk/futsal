@@ -227,7 +227,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="gallery-wrap reveal" id="galleryWrap"<?php if ($photos): ?> data-images="<?php echo e(json_encode(array_map(function ($p) { return base_url('uploads/grounds/' . rawurlencode($p['image'])); }, $photos))); ?>"<?php endif; ?>>
             <?php if ($photos): ?>
                 <div class="gallery-main">
-                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async" data-fallback-src="<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>">
+                    <img id="galleryMain" src="<?php echo base_url('uploads/grounds/' . rawurlencode($photos[0]['image'])); ?>" alt="<?php echo e($ground['name']); ?>" decoding="async" data-fallback-src="<?php echo base_url('uploads/grounds/court_brastad_arena.webp'); ?>">
                     <span class="gallery-counter" aria-live="polite" aria-atomic="true"><span class="gallery-counter-current">1</span>&nbsp;/&nbsp;<span class="gallery-counter-total"><?php echo count($photos); ?></span></span>
                 </div>
                 <?php if (count($photos) > 1): ?>

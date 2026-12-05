@@ -4776,175 +4776,38 @@ html[data-theme="dark"]
    CUSTOM 404 PAGE
    ============================================================ */
 .err404 {
-  position: relative;
-  overflow: hidden;
-  padding: 64px 0 88px;
-  background:
-    radial-gradient(
-      900px 440px at 10% -10%,
-      rgba(4, 120, 87, 0.1),
-      transparent 62%
-    ),
-    radial-gradient(
-      720px 400px at 92% 108%,
-      rgba(16, 185, 129, 0.09),
-      transparent 62%
-    );
-}
-.err404::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(4, 120, 87, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(4, 120, 87, 0.055) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(
-    ellipse at 50% 40%,
-    #000 25%,
-    transparent 74%
-  );
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 74%);
+  padding: 72px 20px 96px;
+  text-align: center;
 }
 .err404-inner {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 48px;
-  align-items: center;
-}
-.err404-art {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 330px;
+  max-width: 520px;
+  margin: 0 auto;
 }
 .err404-code {
-  font-family: var(--font-display);
-  font-size: clamp(110px, 15vw, 196px);
-  font-weight: 900;
-  line-height: 0.8;
-  letter-spacing: -0.07em;
-  color: transparent;
-  -webkit-text-stroke: 2px rgba(4, 120, 87, 0.42);
-  text-stroke: 2px rgba(4, 120, 87, 0.42);
-  user-select: none;
-}
-.err404-ball {
-  position: absolute;
-  right: 9%;
-  bottom: 14%;
-  width: 86px;
-  height: 86px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #ffffff;
-  color: var(--brand);
-  font-size: 40px;
-  box-shadow:
-    0 18px 40px rgba(4, 120, 87, 0.26),
-    inset 0 0 0 1px rgba(4, 120, 87, 0.12);
-  animation: err404Float 4.4s ease-in-out infinite;
-}
-.err404-spot {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(4, 120, 87, 0.1);
-  pointer-events: none;
-}
-.err404-spot-a {
-  width: 16px;
-  height: 16px;
-  top: 16%;
-  left: 18%;
-}
-.err404-spot-b {
-  width: 9px;
-  height: 9px;
-  top: 26%;
-  right: 24%;
-  background: rgba(16, 185, 129, 0.22);
-}
-@keyframes err404Float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-9deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(9deg);
-  }
-}
-.err404-copy {
-  max-width: 560px;
-}
-.err404-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brand-700);
+  color: var(--ink-3);
+  margin: 0 0 10px;
 }
-.err404-copy h1 {
-  margin: 0 0 14px;
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+.err404-inner h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 12px;
 }
 .err404-sub {
-  margin: 0 0 24px;
-  max-width: 54ch;
-  font-size: 16px;
+  font-size: 15.5px;
   line-height: 1.65;
   color: var(--ink-2);
+  margin: 0 auto 28px;
+  max-width: 44ch;
 }
-.err404-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 460px;
-  margin: 0 0 18px;
-  padding: 6px 6px 6px 18px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  box-shadow: var(--s1);
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-.err404-search:focus-within {
-  border-color: var(--brand);
-  box-shadow: var(--ring);
-}
-.err404-search > i {
-  color: var(--ink-3);
-  font-size: 14px;
-}
-.err404-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-}
-.err404-search input::placeholder {
-  color: var(--ink-3);
-}
-.err404-search .btn {
-  border-radius: var(--r-pill);
-  white-space: nowrap;
+.err404-actions,
+.err404-links {
+  justify-content: center;
 }
 .err404-actions {
   display: flex;
@@ -4972,82 +4835,9 @@ html[data-theme="dark"]
   border-bottom-color: var(--brand-700);
 }
 
-html[data-theme="dark"] .err404 {
-  background:
-    radial-gradient(
-      900px 440px at 10% -10%,
-      rgba(52, 211, 153, 0.12),
-      transparent 62%
-    ),
-    radial-gradient(
-      720px 400px at 92% 108%,
-      rgba(16, 185, 129, 0.1),
-      transparent 62%
-    );
-}
-html[data-theme="dark"] .err404::before {
-  background-image:
-    linear-gradient(rgba(52, 211, 153, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(52, 211, 153, 0.07) 1px, transparent 1px);
-}
-html[data-theme="dark"] .err404-code {
-  -webkit-text-stroke-color: rgba(52, 211, 153, 0.4);
-}
-html[data-theme="dark"] .err404-ball {
-  background: #101713;
-  color: #34d399;
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(52, 211, 153, 0.18);
-}
-html[data-theme="dark"] .err404-spot {
-  background: rgba(52, 211, 153, 0.12);
-}
-
 @media (max-width: 900px) {
   .err404 {
-    padding: 40px 0 64px;
-  }
-  .err404-inner {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    text-align: center;
-  }
-  .err404-art {
-    min-height: 200px;
-    order: -1;
-  }
-  .err404-code {
-    font-size: clamp(96px, 30vw, 150px);
-  }
-  .err404-ball {
-    width: 64px;
-    height: 64px;
-    font-size: 30px;
-    right: 14%;
-    bottom: 8%;
-  }
-  .err404-copy {
-    max-width: none;
-    margin: 0 auto;
-  }
-  .err404-kicker {
-    justify-content: center;
-  }
-  .err404-search {
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .err404-actions {
-    justify-content: center;
-  }
-  .err404-links {
-    justify-content: center;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .err404-ball {
-    animation: none;
+    padding: 48px 20px 72px;
   }
 }
 

@@ -3,6 +3,14 @@
    toasts, top bar, cookie consent, scroll helpers. Page-specific modules
    live in assets/js/modules/ and are loaded only where needed. */
 document.addEventListener('DOMContentLoaded', function () {
+    // Redirects land with #mainContent so the browser jumps to <main> on
+    // load (see redirect() in url_flash.php); that jump has already
+    // happened by now, so strip the hash back off the URL instead of
+    // leaving it appended for the whole session.
+    if (window.location.hash === '#mainContent') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
     document.querySelectorAll('.has-error input, .has-error textarea, .has-error select').forEach(function (el) {
         el.setAttribute('aria-invalid', 'true');
     });

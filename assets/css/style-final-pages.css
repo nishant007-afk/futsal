@@ -4775,13 +4775,33 @@ html[data-theme="dark"]
 /* ============================================================
    CUSTOM 404 PAGE
    ============================================================ */
+/* Plain site-native error card: standard card surface, one static icon
+   badge, short message, two actions. No decorative background, art or
+   animation (the previous art-directed treatment is gone). */
 .err404 {
-  padding: 72px 20px 96px;
-  text-align: center;
+  padding: 40px 20px 72px;
 }
 .err404-inner {
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--s2);
+  padding: 40px 36px;
+  text-align: center;
+}
+.err404-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-700);
+  font-size: 24px;
 }
 .err404-code {
   font-size: 14px;
@@ -4805,39 +4825,23 @@ html[data-theme="dark"]
   margin: 0 auto 28px;
   max-width: 44ch;
 }
-.err404-actions,
-.err404-links {
-  justify-content: center;
-}
 .err404-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 22px;
-}
-.err404-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.err404-links a {
-  color: var(--ink-2);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-.err404-links a:hover {
-  color: var(--brand-700);
-  border-bottom-color: var(--brand-700);
+  justify-content: center;
+  margin: 0;
 }
 
 @media (max-width: 900px) {
   .err404 {
-    padding: 48px 20px 72px;
+    padding: 24px 16px 56px;
+  }
+  .err404-inner {
+    padding: 32px 22px;
+  }
+  .err404-actions .btn {
+    flex: 1 1 100%;
   }
 }
 

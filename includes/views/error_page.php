@@ -8,6 +8,7 @@ $cta_url = isset($cta_url) ? (preg_match('#^(https?://|/)#', $cta_url) ? $cta_ur
 <?php if ($code === 404): ?>
 <section class="err404">
     <div class="err404-inner">
+        <span class="err404-icon" aria-hidden="true"><i class="fa-solid fa-futbol"></i></span>
         <p class="err404-code">404</p>
         <h1><?php echo e($title); ?></h1>
         <p class="err404-sub"><?php echo e($message); ?></p>
@@ -20,12 +21,6 @@ $cta_url = isset($cta_url) ? (preg_match('#^(https?://|/)#', $cta_url) ? $cta_ur
                 <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Browse courts
             </a>
         </div>
-
-        <nav class="err404-links" aria-label="Helpful links">
-            <a href="<?php echo e(base_url('faq')); ?>">FAQ</a>
-            <a href="<?php echo e(base_url('my-bookings')); ?>">My bookings</a>
-            <a href="<?php echo e(base_url('contact')); ?>">Contact us</a>
-        </nav>
     </div>
 </section>
 <?php else: ?>

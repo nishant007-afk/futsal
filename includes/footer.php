@@ -4,6 +4,15 @@
 $active = basename($_SERVER['SCRIPT_NAME']);
 ?>
 <footer class="site-footer">
+<?php if (!empty($minimal_footer)): ?>
+    <div class="container footer-bottom-inner footer-minimal">
+        <p>&copy; <?php echo date('Y'); ?> GoalSpace. All rights reserved.</p>
+        <nav class="footer-minimal-links" aria-label="Checkout">
+            <a href="<?php echo base_url('terms'); ?>">Terms</a>
+            <a href="mailto:hello@goalspace.com">Support</a>
+        </nav>
+    </div>
+<?php else: ?>
     <div class="container footer-grid">
         <div class="footer-brand">
             <a href="<?php echo base_url('/'); ?>" class="brand" aria-label="GoalSpace home">
@@ -54,6 +63,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
             <p>&copy; <?php echo date('Y'); ?> GoalSpace. All rights reserved.</p>
         </div>
     </div>
+<?php endif; ?>
 </footer>
 
 <?php if (!is_logged_in()): ?>

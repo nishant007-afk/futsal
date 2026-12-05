@@ -580,7 +580,8 @@ html[data-theme="dark"] .review-date {
    column. Selection comes from aria-checked (set by selectPayMethod
    in booking.js); panel visibility uses the card's .active class. */
 .pay-method-switch {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
   background: transparent;
   border: 0;
@@ -605,9 +606,9 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .pm-head[aria-checked="true"] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
+  background: #f2f9f6;
+  border: 2px solid var(--brand);
+  color: var(--ink);
   box-shadow: none;
 }
 
@@ -633,7 +634,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .pm-head[aria-checked="true"] .pm-icon {
-  color: #ffffff;
+  color: var(--brand-700);
   opacity: 1;
 }
 
@@ -728,8 +729,8 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .split-pill.active {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: #f2f9f6;
+  border: 2px solid var(--brand);
   box-shadow: none;
 }
 
@@ -741,7 +742,7 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .split-pill.active .sp-tag {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--ink-2);
 }
 
 .checkout-wrap .split-pill .sp-amount {
@@ -749,11 +750,11 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .split-pill.active .sp-amount {
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .checkout-wrap .split-pill.active .sp-sub {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--ink-3);
 }
 
 .split-pill:focus-visible {
@@ -826,12 +827,46 @@ html[data-theme="dark"] .review-date {
 
 .checkout-wrap .qr-showcase {
   display: grid;
-  grid-template-columns: 186px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 204px minmax(0, 1fr);
+  align-items: start;
   gap: 22px;
   background: transparent;
   border: 0;
   padding: 0;
+}
+
+.checkout-wrap .qr-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkout-wrap .qr-download {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--brand-700);
+  text-decoration: none;
+}
+
+.checkout-wrap .qr-download:hover {
+  text-decoration: underline;
+}
+
+.checkout-wrap .tx-helper {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.checkout-wrap .tx-helper.ok {
+  color: var(--brand-700);
+  font-weight: 600;
+}
+
+.checkout-wrap .tx-input-wrap input.tx-ok {
+  border-color: var(--brand);
 }
 
 .checkout-wrap .qr-frame {
@@ -843,10 +878,11 @@ html[data-theme="dark"] .review-date {
 }
 
 .checkout-wrap .qr-frame img {
-  width: 150px;
-  height: 150px;
+  width: 180px;
+  height: 180px;
   max-width: 100%;
   object-fit: contain;
+  image-rendering: pixelated;
 }
 
 .checkout-wrap .qr-meta-side {
@@ -1074,6 +1110,29 @@ html[data-theme="dark"] .review-date {
   padding: 0;
   color: var(--ink-3);
   font-weight: 500;
+}
+
+.checkout-wrap .osc-head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.checkout-wrap .hold-pill {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-700);
+  white-space: nowrap;
+}
+
+.checkout-wrap .hold-pill.expired {
+  color: var(--ink-3);
+}
+
+.checkout-wrap #rowDueNow strong {
+  color: var(--brand-700);
 }
 
 .checkout-wrap .notice.notice-info {
@@ -1329,6 +1388,46 @@ html[data-theme="dark"] .review-date {
   margin-top: 16px;
 }
 
+/* Flat promo row: the input carries its own border, Apply stands alone
+   (no bordered container wrapping a bordered button). */
+.checkout-wrap .promo-input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.checkout-wrap .promo-field-wrap input {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  padding: 10px 34px 10px 12px;
+}
+
+.checkout-wrap .promo-field-wrap input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+  outline: none;
+}
+
+.checkout-wrap .promo-input-group.has-error .promo-field-wrap input {
+  border-color: #ef4444;
+}
+
+/* Minimal checkout footer (footer.php $minimal_footer branch). */
+.footer-minimal-links {
+  display: flex;
+  gap: 18px;
+}
+
+.footer-minimal-links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-minimal-links a:hover {
+  color: var(--brand-700);
+}
+
 /* Dark card-skin rules elsewhere in this file target the old boxed
    checkout; keep the flattened checkout transparent in dark mode too. */
 html[data-theme="dark"] .checkout-wrap .pay-method-card,
@@ -1345,6 +1444,11 @@ html[data-theme="dark"] .checkout-wrap .sp-tag {
   background: transparent !important;
   border: 0 !important;
   color: var(--ink-2) !important;
+}
+
+html[data-theme="dark"] .checkout-wrap .pm-head[aria-checked="true"] {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #10b981;
 }
 
 .promo-remove {

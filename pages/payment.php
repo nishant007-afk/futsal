@@ -47,6 +47,19 @@ $startTs = strtotime($booking['start_time']);
 $endTs = strtotime($booking['end_time']);
 $durationHours = max(1, round(($endTs - $startTs) / 3600, 1));
 
+// Active slot hold for this booking's slot, if one is still running.
+$holdExpiresAt = '';
+$holdStmt = $conn->prepare('SELECT expires_at FROM slot_holds WHERE user_id = ? AND ground_id = ? AND booking_date = ? AND start_time = ? AND expires_at > NOW() ORDER BY expires_at DESC LIMIT 1');
+if ($holdStmt) {
+    $holdStmt->bind_param('iiss', $_SESSION['user_id'], $booking['ground_id'], $booking['booking_date'], $booking['start_time']);
+    $holdStmt->execute();
+    $holdRow = $holdStmt->get_result()->fetch_assoc();
+    $holdStmt->close();
+    if ($holdRow) {
+        $holdExpiresAt = (string)$holdRow['expires_at'];
+    }
+}
+
 require __DIR__ . '/payment_actions.php';
 
 $promoError = $_SESSION['promo_error'] ?? '';
@@ -55,6 +68,7 @@ unset($_SESSION['promo_error'], $_SESSION['promo_entered']);
 
 $page_title = 'Checkout & payment';
 $page_description = 'Securely confirm and pay for your futsal booking on GoalSpace.';
+$minimal_footer = true;
 require __DIR__ . '/../includes/header.php';
 
 $qrFile = ground_qr((int)$booking['ground_id']);
@@ -119,15 +133,20 @@ $qrFile = ground_qr((int)$booking['ground_id']);
 
                             <div class="pay-section-label">Scan &amp; pay</div>
                             <div class="qr-showcase">
-                                <div class="qr-frame">
+                                <div class="qr-side">
+                                    <div class="qr-frame">
+                                        <?php if ($qrFile !== ''): ?>
+                                            <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($qrFile)); ?>" alt="Payment QR for <?php echo e($booking['ground_name']); ?>" loading="lazy" decoding="async">
+                                        <?php else: ?>
+                                            <div class="qr-placeholder">
+                                                <i class="fa-solid fa-qrcode"></i>
+                                                <strong><?php echo e($booking['ground_name']); ?></strong>
+                                                <span>No QR code uploaded for this court yet</span>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
                                     <?php if ($qrFile !== ''): ?>
-                                        <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($qrFile)); ?>" alt="Payment QR for <?php echo e($booking['ground_name']); ?>" loading="lazy" decoding="async">
-                                    <?php else: ?>
-                                        <div class="qr-placeholder">
-                                            <i class="fa-solid fa-qrcode"></i>
-                                            <strong><?php echo e($booking['ground_name']); ?></strong>
-                                            <span>Scan with any Nepal QR app</span>
-                                        </div>
+                                        <a class="qr-download" href="<?php echo base_url('uploads/grounds/' . rawurlencode($qrFile)); ?>" download>Download QR</a>
                                     <?php endif; ?>
                                 </div>
 
@@ -140,6 +159,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">
                                         <i class="fa-solid fa-check"></i> <span id="btnSubmitQrLabel">I paid &ndash; Rs <?php echo number_format($isPartial ? $remaining : $advance, 0); ?></span>
                                     </button>
+                                    <p class="tx-helper" id="txHelper">Optional — helps the court verify your payment faster.</p>
                                 </div>
                             </div>
                         </div>
@@ -158,7 +178,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="payment_action" value="pay_court">
                                 <button type="submit" class="btn btn-primary btn-block court-pay-btn" id="btnPayAtCourt">
-                                    <i class="fa-solid fa-check"></i> <span>Reserve my slot</span>
+                                    <i class="fa-solid fa-check"></i> <span>Confirm booking &ndash; Pay Rs <?php echo number_format($netTotal, 0); ?> at court</span>
                                 </button>
                             </form>
                         </div>
@@ -171,7 +191,13 @@ $qrFile = ground_qr((int)$booking['ground_id']);
             <div class="order-summary-card">
                 <div class="osc-head">
                     <h3 class="osc-title">Booking summary</h3>
-                    <span class="osc-ref"><?php echo e($booking['booking_ref']); ?></span>
+                    <span class="osc-head-right">
+                        <span class="osc-ref"><?php echo e($booking['booking_ref']); ?></span>
+                        <?php if ($holdExpiresAt !== ''): ?>
+                            <?php $holdSecs = max(0, strtotime($holdExpiresAt) - time()); ?>
+                            <span class="hold-pill" id="holdTimer" data-expires="<?php echo e(str_replace(' ', 'T', $holdExpiresAt)); ?>">Slot held &middot; <?php echo sprintf('%02d:%02d', intdiv($holdSecs, 60), $holdSecs % 60); ?></span>
+                        <?php endif; ?>
+                    </span>
                 </div>
 
                 <div class="osc-venue">
@@ -205,6 +231,14 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                             <span>Total</span>
                             <strong>Rs <?php echo number_format($netTotal, 0); ?></strong>
                         </div>
+                        <div class="osc-row split-row" id="rowDueNow">
+                            <span>Due now</span>
+                            <strong id="dueNowAmt" data-advance="<?php echo $advance; ?>" data-full="<?php echo $netTotal; ?>">Rs <?php echo number_format($advance, 0); ?></strong>
+                        </div>
+                        <div class="osc-row split-row" id="rowDueCourt">
+                            <span>Pay at court</span>
+                            <strong id="dueCourtAmt" data-balance="<?php echo $balance; ?>" data-total="<?php echo $netTotal; ?>">Rs <?php echo number_format($balance, 0); ?></strong>
+                        </div>
                     <?php endif; ?>
                 </div>
 
@@ -222,7 +256,6 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                         <label class="promo-label" for="promo_code">Promo code</label>
                         <div class="promo-input-group<?php echo $promoError !== '' ? ' has-error' : ''; ?>" id="promoInputGroup">
                             <div class="promo-input">
-                                <i class="fa-solid fa-tag promo-tag-icon" aria-hidden="true"></i>
                                 <div class="promo-field-wrap">
                                     <input type="text" id="promo_code" name="promo_code" aria-label="Promo code" placeholder="Promo code" maxlength="40" autocomplete="off" value="<?php echo e($promoEntered); ?>"<?php echo $promoError !== '' ? ' aria-invalid="true"' : ''; ?>>
                                     <span class="field-status<?php echo $promoError !== '' ? ' bad' : ''; ?>" id="promoStatus" aria-hidden="true"><?php echo $promoError !== '' ? '<i class="fa-solid fa-xmark"></i>' : ''; ?></span>

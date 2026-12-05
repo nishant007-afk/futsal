@@ -1009,7 +1009,36 @@ document.addEventListener('DOMContentLoaded', function () {
         slots[next].click();
     });
 
-    /* Checkout: payment method cards + advance/full split pills (payment.php) */
+    /* Checkout: payment method cards + advance/full split pills (payment.php).
+       The summary mirrors the active split so Due now / Pay at court on
+       the right always match the selected method and amount. */
+    function updateSummarySplit() {
+        var dueNowRow = document.getElementById('rowDueNow');
+        var dueCourtRow = document.getElementById('rowDueCourt');
+        if (!dueNowRow || !dueCourtRow) return;
+        var nowEl = document.getElementById('dueNowAmt');
+        var courtEl = document.getElementById('dueCourtAmt');
+        var courtCard = document.getElementById('cardMethodCourt');
+        var courtActive = courtCard && courtCard.classList.contains('active');
+        function fmtRs(n) { return 'Rs ' + Number(n).toLocaleString(); }
+        if (courtActive) {
+            dueNowRow.style.display = 'none';
+            dueCourtRow.style.display = '';
+            if (courtEl) courtEl.textContent = fmtRs(courtEl.getAttribute('data-total'));
+            return;
+        }
+        dueNowRow.style.display = '';
+        var fullPill = document.getElementById('pillFull');
+        var isFull = fullPill && fullPill.classList.contains('active');
+        if (nowEl) {
+            nowEl.textContent = fmtRs(isFull ? nowEl.getAttribute('data-full') : nowEl.getAttribute('data-advance'));
+        }
+        dueCourtRow.style.display = isFull ? 'none' : '';
+        if (!isFull && courtEl) {
+            courtEl.textContent = fmtRs(courtEl.getAttribute('data-balance'));
+        }
+    }
+
     window.selectPayMethod = function (method) {
         var cardQr = document.getElementById('cardMethodQr');
         var cardCourt = document.getElementById('cardMethodCourt');
@@ -1029,6 +1058,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (headQr) headQr.setAttribute('aria-checked', 'true');
             if (headCourt) headCourt.setAttribute('aria-checked', 'false');
         }
+        updateSummarySplit();
     };
 
     window.setSplitOption = function (choice, amount) {
@@ -1058,6 +1088,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         var formatted = 'Rs ' + Number(amount).toLocaleString();
         if (btnLabel) btnLabel.textContent = 'I paid – ' + formatted;
+        updateSummarySplit();
     };
 
     var pmHeads = document.querySelectorAll('.pm-head[data-method]');
@@ -1099,6 +1130,39 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             });
+        });
+    }
+
+    /* Checkout: slot-hold countdown + transaction-reference feedback */
+    var holdEl = document.getElementById('holdTimer');
+    if (holdEl && holdEl.getAttribute('data-expires')) {
+        var holdTarget = new Date(holdEl.getAttribute('data-expires').replace(' ', 'T')).getTime();
+        var holdTimer = null;
+        var tickHold = function () {
+            var secs = Math.max(0, Math.floor((holdTarget - Date.now()) / 1000));
+            if (secs <= 0) {
+                holdEl.textContent = 'Hold expired';
+                holdEl.classList.add('expired');
+                if (holdTimer) clearInterval(holdTimer);
+                return;
+            }
+            var mins = Math.floor(secs / 60);
+            var rem = secs % 60;
+            holdEl.textContent = 'Slot held · ' + (mins < 10 ? '0' : '') + mins + ':' + (rem < 10 ? '0' : '') + rem;
+        };
+        tickHold();
+        holdTimer = setInterval(tickHold, 1000);
+    }
+
+    var txInput = document.getElementById('txRefInput');
+    var txHelper = document.getElementById('txHelper');
+    if (txInput && txHelper) {
+        var txDefault = txHelper.textContent;
+        txInput.addEventListener('input', function () {
+            var ok = /^[A-Za-z0-9-]{6,}$/.test(txInput.value.trim());
+            txInput.classList.toggle('tx-ok', ok);
+            txHelper.classList.toggle('ok', ok);
+            txHelper.textContent = ok ? 'Reference added — we’ll use it to verify your payment.' : txDefault;
         });
     }
 

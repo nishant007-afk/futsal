@@ -340,10 +340,12 @@ html[data-theme="dark"] .review-date {
 /* =========================================================
  CHECKOUT & PAYMENT SUITE (STREAMLINED & CRAFT-POLISHED)
  ========================================================= */
+/* Top rhythm matches .page-head pages (title sits ~18px below the navbar);
+   no inline padding so the column aligns with the container like other pages. */
 .checkout-wrap {
   max-width: 1040px;
-  margin: 4px auto 36px;
-  padding: 0 16px;
+  margin: 18px auto 36px;
+  padding: 0;
 }
 
 .checkout-wrap > .title-back-row {
@@ -356,13 +358,14 @@ html[data-theme="dark"] .review-date {
   width: 100%;
 }
 
+/* Arrow size inherits like every other flow page (booking details):
+   no font-size override here, the icon uses the unified 1.25em scale. */
 .checkout-wrap .page-back-arrow {
   display: inline-flex !important;
   align-items: center;
   color: var(--ink-2);
   text-decoration: none;
   flex-shrink: 0;
-  font-size: 20px;
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
@@ -374,16 +377,9 @@ html[data-theme="dark"] .review-date {
   background: transparent !important;
 }
 
-.checkout-wrap > .title-back-row h1,
-.checkout-wrap > .title-back-row .page-title {
-  font-size: 26px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.02em !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  color: var(--ink) !important;
-  line-height: 1.25 !important;
-}
+/* Title size/weight/leading intentionally NOT set here: checkout uses the
+   unified .page-title scale (32px desktop, fluid clamp on mobile) that
+   every other page heading follows. */
 
 .checkout-grid {
   display: grid;
@@ -1404,19 +1400,12 @@ body.landing .site-header .header-search-toggle {
 
 @media (max-width: 600px) {
   .checkout-wrap {
-    padding: 0 12px;
-    margin: 2px auto 24px;
+    padding: 0;
+    margin: 25px auto 24px;
   }
   .checkout-wrap > .title-back-row {
     margin-bottom: 12px !important;
     gap: 10px;
-  }
-  .checkout-wrap > .title-back-row h1,
-  .checkout-wrap > .title-back-row .page-title {
-    font-size: 22px !important;
-  }
-  .checkout-wrap .page-back-arrow {
-    font-size: 18px;
   }
   .checkout-grid {
     min-width: 0;

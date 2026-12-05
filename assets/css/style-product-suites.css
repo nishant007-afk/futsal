@@ -882,8 +882,10 @@ html[data-theme="dark"] body.register-page .check-line a {
   }
 
   /* Bookings, Forms & Checkout */
+  /* 25px top margin: with collapse through <main> this lands the checkout
+     title at the same height as .page-head titles on other pages. */
   .checkout-wrap {
-    margin: 10px auto 18px !important;
+    margin: 25px auto 18px !important;
   }
 
   .checkout-grid {

@@ -343,7 +343,7 @@ html[data-theme="dark"] .review-date {
 /* Top rhythm matches .page-head pages (title sits ~18px below the navbar);
    no inline padding so the column aligns with the container like other pages. */
 .checkout-wrap {
-  max-width: 1040px;
+  max-width: 680px;
   margin: 18px auto 36px;
   padding: 0;
 }
@@ -388,20 +388,23 @@ html[data-theme="dark"] .review-date {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--s1);
-  padding: 24px;
+  padding: 26px 30px;
 }
 
+/* Single reading column (summary first, then payment options), like
+   Stripe/Airbnb checkout: one task at a time, hairlines between sections. */
 .checkout-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   min-width: 0;
 }
 
 .checkout-sidebar {
-  border-left: 1px solid var(--line);
-  padding-left: 28px;
+  order: -1;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+  margin-bottom: 22px;
   min-width: 0;
 }
 
@@ -437,17 +440,34 @@ html[data-theme="dark"] .review-date {
    flat inside .checkout-panel (no second card border/shadow). Scoped to
    checkout so the subscription page's own .pay-method-card blocks,
    which share the class name, keep their standalone card look. */
+/* Accordion options inside checkout: each method is a radio row whose
+   body expands underneath when selected; rows separated by hairlines.
+   Scoped to checkout so the subscription page's standalone
+   .pay-method-card blocks keep their card look. */
 .checkout-wrap .pay-method-card {
-  display: none;
+  display: block;
   background: transparent;
   border: 0;
   box-shadow: none;
-  padding: 0;
+  padding: 18px 0;
   border-radius: 0;
   overflow: visible;
 }
 
-.checkout-wrap .pay-method-card.active {
+.checkout-wrap .pay-method-card:first-of-type {
+  padding-top: 0;
+}
+
+.checkout-wrap .pay-method-card + .pay-method-card {
+  border-top: 1px solid var(--line);
+}
+
+.checkout-wrap .pay-method-card .pm-body {
+  display: none;
+  margin: 18px 0 0 32px;
+}
+
+.checkout-wrap .pay-method-card.active .pm-body {
   display: block;
 }
 
@@ -548,32 +568,28 @@ html[data-theme="dark"] .review-date {
   line-height: 1.35;
 }
 
-/* Checkout method switch: one segmented control instead of two stacked
-   bordered cards. Selection state comes from aria-checked (set by
-   selectPayMethod in booking.js); panel visibility uses .active above. */
-.pay-method-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 4px;
-}
-
+/* Accordion method rows (Stripe-style): radio + title/subtext, method
+   icon muted at the right. Selection state comes from aria-checked
+   (set by selectPayMethod in booking.js); body visibility uses the
+   card's .active class. */
 .checkout-wrap .pm-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 9px;
+  gap: 12px;
+  padding: 0;
   min-width: 0;
 }
 
-.checkout-wrap .pm-head[aria-checked="true"] {
-  background: var(--bg);
-  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
+.checkout-wrap .pm-head .pm-radio {
+  margin-top: 2px;
+}
+
+/* Dots render only on the selected row. Without this, the legacy
+   .pay-method-card.active .pm-radio-dot size rule fills every radio
+   inside the expanded card, including both amount rows. */
+.checkout-wrap .pay-method-card .pm-radio-dot {
+  display: none;
 }
 
 .checkout-wrap .pm-head[aria-checked="true"] .pm-radio {
@@ -588,27 +604,40 @@ html[data-theme="dark"] .review-date {
   display: block;
 }
 
-.checkout-wrap .pm-head .pm-icon {
-  width: auto;
-  height: auto;
-  border: 0;
-  background: transparent;
-  font-size: 16px;
+.checkout-wrap .pm-head-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-wrap .pm-head-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+
+.checkout-wrap .pay-method-card.active .pm-head-title {
+  color: var(--ink);
+}
+
+.checkout-wrap .pm-head-sub {
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
-.checkout-wrap .pm-head[aria-checked="true"] .pm-icon {
-  color: var(--brand-700);
+.checkout-wrap .pm-head-icon {
+  margin-left: auto;
+  padding-top: 3px;
+  font-size: 16px;
+  color: var(--ink-3);
+  flex-shrink: 0;
 }
 
-.checkout-wrap .pm-opt-label {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.checkout-wrap .pm-head[aria-checked="true"] .pm-head-icon {
+  color: var(--brand-700);
 }
 
 /* QR Payment Section */
@@ -666,27 +695,78 @@ html[data-theme="dark"] .review-date {
   box-shadow: 0 0 0 1px var(--brand);
 }
 
-/* Amount choice as one segmented track inside checkout, not two more
-   bordered cards. */
+/* Amount choice as plain radio rows inside the expanded QR body:
+   same radio pattern as the methods, hairline between the two rows,
+   amount right-aligned. No track, no pill cards. */
 .checkout-wrap .split-pills {
-  background: var(--bg-subtle);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-bottom: 20px;
 }
 
 .checkout-wrap .split-pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  padding: 11px 0;
+  font-family: inherit;
+  text-align: left;
+}
+
+.checkout-wrap .split-pill + .split-pill {
+  border-top: 1px solid var(--line);
 }
 
 .checkout-wrap .split-pill.active {
-  background: var(--bg);
+  background: transparent;
   border-color: transparent;
-  box-shadow: 0 1px 3px rgba(16, 24, 20, 0.1);
+  box-shadow: none;
+}
+
+.checkout-wrap .split-pill.active .pm-radio {
+  border-color: var(--brand);
+}
+
+.checkout-wrap .split-pill.active .pm-radio-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: block;
+}
+
+.checkout-wrap .sp-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-wrap .sp-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.checkout-wrap .split-pill.active .sp-title {
+  color: var(--ink);
+}
+
+.checkout-wrap .split-pill .sp-amount {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .split-pill:focus-visible {
@@ -751,15 +831,27 @@ html[data-theme="dark"] .review-date {
 
 /* Inside checkout the QR sits directly in the panel flow; only the QR
    image itself keeps a frame (quiet zone contrast). */
+.checkout-wrap .qr-payment-box {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
 .checkout-wrap .qr-showcase {
+  display: block;
   background: transparent;
   border: 0;
   padding: 0;
-  gap: 22px;
 }
 
 .checkout-wrap .qr-frame {
+  margin: 0 auto;
   box-shadow: none;
+}
+
+.checkout-wrap .qr-meta-side {
+  margin-top: 18px;
+  gap: 14px;
 }
 
 .qr-frame {
@@ -978,6 +1070,25 @@ html[data-theme="dark"] .review-date {
   color: var(--ink);
   margin: 0 0 3px;
   letter-spacing: -0.01em;
+}
+
+.checkout-wrap .osc-head {
+  border-bottom: 0;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.checkout-wrap .osc-ref {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.checkout-wrap .notice.notice-info {
+  background: var(--bg-subtle);
+  border: 0;
 }
 
 .osc-head {
@@ -1220,6 +1331,44 @@ html[data-theme="dark"] .review-date {
 
 .checkout-wrap .promo-applied {
   border: 0;
+}
+
+/* Promo tucked behind a disclosure until needed: summary stays a calm
+   text section; the input only appears on demand (or when an error or
+   typed code must stay visible, via the open attribute). */
+.checkout-wrap .promo-details {
+  margin-top: 14px;
+}
+
+.checkout-wrap .promo-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand-700);
+}
+
+.checkout-wrap .promo-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.checkout-wrap .promo-details > summary::after {
+  content: "\f078";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.checkout-wrap .promo-details[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.checkout-wrap .promo-details .promo-form {
+  margin-top: 10px;
 }
 
 /* Dark card-skin rules elsewhere in this file target the old boxed
@@ -1617,29 +1766,11 @@ body.landing .site-header .header-search-toggle {
   .checkout-wrap .pay-method-card {
     padding: 0;
   }
-  .checkout-wrap .split-pills {
-    grid-template-columns: 1fr 1fr;
-  }
-  .checkout-wrap .sp-amount {
-    font-size: 16px;
+  .checkout-wrap .pm-body {
+    margin-left: 0;
   }
   .checkout-wrap .sp-sub {
-    font-size: 11px;
-  }
-  /* Method switch on phones: label-only segments (radio/icon would
-     truncate "Pay at the court"); the raised white segment still shows
-     the selection, and role=radiogroup semantics stay in the DOM. */
-  .checkout-wrap .pm-head {
-    justify-content: center;
-    padding: 9px 8px;
-  }
-  .checkout-wrap .pm-head .pm-radio,
-  .checkout-wrap .pm-head .pm-icon {
-    display: none;
-  }
-  .checkout-wrap .pm-opt-label {
-    font-size: 13.5px;
-    text-align: center;
+    font-size: 11.5px;
   }
   .court-pay-reveal {
     margin-top: 14px;

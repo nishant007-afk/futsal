@@ -1388,30 +1388,9 @@ html[data-theme="dark"] .review-date {
   margin-top: 16px;
 }
 
-/* Flat promo row: the input carries its own border, Apply stands alone
-   (no bordered container wrapping a bordered button). */
-.checkout-wrap .promo-input {
-  border: 0;
-  background: transparent;
-  padding: 0;
-}
-
-.checkout-wrap .promo-field-wrap input {
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
-  background: var(--bg);
-  padding: 10px 34px 10px 12px;
-}
-
-.checkout-wrap .promo-field-wrap input:focus {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
-  outline: none;
-}
-
-.checkout-wrap .promo-input-group.has-error .promo-field-wrap input {
-  border-color: #ef4444;
-}
+/* Promo uses the standard boxed row from the base .promo-input styles
+   above (one bordered container holding the borderless input and the
+   Apply button), so no checkout overrides are needed here. */
 
 /* Minimal checkout footer (footer.php $minimal_footer branch). */
 .footer-minimal-links {

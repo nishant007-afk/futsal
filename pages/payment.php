@@ -74,7 +74,6 @@ $qrFile = ground_qr((int)$booking['ground_id']);
         </div>
     <?php endif; ?>
 
-    <div class="checkout-panel">
     <div class="checkout-grid">
         <div class="checkout-main">
             <div class="pay-methods-list">
@@ -82,12 +81,10 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                 <h2 class="pay-section-title">Payment method</h2>
                 <div class="pay-method-switch" role="radiogroup" aria-label="Payment method">
                     <div class="pm-head" role="radio" tabindex="0" aria-checked="true" aria-controls="cardMethodQr" data-method="qr">
-                        <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
                         <i class="fa-solid fa-qrcode pm-icon" aria-hidden="true"></i>
                         <span class="pm-opt-label">Pay with QR</span>
                     </div>
                     <div class="pm-head" role="radio" tabindex="0" aria-checked="false" aria-controls="cardMethodCourt" data-method="court">
-                        <span class="pm-radio" aria-hidden="true"><span class="pm-radio-dot"></span></span>
                         <i class="fa-solid fa-store pm-icon" aria-hidden="true"></i>
                         <span class="pm-opt-label">Pay at the court</span>
                     </div>
@@ -237,7 +234,6 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                 <?php endif; ?>
             </div>
         </div>
-    </div>
     </div>
 </div>
 

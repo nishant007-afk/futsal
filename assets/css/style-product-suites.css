@@ -2818,7 +2818,7 @@ main:has(.manager-filters-grid) .dash-page-head {
 }
 main:has(.manager-filters-grid) .notice-alert {
   padding: 10px 14px;
-  margin: 0 0 12px;
+  margin: 14px 0 12px;
   font-size: 13.5px;
 }
 main:has(.manager-filters-grid) .notice-alert .btn {

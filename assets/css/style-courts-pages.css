@@ -2315,6 +2315,29 @@ body[data-role="user"] .stat-grid {
   color: var(--danger);
 }
 
+.stg-danger-section .stg-content-label,
+.stg-danger-section .stg-content-value {
+  color: var(--danger);
+}
+
+/* Solid red Delete button inside the danger zone. These states must outrank
+   the .btn-outline :visited/:active rules, which otherwise repaint the
+   anchor button black once it has been visited. */
+.stg-danger-section .btn-danger,
+.stg-danger-section .btn-danger:visited,
+.stg-danger-section .btn-danger:active,
+.stg-danger-section .btn-danger:focus {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.stg-danger-section .btn-danger:hover {
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #fff;
+}
+
 /* Mobile & Tablet views (<=820px) */
 @media (max-width: 820px) {
   .stg-layout {

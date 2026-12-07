@@ -107,10 +107,6 @@ if ($sub && !empty($sub['period_end'])) {
         <div>
             <h1 class="page-title">Subscription &amp; billing</h1>
         </div>
-        <div class="actions">
-            <a href="<?php echo base_url('manager/grounds'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-store"></i> My courts</a>
-            <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-list-check"></i> Bookings</a>
-        </div>
     </div>
 </div>
 
@@ -154,11 +150,6 @@ if ($subNudgeDays >= 0):
 
             <!-- Key Subscription Metrics -->
             <div class="sub-metrics-grid">
-                <div class="sub-metric-box">
-                    <span class="smb-label">Monthly rate</span>
-                    <strong class="smb-value"><?php echo format_price((float)$sub['monthly_fee']); ?></strong>
-                    <span class="smb-hint">Flat subscription fee</span>
-                </div>
                 <div class="sub-metric-box">
                     <span class="smb-label">Setup fee</span>
                     <strong class="smb-value"><?php echo $sub['setup_paid_at'] ? '<span class="text-green"><i class="fa-solid fa-check"></i> Paid</span>' : '<span class="text-red">Unpaid</span>'; ?></strong>
@@ -204,7 +195,7 @@ if ($subNudgeDays >= 0):
                 <button type="button" class="btn btn-outline" data-open-dialog="dlgQr">
                     <i class="fa-solid fa-qrcode"></i> Venue checkout QR
                 </button>
-                <a href="<?php echo base_url('faq#cat-subscription'); ?>" class="btn btn-ghost">
+                <a href="<?php echo base_url('faq#cat-subscription'); ?>" class="sub-faq-link">
                     <i class="fa-solid fa-circle-question"></i> Billing FAQ
                 </a>
             </div>
@@ -422,21 +413,42 @@ main:has(.sub-hero-card) .section-title {
     color: var(--ink-3);
     font-weight: 500;
 }
+/* One divided strip instead of four separate bordered boxes. */
 .sub-metrics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
     margin-top: 12px;
     margin-bottom: 12px;
 }
 .sub-metric-box {
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: 11px 13px;
+    padding: 11px 14px;
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+}
+.sub-metric-box + .sub-metric-box {
+    border-left: 1px solid var(--line);
+}
+/* Billing FAQ is a quiet text link docked at the end of the action row,
+   not a fourth competing button. */
+.sub-faq-link {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-decoration: none;
+    padding: 6px 2px;
+}
+.sub-faq-link:hover {
+    color: var(--brand-700);
+    text-decoration: underline;
 }
 .smb-label {
     font-size: 0.8125rem;

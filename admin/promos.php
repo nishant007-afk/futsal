@@ -257,18 +257,20 @@ require __DIR__ . '/../includes/header.php';
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php if ((int)$p['is_active'] === 1): ?>
-                                <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Active</span>
-                            <?php else: ?>
-                                <span class="badge badge-muted"><i class="fa-solid fa-circle-pause"></i> Paused</span>
-                            <?php endif; ?>
+                            <?php /* Shared promo_status(): an expired/depleted code must not
+                                 read "Active" just because its is_active flag is still 1
+                                 (the manager page already uses this helper). */
+                                  $st = promo_status($p);
+                                  $stCls = ['ok' => 'badge-success', 'warn' => 'badge-warning', 'muted' => 'badge-muted'][$st['tone']] ?? 'badge-muted';
+                                  $stIcon = ['ok' => 'fa-circle-check', 'warn' => 'fa-triangle-exclamation', 'muted' => 'fa-circle-pause'][$st['tone']] ?? 'fa-circle-pause'; ?>
+                            <span class="badge <?php echo $stCls; ?>"><i class="fa-solid <?php echo $stIcon; ?>"></i> <?php echo e($st['label']); ?></span>
                         </td>
                         <td style="text-align:right;">
                             <div style="display:inline-flex; align-items:center; gap:6px;">
                                 <form method="post" action="<?php echo base_url('admin/promos'); ?>" style="display:inline; margin:0;">
                                     <?php echo csrf_field(); ?>
                                     <input type="hidden" name="toggle_promo" value="<?php echo (int)$p['id']; ?>">
-                                    <button type="submit" class="btn btn-outline btn-xs" title="<?php echo (int)$p['is_active'] === 1 ? 'Pause code' : 'Activate code'; ?>">
+                                    <button type="submit" class="btn btn-outline btn-xs" <?php echo in_array($st['key'], ['expired', 'depleted'], true) ? 'disabled title="Expired or depleted codes cannot be reactivated"' : 'title="' . ((int)$p['is_active'] === 1 ? 'Pause code' : 'Activate code') . '"'; ?>>
                                         <?php if ((int)$p['is_active'] === 1): ?>
                                             <i class="fa-solid fa-pause"></i> Pause
                                         <?php else: ?>

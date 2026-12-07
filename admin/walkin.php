@@ -851,9 +851,12 @@ function calcDurationHours() {
 }
 
 // PHP charges round(hourly * max(0.25, hours), 2) — mirror that so a sub-hour
-// slot never previews as Rs 0 while the server bills a quarter hour.
+// slot never previews as Rs 0 while the server bills a quarter hour. With no
+// times picked yet the total must stay Rs 0 (as on the manager walk-in page),
+// not a phantom quarter-hour balance due.
 function calcTotal() {
     if (isMaintenanceMode) { return 0; }
+    if (!document.getElementById('wStartTime').value || !document.getElementById('wEndTime').value || calcDurationHours() <= 0) { return 0; }
     return +(Math.max(0.25, calcDurationHours()) * currentHourly).toFixed(2);
 }
 

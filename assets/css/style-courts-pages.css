@@ -590,7 +590,9 @@ body.modal-open {
   margin-top: 14px;
 }
 
-/* Mobile: venue header directly under the gallery, booking form below it */
+/* Mobile/tablet: gallery, then booking (date/slots) right away, then
+   venue facts/description - booking used to sit after the whole facts
+   card, ~1 viewport down on tablet. */
 @media (max-width: 940px) {
   .ground-detail {
     display: flex;
@@ -599,10 +601,10 @@ body.modal-open {
   .ground-detail > .gallery-wrap {
     order: 1;
   }
-  .ground-detail > .ground-facts {
+  .ground-detail > .booking-panel {
     order: 2;
   }
-  .ground-detail > .booking-panel {
+  .ground-detail > .ground-facts {
     order: 3;
   }
 }
@@ -3713,68 +3715,25 @@ body.contact-page .prose h2 {
   color: #b91c1c;
 }
 
-/* 8. FOOTER UTILITIES — clean, below the content columns */
-.bd-footer-utilities {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #e2e8f0;
+/* 8. PAYMENT CARD ACTIONS — Reschedule / receipt / cancel live inside
+   the payment summary card they belong to, below a hairline. Cancel
+   ships as a POST form; display:contents lets its button join the row. */
+.bd-card-actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.bd-footer-btn-row {
-  display: flex;
-  justify-content: center;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
-/* Cancel ships as a POST form — let its button participate in the row */
-.bd-footer-btn-row form {
+.bd-card-actions form {
   display: contents;
 }
 
-.bd-footer-btn {
-  display: inline-flex;
-  align-items: center;
+.bd-card-actions .btn {
   justify-content: center;
-  padding: 7px 16px;
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  line-height: normal;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  border-radius: var(--r-sm);
-  color: #334155;
-  text-decoration: none;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.bd-footer-btn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
-  color: #0f172a;
-}
-
-/* Danger variant — same button family, red treatment */
-.bd-footer-btn.danger {
-  color: #dc2626;
-  border-color: #fecaca;
-}
-
-.bd-footer-btn.danger:hover {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  color: #b91c1c;
 }
 
 /* MOBILE */
@@ -3827,11 +3786,8 @@ body.contact-page .prose h2 {
   .bd-card {
     padding: 16px;
   }
-  .bd-footer-btn-row {
-    width: 100%;
-  }
-  .bd-footer-btn-row .btn {
-    flex: 1 1 auto;
+  .bd-card-actions .btn {
+    flex: 1 1 140px;
   }
 }
 
@@ -3889,14 +3845,6 @@ html[data-theme="dark"] .bd-copy-btn:hover {
   background: var(--brand-600);
   border-color: var(--brand-600);
 }
-html[data-theme="dark"] .bd-footer-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #cbd5e1;
-}
-html[data-theme="dark"] .bd-footer-utilities {
-  border-top-color: rgba(255, 255, 255, 0.1);
-}
 html[data-theme="dark"] .bd-price-divider {
   border-top-color: rgba(255, 255, 255, 0.2);
 }
@@ -3928,15 +3876,6 @@ html[data-theme="dark"] .bd-paid-full-callout {
 html[data-theme="dark"] .bd-card-divider {
   border-top-color: rgba(255, 255, 255, 0.1);
 }
-html[data-theme="dark"] .bd-footer-btn.danger {
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.35);
-}
-html[data-theme="dark"] .bd-footer-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
-}
-
 /* ============ NOTIFICATION DETAIL ============ */
 .nd-wrap {
   max-width: 680px;

@@ -245,7 +245,7 @@ require __DIR__ . '/../includes/header.php';
                             <p class="bd-pay-helper">Advance paid (Rs <?php echo number_format($paidSoFar, 0); ?>). Remaining balance is due prior to kickoff.</p>
                         <?php endif; ?>
                         <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/payment'); ?>" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;">
-                            Pay Rs <?php echo number_format($balance, 0); ?> now
+                            Continue to payment
                         </a>
                     <?php elseif ($balance == 0): ?>
                         <div class="bd-paid-full-callout">
@@ -255,39 +255,36 @@ require __DIR__ . '/../includes/header.php';
                         <p class="bd-pay-helper">Show your booking reference <strong><?php echo e($bookingRefCode); ?></strong> upon arrival.</p>
                     <?php endif; ?>
                 <?php endif; ?>
+
+                <div class="bd-card-actions">
+                    <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
+                        <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
+                            Reschedule booking
+                        </a>
+                    <?php endif; ?>
+
+                    <a href="<?php echo base_url('booking/' . (int)$b['id'] . ($isPaid ? '/receipt-pdf' : '/receipt')); ?>" class="btn btn-outline">
+                        <?php echo $isPaid ? 'Download receipt' : 'View receipt'; ?>
+                    </a>
+
+                    <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
+                        <?php if ($me['role'] === 'user'): ?>
+                            <?php if ((int)$b['repeat_weeks'] > 1): ?>
+                                <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel the weekly series at ' . e($b['ground_name']) . ' (' . (int)$b['repeat_weeks'] . ' bookings)?', 'Cancel booking', ['cancel_series' => '1'], 'Cancel booking?'); ?>
+                            <?php else: ?>
+                                <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                            <?php endif; ?>
+                        <?php elseif ($me['role'] === 'manager'): ?>
+                            <?php echo post_action_form(base_url('manager/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                        <?php elseif ($me['role'] === 'admin'): ?>
+                            <?php echo post_action_form(base_url('admin/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </aside>
 
     </div>
-
-    <!-- 5. FOOTER UTILITIES — one clean action row -->
-    <footer class="bd-footer-utilities">
-        <div class="bd-footer-btn-row">
-            <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
-                <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
-                    Reschedule booking
-                </a>
-            <?php endif; ?>
-
-            <a href="<?php echo base_url('booking/' . (int)$b['id'] . ($isPaid ? '/receipt-pdf' : '/receipt')); ?>" class="btn btn-outline">
-                <?php echo $isPaid ? 'Download receipt' : 'View receipt'; ?>
-            </a>
-
-            <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
-                <?php if ($me['role'] === 'user'): ?>
-                    <?php if ((int)$b['repeat_weeks'] > 1): ?>
-                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel the weekly series at ' . e($b['ground_name']) . ' (' . (int)$b['repeat_weeks'] . ' bookings)?', 'Cancel booking', ['cancel_series' => '1'], 'Cancel booking?'); ?>
-                    <?php else: ?>
-                        <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
-                    <?php endif; ?>
-                <?php elseif ($me['role'] === 'manager'): ?>
-                    <?php echo post_action_form(base_url('manager/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
-                <?php elseif ($me['role'] === 'admin'): ?>
-                    <?php echo post_action_form(base_url('admin/bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel this booking at ' . e($b['ground_name']) . '?', 'Cancel booking', [], 'Cancel booking?'); ?>
-                <?php endif; ?>
-            <?php endif; ?>
-        </div>
-    </footer>
 
 </div>
 

@@ -469,10 +469,10 @@ require __DIR__ . '/../includes/header.php';
 
             <!-- SECTION 1: Court & Schedule Selection -->
             <div class="walkin-section-title">
-                <i class="fa-solid fa-calendar-day" style="color:var(--brand);"></i> 1. Court & Schedule
+                Court &amp; Schedule
             </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                 <div class="form-group<?php echo isset($errors['ground_id']) ? ' has-error' : ''; ?>">
                     <label for="wGroundSelect" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Select Court <span class="req">*</span></label>
                     <select id="wGroundSelect" name="ground_id" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
@@ -496,7 +496,6 @@ require __DIR__ . '/../includes/header.php';
             <div class="walkin-slots-panel">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <span style="font-size:0.88rem; font-weight:700;"><i class="fa-solid fa-clock" style="color:var(--brand); margin-right:6px;"></i>Court Availability Schedule</span>
-                    <span id="slotHelperBadge" class="badge badge-neutral" style="font-size:0.75rem;">Click an open slot to auto-fill times</span>
                 </div>
                 <div class="walkin-slot-grid" id="slotsContainer">
                     <?php if (empty($initialSlots)): ?>
@@ -549,42 +548,36 @@ require __DIR__ . '/../includes/header.php';
             <!-- SECTION 2: Customer Info OR Maintenance Notes -->
             <div id="sectionCustomer">
                 <div class="walkin-section-title" style="margin:0 0 10px;">
-                    <i class="fa-solid fa-user" style="color:var(--brand);"></i> 2. Customer & Team Details
+                    Customer details
                 </div>
 
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:10px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:8px;">
                     <div class="form-group<?php echo isset($errors['customer_name']) ? ' has-error' : ''; ?>">
-                        <div class="input-group floating">
-                            <input type="text" id="wCustName" name="customer_name" value="<?php echo e($old['customer_name'] ?? ''); ?>" placeholder=" " autocomplete="off">
-                            <label for="wCustName">Player / Team Name <span class="req">*</span></label>
-                        </div>
+                        <label for="wCustName" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player / Team Name <span class="req">*</span></label>
+                        <input type="text" id="wCustName" name="customer_name" value="<?php echo e($old['customer_name'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
                         <?php if (isset($errors['customer_name'])): ?><p class="field-error"><?php echo e($errors['customer_name']); ?></p><?php endif; ?>
                     </div>
 
                     <div class="form-group<?php echo isset($errors['customer_phone']) ? ' has-error' : ''; ?>" style="position:relative;">
-                        <div class="input-group floating">
-                            <input type="tel" id="wCustPhone" name="customer_phone" value="<?php echo e($old['customer_phone'] ?? ''); ?>" placeholder=" " autocomplete="off">
-                            <label for="wCustPhone">Phone Number</label>
-                        </div>
+                        <label for="wCustPhone" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Phone Number</label>
+                        <input type="tel" id="wCustPhone" name="customer_phone" value="<?php echo e($old['customer_phone'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
                         <?php if (isset($errors['customer_phone'])): ?><p class="field-error"><?php echo e($errors['customer_phone']); ?></p><?php endif; ?>
                         <div id="custLookupList" class="cust-lookup-list" hidden></div>
                     </div>
                 </div>
 
                 <div class="form-group<?php echo isset($errors['customer_email']) ? ' has-error' : ''; ?>" style="margin-bottom:14px;">
-                    <div class="input-group floating">
-                        <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" placeholder=" " autocomplete="off">
-                        <label for="wCustEmail">Player Email <span style="font-weight:400; color:var(--muted);">(Optional &mdash; sends receipt and links player account)</span></label>
-                    </div>
+                    <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional &mdash; sends receipt and links player account)</span></label>
+                    <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
                     <?php if (isset($errors['customer_email'])): ?><p class="field-error"><?php echo e($errors['customer_email']); ?></p><?php endif; ?>
                 </div>
 
                 <!-- SECTION 3: Payment Settlement -->
                 <div class="walkin-section-title" style="margin:0 0 10px;">
-                    <i class="fa-solid fa-sack-dollar" style="color:var(--brand);"></i> 3. Payment Settlement
+                    Payment
                 </div>
 
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:10px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:8px;">
                     <div class="form-group">
                         <label for="wPayStatus" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Payment Status</label>
                         <select id="wPayStatus" name="payment_status" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;" onchange="onPaymentStatusChange();">
@@ -612,13 +605,11 @@ require __DIR__ . '/../includes/header.php';
             <!-- SECTION Maintenance Note -->
             <div id="sectionMaintenance" style="display:none;">
                 <div class="walkin-section-title" style="margin:0 0 10px;">
-                    <i class="fa-solid fa-wrench" style="color:var(--brand);"></i> 2. Hold Purpose & Maintenance Note
+                    Hold purpose
                 </div>
                 <div class="form-group" style="margin-bottom:14px;">
-                    <div class="input-group floating">
-                        <input type="text" id="wMaintReason" name="maintenance_reason" value="<?php echo e($old['maintenance_reason'] ?? 'Court Maintenance / Platform Block'); ?>" placeholder=" " autocomplete="off">
-                        <label for="wMaintReason">Reason for Hold / Block</label>
-                    </div>
+                    <label for="wMaintReason" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Reason for Hold / Block</label>
+                    <input type="text" id="wMaintReason" name="maintenance_reason" value="<?php echo e($old['maintenance_reason'] ?? 'Court Maintenance / Platform Block'); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
                 </div>
             </div>
 
@@ -628,7 +619,7 @@ require __DIR__ . '/../includes/header.php';
     <!-- Live Sidebar Summary -->
     <div>
         <div class="walkin-summary-card">
-            <h3 style="margin:0 0 16px; font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <h3 class="walkin-summary-title">
                 <i class="fa-solid fa-receipt" style="color:var(--brand);"></i> Booking Summary
             </h3>
 
@@ -672,7 +663,7 @@ require __DIR__ . '/../includes/header.php';
                 <strong id="sumBalance">Rs 0</strong>
             </div>
 
-            <div style="margin-top:14px;">
+            <div class="walkin-summary-submit">
                 <button type="submit" form="walkinForm" id="walkinSubmitBtn" class="btn btn-primary btn-block" data-confirm="Create this booking?" data-confirm-title="Create booking" style="width:100%; height:46px; font-weight:700;">
                     <i class="fa-solid fa-check"></i> Complete Reservation
                 </button>

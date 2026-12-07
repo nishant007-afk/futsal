@@ -1364,10 +1364,11 @@ html[data-theme="dark"] .ty-ref-sub strong {
 /* ============ STANDALONE WALK-IN BOOKING PAGE ============ */
 .walkin-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
-  margin-bottom: 20px;
+  max-width: 840px;
+  margin: 0 auto 20px;
 }
 @media (max-width: 1024px) {
   /* minmax(0, 1fr) instead of 1fr: a bare 1fr track refuses to shrink
@@ -1587,35 +1588,50 @@ html[data-theme="dark"] .ty-ref-sub strong {
   color: #fff;
 }
 .walkin-summary-card {
-  position: sticky;
-  top: 84px;
+  position: static;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: 18px;
-  box-shadow: var(--s2);
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.walkin-summary-title {
+  width: 100%;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .walkin-summary-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 0;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
   font-size: 0.88rem;
-  border-bottom: 1px dashed var(--line);
-}
-.walkin-summary-row:last-of-type {
-  border-bottom: none;
 }
 .walkin-summary-row.total-row {
-  padding-top: 10px;
-  margin-top: 4px;
-  border-top: 2px solid var(--line);
-  border-bottom: none;
-  font-size: 1.05rem;
+  padding-top: 0;
+  margin-top: 0;
+  border-top: none;
+  font-size: 1rem;
   font-weight: 800;
 }
+.walkin-summary-submit {
+  margin-left: auto;
+}
+.walkin-summary-submit .btn {
+  width: auto !important;
+  min-width: 210px;
+  height: 44px !important;
+}
 .walkin-recent-card {
-  margin-top: 16px;
+  max-width: 840px;
+  margin: 16px auto 0;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);

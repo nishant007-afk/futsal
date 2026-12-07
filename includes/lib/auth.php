@@ -170,3 +170,65 @@ function require_player(): void
         exit;
     }
 }
+
+/* ---- Trusted device (skips the periodic login OTP) ----
+   Issued only after a successful password login — and, on the OTP path,
+   only after the code verified — with "Remember this device" ticked.
+   The cookie is HMAC-signed with a key derived from the stored password
+   hash (plus the optional DEVICE_TRUST_KEY env secret), so changing the
+   password invalidates every outstanding trusted-device cookie. It never
+   logs anyone in by itself: login.php only consults it after the
+   password has verified, to skip the every-6th-login OTP. */
+function trusted_device_key(string $passwordHash): string
+{
+    $secret = function_exists('env') ? (string)env('DEVICE_TRUST_KEY', '') : '';
+    return hash('sha256', $secret . '|' . $passwordHash);
+}
+
+function trusted_device_is_https(): bool
+{
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (function_exists('env') && env('APP_SCHEME') === 'https');
+}
+
+function issue_trusted_device_cookie(int $userId, string $passwordHash): void
+{
+    $expires = time() + 30 * 24 * 60 * 60;
+    $sig = hash_hmac('sha256', $userId . '.' . $expires, trusted_device_key($passwordHash));
+    setcookie('gs_trusted_device', $userId . '.' . $expires . '.' . $sig, [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => trusted_device_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+function has_trusted_device_cookie(int $userId, string $passwordHash): bool
+{
+    $raw = (string)($_COOKIE['gs_trusted_device'] ?? '');
+    if ($raw === '') {
+        return false;
+    }
+    $parts = explode('.', $raw);
+    if (count($parts) !== 3) {
+        return false;
+    }
+    [$cookieUserId, $cookieExpires, $cookieSig] = $parts;
+    if ((int)$cookieUserId !== $userId || (int)$cookieExpires < time()) {
+        return false;
+    }
+    $expected = hash_hmac('sha256', $cookieUserId . '.' . $cookieExpires, trusted_device_key($passwordHash));
+    return hash_equals($expected, $cookieSig);
+}
+
+function clear_trusted_device_cookie(): void
+{
+    setcookie('gs_trusted_device', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => trusted_device_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}

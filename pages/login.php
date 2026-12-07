@@ -88,8 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $needs_otp_verify = false;
                 } elseif ($requires_2fa) {
                     $needs_otp_verify = true;
-                } elseif ($newCount > 1 && $newCount % 6 === 0) {
-                    // Non-admin: OTP every 6 logins
+                } elseif ($newCount > 1 && $newCount % 6 === 0 && !has_trusted_device_cookie((int)$user['id'], (string)$user['password'])) {
+                    // Non-admin: OTP every 6 logins, unless this device was
+                    // trusted via "Remember this device" on a past login.
                     $needs_otp_verify = true;
                 }
 
@@ -118,9 +119,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($rememberMe) {
                     $_SESSION['remember_me'] = true;
                     unset($_SESSION['last_activity']);
+                    issue_trusted_device_cookie((int)$user['id'], (string)$user['password']);
                 } else {
                     unset($_SESSION['remember_me']);
                     $_SESSION['last_activity'] = time();
+                    clear_trusted_device_cookie();
                 }
                 // Back to the court/date/time the player picked before logging in.
                 consume_return_path();

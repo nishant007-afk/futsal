@@ -91,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($rememberMe) {
                 $_SESSION['remember_me'] = true;
                 unset($_SESSION['last_activity']);
+                issue_trusted_device_cookie((int)$user['id'], (string)$user['password']);
                 $isHttpsOtp = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (function_exists('env') && env('APP_SCHEME') === 'https');
                 setcookie(session_name(), session_id(), [
                     'expires'  => time() + (30 * 24 * 60 * 60),
@@ -102,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 unset($_SESSION['remember_me']);
                 $_SESSION['last_activity'] = time();
+                clear_trusted_device_cookie();
             }
             // Same rule as the password login: return to the court/date/time
             // the player picked before the 2FA detour, not the homepage.

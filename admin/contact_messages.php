@@ -7,7 +7,7 @@ require_admin();
 // delete button via form.submit(), which drops the clicked button's name/value,
 // so a bulk POST without bulk_resolve means bulk delete (`ids[]` is the
 // reliable payload either way).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || isset($_POST['bulk_delete']) || isset($_POST['ids']))) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || isset($_POST['bulk_reopen']) || isset($_POST['bulk_delete']) || isset($_POST['ids']))) {
     verify_csrf();
     $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])), fn($v) => $v > 0)));
     if (!$ids) {
@@ -27,6 +27,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['bulk_resolve']) || i
                 set_flash('success', 'Marked ' . $touched . ' message' . ($touched === 1 ? '' : 's') . ' as resolved.');
             } else {
                 set_flash_error('Could not resolve the selected messages.', 'Nothing was changed.', 'Refresh the messages list and try again.', 'admin/contact-messages');
+            }
+        } elseif (isset($_POST['bulk_reopen'])) {
+            $stmt = $conn->prepare('UPDATE contact_messages SET is_resolved = 0 WHERE id IN (' . $in . ')');
+            $stmt->bind_param(str_repeat('i', count($ids)), ...$ids);
+            if ($stmt->execute()) {
+                $touched = $stmt->affected_rows;
+                set_flash('success', 'Reopened ' . $touched . ' message' . ($touched === 1 ? '' : 's') . '.');
+            } else {
+                set_flash_error('Could not reopen the selected messages.', 'Nothing was changed.', 'Refresh the messages list and try again.', 'admin/contact-messages');
             }
         } else {
             $stmt = $conn->prepare('DELETE FROM contact_messages WHERE id IN (' . $in . ')');
@@ -49,6 +58,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['resolve_msg'])) {
     $stmt->bind_param('i', $id);
     $stmt->execute();
     set_flash('success', 'Message marked as resolved.');
+    redirect_self();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reopen_msg'])) {
+    verify_csrf();
+    $id = (int)$_POST['reopen_msg'];
+    $stmt = $conn->prepare('UPDATE contact_messages SET is_resolved = 0 WHERE id = ?');
+    $stmt->bind_param('i', $id);
+    $stmt->execute();
+    set_flash('success', 'Message reopened.');
     redirect_self();
 }
 
@@ -254,6 +273,8 @@ require __DIR__ . '/../includes/header.php';
                             <?php endif; ?>
                             <?php if (!$m['is_resolved']): ?>
                                 <button type="submit" form="msg-res-<?php echo (int)$m['id']; ?>" class="msgcard-tool msgcard-tool--resolve" aria-label="Mark as resolved"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                            <?php else: ?>
+                                <button type="submit" form="msg-reopen-<?php echo (int)$m['id']; ?>" class="msgcard-tool msgcard-tool--resolve" aria-label="Mark as open"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
                             <?php endif; ?>
                             <button type="submit" form="msg-del-<?php echo (int)$m['id']; ?>" class="msgcard-tool msgcard-tool--danger" data-confirm="Delete this message?" data-confirm-title="Delete message" data-confirm-ok="Yes, delete" data-confirm-cancel="Cancel" aria-label="Delete message"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                         </div>
@@ -265,6 +286,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="bulk-bar" hidden>
             <span class="bulk-count">0 selected</span>
             <button type="submit" name="bulk_resolve" value="1" class="btn btn-outline" aria-label="Mark selected messages as resolved"><i class="fa-solid fa-check"></i> Resolve selected</button>
+            <button type="submit" name="bulk_reopen" value="1" class="btn btn-outline" aria-label="Mark selected messages as open"><i class="fa-solid fa-rotate-left"></i> Reopen selected</button>
             <button type="submit" name="bulk_delete" value="1" class="btn btn-danger" data-confirm="Delete the selected messages? This cannot be undone." data-confirm-title="Delete messages" aria-label="Delete selected messages"><i class="fa-solid fa-trash"></i> Delete selected</button>
         </div>
     </form>
@@ -277,6 +299,11 @@ require __DIR__ . '/../includes/header.php';
                 <form method="post" action="<?php echo base_url('admin/contact-messages'); ?>" id="msg-res-<?php echo (int)$m['id']; ?>">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="resolve_msg" value="<?php echo (int)$m['id']; ?>">
+                </form>
+            <?php else: ?>
+                <form method="post" action="<?php echo base_url('admin/contact-messages'); ?>" id="msg-reopen-<?php echo (int)$m['id']; ?>">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="reopen_msg" value="<?php echo (int)$m['id']; ?>">
                 </form>
             <?php endif; ?>
             <form method="post" action="<?php echo base_url('admin/contact-messages'); ?>" id="msg-del-<?php echo (int)$m['id']; ?>">

@@ -303,10 +303,6 @@ if ($grounds) {
                     <i class="fa-solid fa-lock"></i> Blocked dates
                 </button>
                 <?php endif; ?>
-                <a href="<?php echo base_url('manager/promos'); ?>" class="editor-tab-btn editor-tab-link" target="_blank" rel="noopener" title="Manage promo codes (opens in a new tab)">
-                    <i class="fa-solid fa-tags"></i> Promo codes
-                </a>
-
             </div>
 
             <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>

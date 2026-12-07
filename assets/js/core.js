@@ -1346,6 +1346,7 @@ document.addEventListener('DOMContentLoaded', function () {
         fields.forEach(function (input) {
             if (input.disabled || input.readOnly) return;
             if (input.closest('.otp-boxes')) return;
+            if (input.hasAttribute('data-no-field-status')) return;
             const group = input.closest('.input-group');
             if (!group) return;
             const formGroup = group.closest('.form-group');

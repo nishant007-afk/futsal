@@ -407,7 +407,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="form-group<?php echo has_error($errors, 'code'); ?>">
             <div class="input-group floating code-input-group">
                 <input type="text" id="code" name="code" maxlength="40" value="<?php echo e(old_value($old, 'code')); ?>" placeholder=" " required
-                       class="js-upper" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                       class="js-upper" autocapitalize="characters" autocomplete="off" spellcheck="false" data-no-field-status>
                 <label for="code">Code <span class="req">*</span></label>
                 <button type="button" class="code-generate-btn" id="generateCodeBtn"
                         data-generate-url="<?php echo e(base_url('ajax/generate_promo_code.php')); ?>"
@@ -885,13 +885,12 @@ document.addEventListener('DOMContentLoaded', function () {
             genBusy = true;
 
             var icon = genBtn.querySelector('i');
-            var label = genBtn.querySelector('span');
-            var oldIcon = icon ? icon.className : '';
-            var oldLabel = label ? label.textContent : 'Generate';
+            var diceIcon = icon ? icon.className : 'fa-solid fa-dice';
 
+            // The label never changes, so the pill keeps a stable width; only
+            // the icon spins while waiting and the tint flashes when done.
             genBtn.disabled = true;
             if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
-            if (label) label.textContent = 'Generating';
 
             var form = genBtn.closest('form');
             var tokenField = form ? form.querySelector('[name="csrf_token"]') : null;
@@ -899,17 +898,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (tokenField) body.append('csrf_token', tokenField.value);
 
             function flashGen(ok) {
+                if (icon) icon.className = diceIcon;
                 genBtn.classList.toggle('is-done', ok);
                 genBtn.classList.toggle('is-failed', !ok);
-                if (icon) icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
-                if (label) label.textContent = ok ? 'Generated' : 'Try again';
                 setTimeout(function () {
                     genBtn.disabled = false;
                     genBtn.classList.remove('is-done', 'is-failed');
-                    if (icon) icon.className = oldIcon;
-                    if (label) label.textContent = oldLabel;
                     genBusy = false;
-                }, ok ? 1400 : 1800);
+                }, ok ? 1200 : 1800);
             }
 
             fetch(genBtn.getAttribute('data-generate-url'), {

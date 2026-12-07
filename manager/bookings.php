@@ -218,8 +218,13 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_date_to)) {
 // Date filter input ALWAYS defaults to today's date, matching pages/courts.php
 $displayDate = ($f_date !== '' ? $f_date : $today);
 $hasCustomDate = isset($_GET['date']) && $f_date !== '' && $f_date !== $today;
+// The implicit today default IS an active filter (list, stats and export all
+// scope to it): flag it so the empty state and stat cards don't claim
+// "all-time / no bookings yet" while showing a today-only list.
+$dateWasDefaulted = false;
 if (!isset($_GET['date']) && $quick === '' && $f_search === '' && $f_ground === 0 && $f_status === '' && $f_payment === '') {
     $f_date = $today;
+    $dateWasDefaulted = true;
 } elseif ($quick === 'today') {
     $f_date = $today;
 }
@@ -402,7 +407,7 @@ $mgrPageStmt->execute();
 $pageRows = $mgrPageStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $mgrPageStmt->close();
 
-$hasFilters = $f_search !== '' || (isset($_GET['date']) && $f_date !== '') || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
+$hasFilters = $dateWasDefaulted || $f_search !== '' || (isset($_GET['date']) && $f_date !== '') || $f_date_from !== '' || $f_date_to !== '' || $f_status !== '' || $f_payment !== '' || $f_ground > 0 || $quick !== '';
 
 if (isset($_GET['export'])) {
     // CSV export = the exact filtered (and sorted) set the table paginates over:
@@ -471,6 +476,12 @@ function mgr_b_url(?string $qTab = null, ?int $p = null): string
     if ($qTab !== null) {
         if ($qTab === '') {
             unset($params['quick']);
+            // All/clear must escape the implicit today default: only an
+            // explicit (empty) date param disables it server-side. Without
+            // this the bare URL re-defaults to today and "All" shows today.
+            if (!isset($params['date'])) {
+                $params['date'] = '';
+            }
         } else {
             $params['quick'] = $qTab;
         }
@@ -558,7 +569,7 @@ $exportHref = base_url('manager/bookings') . '?' . http_build_query($exportParam
             <div class="filter-group filter-group-search">
                 <div class="mgr-search-head">
                     <label for="managerSearch" class="mgr-filter-label">Search</label>
-                    <a href="<?php echo base_url('manager/bookings'); ?>" id="managerClear" class="filter-reset-link <?php echo $hasFilters ? 'is-active' : ''; ?>" data-ajax-link="bookingsResults" title="Reset all filters">
+                    <a href="<?php echo base_url('manager/bookings?date='); ?>" id="managerClear" class="filter-reset-link <?php echo $hasFilters ? 'is-active' : ''; ?>" data-ajax-link="bookingsResults" title="Reset all filters">
                         <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset filters
                     </a>
                 </div>

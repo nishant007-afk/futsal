@@ -731,7 +731,7 @@ if ($platPromos): ?>
 }
 .code-generate-btn:focus-visible {
     outline: 2px solid var(--brand);
-    outline-offset: 2px;
+    outline-offset: 0;
 }
 .code-generate-btn:disabled {
     opacity: 0.65;

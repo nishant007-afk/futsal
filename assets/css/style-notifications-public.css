@@ -4862,6 +4862,11 @@ html[data-theme="dark"] .slot:focus-visible {
   box-shadow: none !important;
 }
 
+/* Same flush-offset treatment for buttons as in the light theme. */
+html[data-theme="dark"] .btn:focus-visible {
+  outline-offset: 0 !important;
+}
+
 html[data-theme="dark"] .btn-primary,
 html[data-theme="dark"] .btn-primary:hover,
 html[data-theme="dark"] .btn-primary:active,

@@ -229,6 +229,14 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+/* Buttons already carry a border (or a solid fill), so an offset outline
+   reads as a second, floating frame around them. Keep the focus outline
+   flush with the border instead: one clean frame, still clearly visible. */
+.btn:focus-visible,
+a.btn:focus-visible {
+  outline-offset: 0;
+}
+
 :focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;

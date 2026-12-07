@@ -2813,8 +2813,8 @@ main:has(.manager-filters-grid) .page-title {
   font-size: 24px !important;
 }
 main:has(.manager-filters-grid) .dash-page-head {
-  margin-bottom: 10px;
-  padding: 10px 0 2px !important;
+  margin-bottom: 12px !important;
+  padding: 10px 0 6px !important;
 }
 main:has(.manager-filters-grid) .notice-alert {
   padding: 10px 14px;
@@ -2870,8 +2870,8 @@ main:has(#bookingsResults) .dash-page-head,
 main:has(#usersResults) .dash-page-head,
 main:has(#myBookingsResults) .dash-page-head,
 main:has(.sub-invoices-section) .dash-page-head {
-  margin-bottom: 10px;
-  padding: 10px 0 2px !important;
+  margin-bottom: 12px !important;
+  padding: 10px 0 6px !important;
 }
 main:has(.stat-grid) .stat-grid {
   margin: 0 0 10px !important;

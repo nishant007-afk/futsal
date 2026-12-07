@@ -2373,8 +2373,11 @@ html[data-theme="dark"] .bell-head-count {
   padding-bottom: 0;
 }
 
-/* Dashed separators between detail rows — the classic receipt rhythm. */
-.receipt-details .receipt-row:not(.receipt-grand):not(:last-child) {
+/* Dashed separators between detail rows — the classic receipt rhythm.
+   The row above the grand total is excluded: the grand row's solid top
+   border already closes it, and a dashed separator there would stack
+   into two visible lines. */
+.receipt-details .receipt-row:not(.receipt-grand):not(:last-child):not(:has(+ .receipt-grand)) {
   border-bottom: 1px dashed var(--line);
 }
 

@@ -122,7 +122,7 @@ $stmt->close();
 
 // Stats
 $totalPromos = count($promos);
-$activeCount = count(array_filter($promos, fn($p) => (int)$p['is_active'] === 1));
+$activeCount = count(array_filter($promos, fn($p) => in_array(promo_status($p)['key'], ['active', 'expiring'], true)));
 $totalUses = array_sum(array_column($promos, 'used_count'));
 
 $page_title = 'Promo codes · Admin';

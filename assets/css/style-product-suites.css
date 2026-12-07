@@ -3022,38 +3022,58 @@ main:has(.promo-stats) .promo-action-text,
 main:has(.promo-stats) .promo-switch-text {
   display: none;
 }
-/* Uniform 30px icon buttons across every row action (copy/edit/usage/
-   delete) so the Actions column reads as one clean set. */
+/* Borderless ghost icon buttons across every row action (copy/edit/
+   usage/delete): a fixed 32px box (min-height reset so the global 44px
+   touch target cannot stretch them into tall rectangles), transparent
+   until hovered. */
 main:has(.promo-stats) .promos-list .btn-xs {
-  height: 30px;
-  min-width: 30px;
-  padding: 0 7px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
-main:has(.promo-stats) .promo-copy {
-  width: 30px;
-  padding: 0;
+main:has(.promo-stats) .promos-list .btn-xs:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
 }
 main:has(.promo-stats) .promo-copy i,
 main:has(.promo-stats) .promos-list .btn-xs i {
-  font-size: 12px;
+  font-size: 13px;
 }
 main:has(.promo-stats) .promos-list .btn-danger {
   color: var(--danger);
-  background: var(--bg);
-  border-color: var(--line);
 }
 main:has(.promo-stats) .promos-list .btn-danger:hover {
   background: var(--danger-soft);
-  border-color: var(--danger);
+  color: var(--danger);
+}
+main:has(.promo-stats) .promos-list .row-actions {
+  gap: 4px;
+  align-items: center;
 }
 main:has(.promo-stats) .promo-switch {
   padding: 2px;
+}
+main:has(.promo-stats) .promo-switch-track {
+  width: 32px;
+  height: 18px;
+}
+main:has(.promo-stats) .promo-switch-thumb {
+  width: 14px;
+  height: 14px;
+}
+main:has(.promo-stats) .promo-switch.is-on .promo-switch-thumb {
+  transform: translateX(14px);
 }
 
 /* Stat Cards Typography & Sub-status Truncation Fix */

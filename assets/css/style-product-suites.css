@@ -2904,6 +2904,66 @@ main:has(.promo-stats) .page-head {
   margin-bottom: 10px;
   padding: 10px 0 2px !important;
 }
+/* Promos page density: slimmer stat boxes, tighter form card, and table
+   rows that stay one line tall (code chip + copy inline, Valid unwrapped). */
+main:has(.promo-stats) .promos-layout {
+  gap: 16px;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+}
+main:has(.promo-stats) .form-card.md {
+  padding: 18px 20px;
+}
+main:has(.promo-stats) .form-card h3 {
+  margin-bottom: 10px;
+}
+main:has(.promo-stats) .promo-stats {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+main:has(.promo-stats) .promo-stat {
+  padding: 10px 12px;
+}
+main:has(.promo-stats) .promo-stat-value {
+  font-size: 1.05rem;
+}
+main:has(.promo-stats) .promo-search input {
+  height: 38px;
+}
+main:has(.promo-stats) .promos-list td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+main:has(.promo-stats) .promos-list th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+main:has(.promo-stats) .promo-code-cell {
+  flex-wrap: nowrap;
+}
+main:has(.promo-stats) .promos-list td[data-label="Code"],
+main:has(.promo-stats) .promos-list td[data-label="Valid"] {
+  white-space: nowrap;
+}
+/* Icon-only copy buttons keep the Code column narrow enough that Status
+   and Actions stay inside the card. */
+main:has(.promo-stats) .promo-copy-text {
+  display: none;
+}
+main:has(.promo-stats) .promos-list table {
+  font-size: 12.5px;
+}
+main:has(.promo-stats) .promos-list td {
+  padding-left: 9px;
+  padding-right: 9px;
+}
+main:has(.promo-stats) .promo-chip {
+  font-size: 0.78rem;
+  padding: 3px 8px;
+}
+main:has(.promo-stats) .promo-action-text,
+main:has(.promo-stats) .promo-switch-text {
+  display: none;
+}
 
 /* Stat Cards Typography & Sub-status Truncation Fix */
 .stat-sub-val {

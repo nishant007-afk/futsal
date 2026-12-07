@@ -440,9 +440,9 @@ require __DIR__ . '/../includes/header.php';
             <div class="form-group<?php echo has_error($errors, 'min_total'); ?>">
                 <div class="input-group floating">
                     <input type="number" id="minTotal" name="min_total" step="0.01" min="0" value="<?php echo e($pv('min_total', '0')); ?>" placeholder=" ">
-                    <label for="minTotal">Min. booking amount</label>
+                    <label for="minTotal">Min. booking</label>
                 </div>
-                <p class="field-hint">Leave 0 for no minimum amount</p>
+                <p class="field-hint">0 = no minimum</p>
                 <?php field_error($errors, 'min_total'); ?>
             </div>
             <div class="form-group<?php echo has_error($errors, 'max_uses'); ?>">
@@ -450,7 +450,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="number" id="maxUses" name="max_uses" min="0" value="<?php echo e($pv('max_uses', '0')); ?>" placeholder=" ">
                     <label for="maxUses">Usage Limit</label>
                 </div>
-                <p class="field-hint">Leave 0 for unlimited uses</p>
+                <p class="field-hint">0 = unlimited</p>
                 <?php field_error($errors, 'max_uses'); ?>
             </div>
         </div>
@@ -573,7 +573,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="num" data-label="Discount"><?php echo $p['discount_type'] === 'percent' ? number_format((float)$p['discount_value'], 0) . '% off' : 'Rs ' . number_format((float)$p['discount_value'], 0) . ' off'; ?></td>
                         <td class="num" data-label="Min booking"><?php echo (float)$p['min_total'] > 0 ? 'Rs ' . number_format((float)$p['min_total'], 0) : '-'; ?></td>
                         <td class="num" data-label="Uses"><?php echo (int)$p['used_count']; ?><?php echo $p['max_uses'] > 0 ? ' / ' . (int)$p['max_uses'] : ' / &infin;'; ?></td>
-                        <td data-label="Valid"><?php echo $p['expires_at'] ? 'until ' . e(date('M j, Y', strtotime($p['expires_at']))) : 'no expiry'; ?></td>
+                        <td data-label="Valid"><?php echo $p['expires_at'] ? e(date('M j, Y', strtotime($p['expires_at']))) : 'no expiry'; ?></td>
                         <td data-label="Status">
                             <span class="badge promo-badge promo-badge--<?php echo e($st['tone']); ?>">
                                 <?php echo e($st['label']); ?>
@@ -582,14 +582,14 @@ require __DIR__ . '/../includes/header.php';
                         <td data-label="">
                             <div class="row-actions">
                                 <a href="<?php echo qs_url('manager/promos', ['edit' => (int)$p['id'], 'usage' => '']); ?>"
-                                   class="btn btn-outline btn-xs" title="Edit this code"
+                                   class="btn btn-outline btn-xs" title="Edit this code" aria-label="Edit promo code <?php echo e($p['code']); ?>"
                                    <?php echo $isRowBeingEdited ? 'aria-current="true"' : ''; ?>>
-                                    <i class="fa-solid fa-pen"></i> <?php echo $isRowBeingEdited ? 'Editing' : 'Edit'; ?>
+                                    <i class="fa-solid fa-pen"></i> <span class="promo-action-text"><?php echo $isRowBeingEdited ? 'Editing' : 'Edit'; ?></span>
                                 </a>
                                 <?php if ((int)$p['used_count'] > 0): ?>
                                     <a href="<?php echo qs_url('manager/promos', ['usage' => (int)$p['id'], 'edit' => '']); ?>"
-                                       class="btn btn-outline btn-xs" title="See the bookings that used this code">
-                                        <i class="fa-solid fa-receipt"></i> Usage
+                                       class="btn btn-outline btn-xs" title="See the bookings that used this code" aria-label="See bookings that used promo code <?php echo e($p['code']); ?>">
+                                        <i class="fa-solid fa-receipt"></i> <span class="promo-action-text">Usage</span>
                                     </a>
                                 <?php endif; ?>
                                   <!-- Expired and depleted codes cannot be reactivated. -->

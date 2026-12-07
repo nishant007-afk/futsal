@@ -2908,7 +2908,7 @@ main:has(.promo-stats) .page-head {
    rows that stay one line tall (code chip + copy inline, Valid unwrapped). */
 main:has(.promo-stats) .promos-layout {
   gap: 16px;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 356px) minmax(0, 1fr);
 }
 main:has(.promo-stats) .form-card.md {
   padding: 18px 20px;

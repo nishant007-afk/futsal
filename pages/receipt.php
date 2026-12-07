@@ -46,7 +46,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="receipt-details">
             <div class="receipt-row">
                 <span>Match</span>
-                <strong><?php echo e(date('l, M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo e(substr($booking['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($booking['end_time'], 0, 5)); ?></strong>
+                <strong><?php echo e(date('D, M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo e(substr($booking['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($booking['end_time'], 0, 5)); ?></strong>
             </div>
             <div class="receipt-row">
                 <span>Booking total</span>

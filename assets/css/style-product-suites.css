@@ -2592,7 +2592,9 @@ html[data-theme="dark"] .dmn-drop-btn.active {
   }
 }
 
-/* Manager Bookings Filter Grid: 1 Standalone Search Row + 2 Rows of 2 Filters */
+/* Manager Bookings Filters: compact single bar on wider screens
+   (media query below the search-field rule); the stacked labelled
+   2-column grid remains for small screens. */
 .manager-filters-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -2707,6 +2709,48 @@ html[data-theme="dark"] .filter-reset-link:not(.is-active):hover {
   border-radius: var(--r-md);
 }
 
+/* Compact filter bar (>=641px): one row — growing search, fixed-width
+   court/date/status/payment, reset tucked after the search box — at 38px
+   control height with visible labels dropped (each control already
+   carries an aria-label; placeholders name the rest). */
+@media (min-width: 641px) {
+  .manager-filters-grid {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  /* Flatten the search group into the bar: its field grows, and the
+     reset link (order 99 below) docks at the far end of the row. */
+  .manager-filters-grid .filter-group-search,
+  .manager-filters-grid .mgr-search-head {
+    display: contents;
+  }
+  .manager-filters-grid .mgr-filter-label {
+    display: none;
+  }
+  .manager-filters-grid .filter-reset-link {
+    order: 99;
+    flex: none;
+  }
+  .manager-filters-grid .filter-group {
+    flex: 0 1 168px;
+    width: auto;
+  }
+  .manager-filters-grid .filter-group:has(#fDate) {
+    flex-basis: 152px;
+  }
+  .manager-filters-grid .filter-group-search .search-field {
+    flex: 1 1 230px !important;
+  }
+  .manager-filters-grid .search-field {
+    height: 38px;
+  }
+  .courts-toolbar:has(.manager-filters-grid) {
+    padding: 10px 12px;
+  }
+}
+
 .search-field-clear {
   background: transparent;
   border: none;
@@ -2745,6 +2789,17 @@ html[data-theme="dark"] .filter-reset-link:not(.is-active):hover {
   .filter-reset-link {
     font-size: 12px !important;
     padding: 2px 6px !important;
+  }
+}
+
+/* Small screens: drop the per-field labels (icons + placeholders +
+   aria-labels carry the meaning) and trim control height. */
+@media (max-width: 640px) {
+  .manager-filters-grid .mgr-filter-label {
+    display: none;
+  }
+  .manager-filters-grid .search-field {
+    height: 40px;
   }
 }
 

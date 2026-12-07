@@ -40,6 +40,11 @@ if ($sub && !empty($sub['period_end'])) {
         <div>
             <h1 class="page-title">Subscription &amp; billing</h1>
         </div>
+        <?php if ($status['active']): ?>
+        <div class="actions actions-compact">
+            <button type="button" class="btn btn-primary btn-sm" id="btnToggleRenew"><i class="fa-solid fa-arrows-rotate"></i> Extend / renew subscription</button>
+        </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -54,71 +59,50 @@ if ($subNudgeDays >= 0):
         ? 'expires today'
         : 'expires in ' . $subNudgeDays . ' day' . ($subNudgeDays === 1 ? '' : 's');
 ?>
-    <div class="notice notice-warning reveal sub-expiry-nudge" role="status">
-        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-        <span><strong>Renew soon:</strong> Your subscription <?php echo $nudgeWhen; ?> (<?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>). Renew now to keep your courts live and bookable for players.</span>
-        <span class="notice-action">
-            <button type="button" class="btn btn-primary btn-sm" id="btnNudgeRenew"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Renew</button>
-        </span>
+    <div class="notice-alert reveal sub-expiry-nudge" role="status">
+        <i class="fa-solid fa-hourglass-half notice-alert-icon" aria-hidden="true"></i>
+        <div class="notice-alert-body"><strong>Renew soon:</strong> Your subscription <?php echo $nudgeWhen; ?> (<?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>). Renew now to keep your courts live and bookable for players.</div>
+        <button type="button" class="btn btn-primary btn-sm notice-alert-cta" id="btnNudgeRenew"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Renew</button>
     </div>
 <?php endif; ?>
 
-<div class="sub-layout">
+<?php if ($status['key'] === 'setup_pending'): ?>
+    <div class="notice-alert reveal" role="status" style="margin-bottom: 16px;">
+        <i class="fa-solid fa-circle-exclamation notice-alert-icon" aria-hidden="true"></i>
+        <div class="notice-alert-body"><strong>Setup fee required:</strong> Pay the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to activate court bookings.</div>
+        <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary btn-sm notice-alert-cta"><i class="fa-solid fa-wallet"></i> Pay setup fee &amp; activate</a>
+    </div>
+<?php elseif ($status['key'] === 'overdue'): ?>
+    <div class="notice-alert reveal" role="status" style="margin-bottom: 16px;">
+        <i class="fa-solid fa-triangle-exclamation notice-alert-icon" aria-hidden="true"></i>
+        <div class="notice-alert-body"><strong>Subscription overdue:</strong> Courts are hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to resume live bookings.</div>
+        <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary btn-sm notice-alert-cta"><i class="fa-solid fa-wallet"></i> Pay &amp; reactivate account</a>
+    </div>
+<?php endif; ?>
+
     <?php if ($sub): ?>
-        <!-- Hero Subscription Card -->
-        <div class="sub-hero-card">
-            <div class="shc-header">
-                <div class="shc-badge-group">
-                    <span class="shc-plan-name"><i class="fa-solid fa-crown text-amber"></i> Venue partner tier</span>
-                </div>
-                <div class="shc-pricing">
-                    <span class="shc-price-val"><?php echo format_price((float)$sub['monthly_fee']); ?></span>
-                    <span class="shc-price-period">/ month</span>
-                </div>
+        <div class="stat-grid reveal" style="margin-bottom: 18px;">
+            <div class="stat">
+                <h3>Plan tier</h3>
+                <p class="stat-amount">Venue partner</p>
+                <span class="muted"><?php echo format_price((float)$sub['monthly_fee']); ?> / month</span>
             </div>
-
-            <!-- Key Subscription Metrics -->
-            <div class="plan-metrics">
-                <div class="sub-metric-box">
-                    <span class="smb-label">Setup fee</span>
-                    <strong class="smb-value"><?php echo $sub['setup_paid_at'] ? '<span class="text-green"><i class="fa-solid fa-check"></i> Paid</span>' : '<span class="text-red">Unpaid</span>'; ?></strong>
-                    <span class="smb-hint"><?php echo $sub['setup_paid_at'] ? date('M j, Y', strtotime($sub['setup_paid_at'])) : format_price((float)$sub['setup_fee']) . ' one-time'; ?></span>
-                </div>
-                <div class="sub-metric-box">
-                    <span class="smb-label">Current period</span>
-                    <strong class="smb-value"><?php echo $sub['period_start'] ? date('M j', strtotime($sub['period_start'])) : '-'; ?> &ndash; <?php echo $sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : '-'; ?></strong>
-                    <span class="smb-hint"><?php echo $status['active'] ? 'Active billing cycle' : 'Last billing cycle'; ?></span>
-                </div>
-                <div class="sub-metric-box">
-                    <span class="smb-label">Status &amp; expiry</span>
-                    <strong class="smb-value <?php echo $status['active'] ? 'text-green' : 'text-red'; ?>">
-                        <?php if ($status['active']): ?>
-                            <?php echo $daysRemaining > 0 ? $daysRemaining . ' days left' : 'Renews today'; ?>
-                        <?php else: ?>
-                            Expired
-                        <?php endif; ?>
-                    </strong>
-                    <span class="smb-hint"><?php echo $status['active'] ? 'Renews ' . ($sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : 'soon') : 'Renew to reactivate'; ?></span>
-                </div>
+            <div class="stat">
+                <h3>Setup fee</h3>
+                <p class="stat-amount"><?php echo $sub['setup_paid_at'] ? '<span class="text-green"><i class="fa-solid fa-check"></i> Paid</span>' : '<span class="text-red">Unpaid</span>'; ?></p>
+                <span class="muted"><?php echo $sub['setup_paid_at'] ? date('M j, Y', strtotime($sub['setup_paid_at'])) : format_price((float)$sub['setup_fee']) . ' one-time'; ?></span>
             </div>
-
-            <div class="plan-footer">
-                <?php if ($status['key'] === 'setup_pending'): ?>
-                    <p class="plan-footer-note"><i class="fa-solid fa-circle-exclamation"></i><span><strong>Setup fee required:</strong> Pay the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to activate court bookings.</span></p>
-                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
-                        <i class="fa-solid fa-wallet"></i> Pay setup fee &amp; activate
-                    </a>
-                <?php elseif ($status['key'] === 'overdue'): ?>
-                    <p class="plan-footer-note"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>Subscription overdue:</strong> Courts are hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to resume live bookings.</span></p>
-                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
-                        <i class="fa-solid fa-wallet"></i> Pay &amp; reactivate account
-                    </a>
-                <?php else: ?>
-                    <button type="button" class="btn btn-primary" id="btnToggleRenew">
-                        <i class="fa-solid fa-arrows-rotate"></i> Extend / renew subscription
-                    </button>
-                <?php endif; ?>
+            <div class="stat">
+                <h3>Billing period</h3>
+                <p class="stat-amount"><?php echo $sub['period_start'] ? date('M j', strtotime($sub['period_start'])) : '-'; ?> &ndash; <?php echo $sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : '-'; ?></p>
+                <span class="muted"><?php echo $status['active'] ? 'Active billing cycle' : 'Last billing cycle'; ?></span>
             </div>
+            <div class="stat">
+                <h3>Subscription</h3>
+                <p class="stat-amount" style="color: <?php echo $status['active'] ? 'var(--brand)' : ($status['key'] === 'setup_pending' ? 'var(--warn)' : '#dc2626'); ?>"><?php echo e($status['label']); ?></p>
+                <span class="muted"><?php if ($status['active'] && !empty($sub['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($sub['period_end'])); ?><?php elseif ($status['key'] === 'setup_pending'): ?>Payment required<?php elseif ($status['key'] === 'overdue'): ?>Renewal required<?php else: ?>Inactive<?php endif; ?></span>
+            </div>
+        </div>
 
             <?php if ($status['active']): ?>
             <!-- Collapsible: early-renewal notification form (the standalone
@@ -175,8 +159,6 @@ if ($subNudgeDays >= 0):
             </div>
             <?php endif; ?>
 
-        </div>
-
         <div class="sub-invoices-section">
             <div class="sub-invoices-head">
                 <h3 class="section-title">Recent invoices</h3>
@@ -191,8 +173,8 @@ if ($subNudgeDays >= 0):
 
             <?php if (!$invoices): ?>
                 <div class="sub-empty">
-                    <i class="fa-solid fa-receipt sub-empty-icon" aria-hidden="true"></i>
-                    <p class="sub-empty-title">No invoices yet</p>
+                    <span class="sub-empty-badge"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                    <h4 class="sub-empty-title">No invoices yet</h4>
                     <p class="sub-empty-text">An invoice is issued automatically when an admin confirms your setup fee or a renewal.</p>
                 </div>
             <?php else: ?>
@@ -271,139 +253,21 @@ if ($subNudgeDays >= 0):
             <a href="<?php echo base_url('contact'); ?>" class="btn btn-primary btn-sm mt-12">Contact Platform Admin</a>
         </div>
     <?php endif; ?>
-</div>
 
 <style>
-.sub-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 2.5rem 1.5rem 5rem;
-}
-/* Slip-scale spacing on this page only (same treatment as the receipt). */
-body:has(.sub-hero-card) .site-footer {
-    margin-top: 10px;
-}
-main:has(.sub-hero-card) .section-title {
+/* This page rides the standard container + stat-grid rhythm (same as
+   Bookings); only the invoices section needs local separation. */
+main:has(.sub-invoices-section) .section-title {
     font-size: 19px !important;
     margin-bottom: 8px;
 }
-.sub-hero-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 2rem;
-}
-html[data-theme="dark"] .sub-hero-card {
-    background: var(--bg);
-    border-color: var(--line);
-}
-.shc-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #f1f5f9;
-}
-html[data-theme="dark"] .shc-header {
-    border-bottom-color: var(--line);
-}
-.shc-badge-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.shc-plan-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ink);
-    letter-spacing: -0.01em;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-.shc-pricing {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-}
-.shc-price-val {
-    font-size: 1.35rem;
-    font-weight: 600;
-    color: var(--ink);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-}
-.shc-price-period {
-    font-size: 0.88rem;
-    color: var(--ink-3);
-    font-weight: 500;
-}
-/* Flat metrics row: no boxes, no strip background — whitespace and the
-   section dividers carry the structure. */
-.plan-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
-    padding: 1.75rem 0;
-}
-.sub-metric-box {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+.sub-invoices-section {
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    margin-top: 4px;
 }
 
-.smb-label {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    text-transform: none;
-    letter-spacing: 0;
-    color: var(--muted);
-}
-.smb-value {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-}
-.smb-value.text-red {
-    color: #b91c1c;
-}
-.smb-hint {
-    font-size: 0.76rem;
-    color: var(--ink-3);
-}
-.plan-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid #f1f5f9;
-}
-.plan-footer-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.5;
-    color: var(--ink-2);
-}
-.plan-footer-note i {
-    margin-top: 2px;
-    color: var(--warn);
-}
-html[data-theme="dark"] .plan-footer {
-    border-top-color: var(--line);
-}
+
 .sub-expand-panel {
     background: var(--bg-soft);
     border: 1px solid var(--line);
@@ -466,20 +330,26 @@ html[data-theme="dark"] .plan-footer {
     font-size: 0.78rem;
 }
 .sub-empty {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 3.5rem 1.5rem;
+    padding: 2.5rem 1.5rem;
     text-align: center;
 }
-.sub-empty-icon {
-    font-size: 28px;
-    color: var(--ink-3);
-    display: block;
-    margin-bottom: 12px;
+.sub-empty-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #ecfdf5;
+    color: var(--brand-700);
+    font-size: 22px;
+    margin-bottom: 14px;
+}
+html[data-theme="dark"] .sub-empty-badge {
+    background: rgba(16, 185, 129, 0.14);
 }
 .sub-empty-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--ink);
     margin: 0 0 6px;
@@ -490,10 +360,6 @@ html[data-theme="dark"] .plan-footer {
     margin: 0 auto;
     max-width: 420px;
     line-height: 1.55;
-}
-html[data-theme="dark"] .sub-empty {
-    background: var(--bg);
-    border-color: var(--line);
 }
 .sep-header h4 {
     margin: 0 0 4px 0;
@@ -612,77 +478,8 @@ html[data-theme="dark"] .sub-empty {
     }
 }
 @media (max-width: 600px) {
-    .sub-layout {
-        gap: 16px;
-        padding: 1.25rem 0 2.5rem;
-    }
-    .sub-hero-card {
-        padding: 18px 14px;
-        border-radius: 12px;
-    }
-    .shc-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-        padding-bottom: 14px;
-    }
-    .shc-badge-group {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-    .shc-plan-name {
-        font-size: 1.15rem;
-    }
-    .shc-pricing {
-        display: flex;
-        align-items: baseline;
-        gap: 4px;
-    }
-    .shc-price-val {
-        font-size: 1.6rem;
-    }
-    .plan-metrics {
+    .stat-grid {
         grid-template-columns: 1fr !important;
-        gap: 0 !important;
-        margin: 0 !important;
-        padding: 14px 0 !important;
-    }
-    .sub-metric-box {
-        padding: 12px 0 !important;
-        gap: 2px !important;
-        min-width: 0 !important;
-    }
-    .smb-label {
-        font-size: 0.75rem !important;
-    }
-    .smb-value {
-        font-size: 0.95rem !important;
-        line-height: 1.3 !important;
-        word-break: break-word !important;
-        white-space: normal !important;
-    }
-    .smb-hint {
-        font-size: 0.72rem !important;
-        line-height: 1.25 !important;
-    }
-    .plan-footer {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding-top: 14px;
-    }
-    .plan-footer .btn {
-        width: 100% !important;
-        text-align: center !important;
-        justify-content: center !important;
-        padding: 10px 14px !important;
-        font-size: 13.5px !important;
-        min-height: 42px !important;
-        box-sizing: border-box !important;
     }
     .sub-expand-panel {
         padding: 16px 14px !important;
@@ -723,10 +520,7 @@ html[data-theme="dark"] .sub-empty {
         align-items: flex-start;
         gap: 10px;
     }
-    .sub-expiry-nudge .notice-action {
-        width: 100%;
-    }
-    .sub-expiry-nudge .notice-action .btn {
+    .sub-expiry-nudge .notice-alert-cta {
         width: 100%;
         justify-content: center;
     }

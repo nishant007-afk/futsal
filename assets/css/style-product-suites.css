@@ -2861,7 +2861,7 @@ main:has(#bookingsResults) .page-title,
 main:has(#usersResults) .page-title,
 main:has(#myBookingsResults) .page-title,
 main:has(.courts-stat-strip) .page-title,
-main:has(.sub-hero-card) .page-title {
+main:has(.sub-invoices-section) .page-title {
   font-size: 24px !important;
 }
 main:has(.stat-grid) .dash-page-head,
@@ -2869,7 +2869,7 @@ main:has(.dash-kpis) .dash-page-head,
 main:has(#bookingsResults) .dash-page-head,
 main:has(#usersResults) .dash-page-head,
 main:has(#myBookingsResults) .dash-page-head,
-main:has(.sub-hero-card) .dash-page-head {
+main:has(.sub-invoices-section) .dash-page-head {
   margin-bottom: 10px;
   padding: 10px 0 2px !important;
 }

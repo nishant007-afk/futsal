@@ -405,10 +405,15 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php else: ?>
         <div class="form-group<?php echo has_error($errors, 'code'); ?>">
-            <div class="input-group floating">
+            <div class="input-group floating code-input-group">
                 <input type="text" id="code" name="code" maxlength="40" value="<?php echo e(old_value($old, 'code')); ?>" placeholder=" " required
                        class="js-upper" autocapitalize="characters" autocomplete="off" spellcheck="false">
                 <label for="code">Code <span class="req">*</span></label>
+                <button type="button" class="code-generate-btn" id="generateCodeBtn"
+                        data-generate-url="<?php echo e(base_url('ajax/generate_promo_code.php')); ?>"
+                        aria-label="Generate a random unused promo code" title="Generate a random unused code">
+                    <i class="fa-solid fa-dice" aria-hidden="true"></i><span>Generate</span>
+                </button>
             </div>
             <?php field_error($errors, 'code'); ?>
         </div>
@@ -692,6 +697,56 @@ if ($platPromos): ?>
 .promo-search-note a {
     font-weight: 700;
 }
+/* Random-code button sitting inside the Code field. */
+.input-group.floating.code-input-group input {
+    padding-right: 118px !important;
+}
+.code-generate-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+.code-generate-btn i {
+    font-size: 13px;
+}
+.code-generate-btn:hover {
+    border-color: var(--brand);
+    color: var(--brand-700);
+}
+.code-generate-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+.code-generate-btn:disabled {
+    opacity: 0.65;
+    cursor: progress;
+}
+.code-generate-btn.is-done {
+    border-color: var(--ok);
+    color: var(--ok);
+    background: var(--ok-soft);
+}
+.code-generate-btn.is-failed {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-soft, transparent);
+}
 .promo-form-actions {
     display: flex;
     align-items: center;
@@ -817,6 +872,70 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    // 3. Generate button in the Code field. The server returns a code it has
+    //    verified is not already in promo_codes (which also carries a UNIQUE
+    //    key, so a repeat can never be saved either way).
+    var genBtn = document.getElementById('generateCodeBtn');
+    var codeInput = document.getElementById('code');
+    if (genBtn && codeInput) {
+        var genBusy = false;
+        genBtn.addEventListener('click', function () {
+            if (genBusy) return;
+            genBusy = true;
+
+            var icon = genBtn.querySelector('i');
+            var label = genBtn.querySelector('span');
+            var oldIcon = icon ? icon.className : '';
+            var oldLabel = label ? label.textContent : 'Generate';
+
+            genBtn.disabled = true;
+            if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin';
+            if (label) label.textContent = 'Generating';
+
+            var form = genBtn.closest('form');
+            var tokenField = form ? form.querySelector('[name="csrf_token"]') : null;
+            var body = new FormData();
+            if (tokenField) body.append('csrf_token', tokenField.value);
+
+            function flashGen(ok) {
+                genBtn.classList.toggle('is-done', ok);
+                genBtn.classList.toggle('is-failed', !ok);
+                if (icon) icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
+                if (label) label.textContent = ok ? 'Generated' : 'Try again';
+                setTimeout(function () {
+                    genBtn.disabled = false;
+                    genBtn.classList.remove('is-done', 'is-failed');
+                    if (icon) icon.className = oldIcon;
+                    if (label) label.textContent = oldLabel;
+                    genBusy = false;
+                }, ok ? 1400 : 1800);
+            }
+
+            fetch(genBtn.getAttribute('data-generate-url'), {
+                method: 'POST',
+                body: body,
+                headers: { 'X-CSRF-Token': tokenField ? tokenField.value : '' },
+                credentials: 'same-origin'
+            }).then(function (resp) {
+                return resp.json().then(function (json) {
+                    return { ok: resp.ok && !!json.ok, code: json && json.code };
+                }).catch(function () { return { ok: false, code: null }; });
+            }).then(function (res) {
+                if (res.ok && res.code) {
+                    codeInput.value = res.code;
+                    codeInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    codeInput.focus();
+                    codeInput.select();
+                    flashGen(true);
+                } else {
+                    flashGen(false);
+                }
+            }).catch(function () {
+                flashGen(false);
+            });
+        });
+    }
 });
 </script>
 

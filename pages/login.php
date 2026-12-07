@@ -15,6 +15,7 @@ $suspended = false;
 $suspendedEmail = '';
 $failuresLeft = null;
 $errorTitle = 'Login failed';
+$needsEmailVerification = false;
 
 
 if (isset($_SESSION['login_lock']) && is_array($_SESSION['login_lock'])) {
@@ -159,7 +160,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors['password'] = 'Incorrect email or password.';
                 $errors['general'] = 'Incorrect email or password. Attempts remaining: ' . max(0, $failuresLeft) . '.';
             } else {
-                $errors['general'] = 'Please verify your email before logging in. Check your inbox for the verification link.';
+                // Password was correct, but this account never completed
+                // email verification (email_verified = 0).
+                $needsEmailVerification = true;
+                $errors['general'] = 'Please verify your email before logging in. Enter the 6-digit code sent to your inbox.';
             }
         }
     }
@@ -171,6 +175,7 @@ require __DIR__ . '/../includes/header.php';
 $active_auth_tab = 'login';
 $loginErrors = $errors;
 $loginEmail = $email;
+$loginNeedsEmailVerification = $needsEmailVerification;
 $regErrors = [];
 $regName = '';
 $regPhone = '';

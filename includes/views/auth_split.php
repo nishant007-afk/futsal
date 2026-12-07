@@ -103,6 +103,9 @@ if ($active_mode === 'login') {
                                 <div class="notice notice-error mb-12" role="alert">
                                     <i class="fa-solid fa-circle-exclamation"></i>
                                     <span><?php echo e($loginErrors['general']); ?></span>
+                                    <?php if (!empty($loginNeedsEmailVerification)): ?>
+                                        <a href="<?php echo e(base_url('verify?email=' . urlencode((string)$loginEmail))); ?>" class="notice-action"><i class="fa-solid fa-arrow-right"></i> Verify email</a>
+                                    <?php endif; ?>
                                 </div>
                             <?php endif; ?>
 

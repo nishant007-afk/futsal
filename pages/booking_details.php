@@ -130,6 +130,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <?php if ($me['role'] === 'user'): ?>
         <div class="bd-venue-actions">
             <a href="<?php echo e($mapsDirUrl); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
                 <svg class="bd-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
@@ -147,6 +148,7 @@ require __DIR__ . '/../includes/header.php';
                 </a>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
     </header>
 
     <!-- MAIN TWO-COLUMN CONTAINER -->
@@ -177,7 +179,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
 
-                <?php if ($b['status'] !== 'cancelled'): ?>
+                <?php if ($b['status'] !== 'cancelled' && $me['role'] === 'user'): ?>
                     <div class="bd-card-divider"></div>
                     <h3 class="bd-card-title">Invite teammates</h3>
                     <div class="bd-link-copy-row">
@@ -264,7 +266,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
 
                 <div class="bd-card-actions">
-                    <?php if ($canChangeBooking): ?>
+                    <?php if ($canChangeBooking && $me['role'] === 'user'): ?>
                         <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
                             Reschedule booking
                         </a>

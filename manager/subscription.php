@@ -13,15 +13,8 @@ $invoiceListLimit = 12;
 $invoices = manager_subscription_payments($managerId, $invoiceListLimit);
 $invoiceSummary = manager_subscription_payment_summary($managerId);
 
-// Venue checkout QR codes, one per court, for the QR dialog.
-$qrGrounds = $conn->query(
-    'SELECT id, name, payment_qr FROM grounds
-     WHERE manager_id = ' . $managerId . ' AND payment_qr IS NOT NULL AND payment_qr <> \'\'
-     ORDER BY name ASC'
-)->fetch_all(MYSQLI_ASSOC);
-
-$firstGround = $conn->query('SELECT id FROM grounds WHERE manager_id = ' . $managerId . ' ORDER BY id ASC LIMIT 1')->fetch_assoc();
-$editQrUrl = $firstGround ? base_url('manager/grounds?edit=' . (int)$firstGround['id'] . '&tab=media') : base_url('manager/grounds?add=1&tab=media');
+// Venue checkout QR codes are managed per court in the court editor's
+// Media & QR tab (manager/grounds.php) — they don't belong on this billing page.
 
 // "I Have Paid" details (setup + renewal reports). record_subscription_payment()
 // in includes/lib/settings_fees.php is the ADMIN confirmation step (admin/settlements.php
@@ -189,15 +182,7 @@ if ($subNudgeDays >= 0):
                 <button type="button" class="btn btn-primary" id="btnToggleRenew">
                     <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / renew subscription' : 'Pay & reactivate account'; ?>
                 </button>
-                <button type="button" class="btn btn-outline" data-open-dialog="dlgPayInfo">
-                    <i class="fa-solid fa-building-columns"></i> Platform payment details
-                </button>
-                <button type="button" class="btn btn-outline" data-open-dialog="dlgQr">
-                    <i class="fa-solid fa-qrcode"></i> Venue checkout QR
-                </button>
-                <a href="<?php echo base_url('faq#cat-subscription'); ?>" class="sub-faq-link">
-                    <i class="fa-solid fa-circle-question"></i> Billing FAQ
-                </a>
+
             </div>
 
             <!-- Collapsible: Renewal & Payment Request Form -->
@@ -205,6 +190,9 @@ if ($subNudgeDays >= 0):
                 <div class="sep-header">
                     <h4><i class="fa-solid fa-receipt"></i> Submit payment notification</h4>
                     <p>Transfer the fee via eSewa, Khalti, or Bank, then confirm below for admin verification.</p>
+                    <button type="button" class="btn btn-outline btn-sm mb-14" data-open-dialog="dlgPayInfo">
+                        <i class="fa-solid fa-building-columns"></i> Platform payment details
+                    </button>
                 </div>
                 <form method="post" action="" class="sep-form" novalidate>
                     <?php echo csrf_field(); ?>
@@ -433,23 +421,7 @@ main:has(.sub-hero-card) .section-title {
 .sub-metric-box + .sub-metric-box {
     border-left: 1px solid var(--line);
 }
-/* Billing FAQ is a quiet text link docked at the end of the action row,
-   not a fourth competing button. */
-.sub-faq-link {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink-3);
-    text-decoration: none;
-    padding: 6px 2px;
-}
-.sub-faq-link:hover {
-    color: var(--brand-700);
-    text-decoration: underline;
-}
+
 .smb-label {
     font-size: 0.8125rem;
     font-weight: 500;
@@ -894,43 +866,6 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>
     </div>
     <div class="gs-dialog-foot">
-        <button type="button" class="btn btn-primary" data-close-dialog>Close</button>
-    </div>
-</dialog>
-
-<?php /* ---------- Modal: Venue Checkout QR ---------- */ ?>
-<dialog class="gs-dialog gs-dialog--compact" id="dlgQr" aria-labelledby="dlgQrTitle" closedby="any">
-    <div class="gs-dialog-head">
-        <h3 id="dlgQrTitle"><i class="fa-solid fa-qrcode"></i> Venue checkout QR</h3>
-    </div>
-    <div class="gs-dialog-body" style="text-align:center;">
-        <?php if (!$qrGrounds): ?>
-            <div class="empty" style="padding:24px 16px;">
-                <span class="big"><i class="fa-solid fa-qrcode"></i></span>
-                <h3>No checkout QR uploaded</h3>
-                <p>Upload the payment QR players should scan for each of your courts.</p>
-                <a href="<?php echo e($editQrUrl); ?>" class="btn btn-primary btn-sm mt-12">Upload court QR code</a>
-            </div>
-        <?php else: ?>
-            <p class="sep-header-p" style="margin-bottom:14px;">Players scan the code for the court they are booking.</p>
-            <div class="qr-grid qr-grid--center">
-                <?php foreach ($qrGrounds as $qg): ?>
-                    <div class="qr-item">
-                        <div class="qr-frame">
-                            <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($qg['payment_qr'])); ?>"
-                                 alt="Checkout QR for <?php echo e($qg['name']); ?>"
-                                 loading="lazy" decoding="async">
-                        </div>
-                        <span class="qr-name"><?php echo e($qg['name']); ?></span>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-    </div>
-    <div class="gs-dialog-foot">
-        <a href="<?php echo e($editQrUrl); ?>" class="btn btn-outline">
-            <i class="fa-solid fa-sliders"></i> Edit QR codes
-        </a>
         <button type="button" class="btn btn-primary" data-close-dialog>Close</button>
     </div>
 </dialog>

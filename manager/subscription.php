@@ -16,70 +16,10 @@ $invoiceSummary = manager_subscription_payment_summary($managerId);
 // Venue checkout QR codes are managed per court in the court editor's
 // Media & QR tab (manager/grounds.php) — they don't belong on this billing page.
 
-// "I Have Paid" details (setup + renewal reports). record_subscription_payment()
-// in includes/lib/settings_fees.php is the ADMIN confirmation step (admin/settlements.php
-// re-derives the channel and the period and stamps CURDATE), so a manager self-report
-// cannot call it directly. The reference, date and amount therefore ride along in BOTH
-// the admin announcement and the manager's own receipt notification, and the admin
-// re-enters them when confirming in Settlements.
-$subPayErrors = [];
-$subPayOld = [];
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verify_csrf();
-    $setupReport = isset($_POST['request_setup_payment']) && $sub && $sub['setup_paid_at'] === null;
-    $renewReport = isset($_POST['request_renew']) && $sub && !$setupReport;
-    if ($setupReport || $renewReport) {
-        $payRef = trim((string)($_POST['txn_ref'] ?? ''));
-        $payDate = trim((string)($_POST['payment_date'] ?? ''));
-        $payAmountRaw = trim((string)($_POST['amount_paid'] ?? ''));
-        $subPayOld = ['txn_ref' => $payRef, 'payment_date' => $payDate, 'amount_paid' => $payAmountRaw];
-
-        if ($payRef === '') {
-            $subPayErrors['txn_ref'] = 'Enter the transaction reference from your payment receipt.';
-        } elseif (mb_strlen($payRef) > 80) {
-            $subPayErrors['txn_ref'] = 'Transaction reference is too long (max 80 characters).';
-        }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $payDate)
-            || DateTime::createFromFormat('Y-m-d', $payDate)->format('Y-m-d') !== $payDate) {
-            $subPayErrors['payment_date'] = 'Pick the date you made the payment.';
-        } elseif ($payDate > date('Y-m-d')) {
-            $subPayErrors['payment_date'] = 'The payment date can\'t be in the future.';
-        }
-        if ($payAmountRaw === '' || !is_numeric($payAmountRaw) || (float)$payAmountRaw <= 0) {
-            $subPayErrors['amount_paid'] = 'Enter the amount you paid (greater than zero).';
-        }
-
-        if (!$subPayErrors) {
-            $payAmount = round((float)$payAmountRaw, 2);
-            $payDatePretty = date('M j, Y', strtotime($payDate));
-            $payLine = 'Paid Rs ' . number_format($payAmount, 2) . ' on ' . $payDatePretty . ' (ref ' . $payRef . ').';
-            if ($setupReport) {
-                notify_announcement(
-                    'Setup fee payment request',
-                    'Manager #' . $managerId . ' paid the setup fee of ' . format_price((float)$sub['setup_fee']) . ' and requests activation. ' . $payLine . ' Review in Settlements.',
-                    'admins',
-                    false
-                );
-                notify_user($managerId, 'Setup payment recorded', 'We received your setup fee request: ' . $payLine . ' An admin will activate your courts shortly.', 'fa-circle-check', 'manager/subscription');
-                set_flash('success', 'Payment request sent (ref ' . $payRef . '). Your courts will go live once the admin confirms the setup fee.');
-            } else {
-                notify_announcement(
-                    'Subscription renewal request',
-                    'Manager #' . $managerId . ' paid the monthly fee of ' . format_price((float)$sub['monthly_fee']) . ' and requests renewal. ' . $payLine . ' Review in Settlements.',
-                    'admins',
-                    false
-                );
-                notify_user($managerId, 'Renewal payment recorded', 'We received your renewal request: ' . $payLine . ' An admin will review and extend your subscription period shortly.', 'fa-calendar-check', 'manager/subscription');
-                set_flash('success', 'Renewal request sent (ref ' . $payRef . '). Courts remain active while an admin confirms your payment.');
-            }
-            redirect('manager/subscription');
-        }
-        // Errors: fall through and re-render with inline errors + the entered values.
-    } else {
-        set_flash('info', 'No action taken.');
-        redirect('manager/subscription');
-    }
-}
+// "I Have Paid" notification handling lives in
+// includes/lib/subscription_payment.php, shared with the standalone
+// payment page (manager/subscription_pay.php).
+[$subPayErrors, $subPayOld] = handle_subscription_payment_notification($managerId, $sub);
 
 $page_title = 'Subscription & billing';
 require __DIR__ . '/../includes/header.php';
@@ -179,14 +119,23 @@ if ($subNudgeDays >= 0):
             <?php endif; ?>
 
             <div class="sub-actions-bar">
-                <button type="button" class="btn btn-primary" id="btnToggleRenew">
-                    <i class="fa-solid fa-arrows-rotate"></i> <?php echo $status['active'] ? 'Extend / renew subscription' : 'Pay & reactivate account'; ?>
-                </button>
-
+                <?php if ($status['active']): ?>
+                    <button type="button" class="btn btn-primary" id="btnToggleRenew">
+                        <i class="fa-solid fa-arrows-rotate"></i> Extend / renew subscription
+                    </button>
+                <?php else: ?>
+                    <!-- Not yet active: paying is a focused task on its own page,
+                         opened in a new tab so it never displaces billing context. -->
+                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
+                        <i class="fa-solid fa-wallet"></i> <?php echo $status['key'] === 'setup_pending' ? 'Pay setup fee &amp; activate' : 'Pay &amp; reactivate account'; ?> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                <?php endif; ?>
             </div>
 
-            <!-- Collapsible: Renewal & Payment Request Form -->
-            <div class="sub-expand-panel" id="panelRenew" <?php echo ($status['key'] === 'overdue' || $status['key'] === 'setup_pending' || $subPayErrors) ? '' : 'hidden'; ?>>
+            <?php if ($status['active']): ?>
+            <!-- Collapsible: early-renewal notification form (the standalone
+                 payment page handles setup/overdue payments) -->
+            <div class="sub-expand-panel" id="panelRenew" <?php echo $subPayErrors ? '' : 'hidden'; ?>>
                 <div class="sep-header">
                     <h4><i class="fa-solid fa-receipt"></i> Submit payment notification</h4>
                     <p>Transfer the fee via eSewa, Khalti, or Bank, then confirm below for admin verification.</p>
@@ -236,6 +185,7 @@ if ($subNudgeDays >= 0):
                     <?php endif; ?>
                 </form>
             </div>
+            <?php endif; ?>
 
         </div>
 

@@ -177,6 +177,7 @@
     RewriteRule ^(admin|manager)/notify-policy$ $1/notify_policy.php [END,QSA]
     RewriteRule ^(admin|manager)/edit-user$ $1/edit_user.php [END,QSA]
     RewriteRule ^(admin|manager)/edit-page$ $1/edit_page.php [END,QSA]
+    RewriteRule ^manager/subscription-pay$ manager/subscription_pay.php [END,QSA]
     RewriteRule ^(admin|manager)/([a-z0-9\-]+)$ $1/$2.php [END,QSA,NC]
 </IfModule>
 

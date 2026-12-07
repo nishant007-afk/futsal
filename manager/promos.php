@@ -300,17 +300,14 @@ require __DIR__ . '/../includes/header.php';
         <div class="promo-stat">
             <span class="promo-stat-label">Redemptions</span>
             <strong class="promo-stat-value"><?php echo number_format($usageTotal); ?></strong>
-            <span class="promo-stat-hint">bookings that used this code</span>
         </div>
         <div class="promo-stat">
             <span class="promo-stat-label">Total discount given</span>
             <strong class="promo-stat-value"><?php echo format_price($usageDiscount); ?></strong>
-            <span class="promo-stat-hint">across those bookings</span>
         </div>
         <div class="promo-stat">
             <span class="promo-stat-label">Still to play</span>
             <strong class="promo-stat-value"><?php echo number_format($usageFuture); ?></strong>
-            <span class="promo-stat-hint">upcoming, not cancelled</span>
         </div>
     </div>
 
@@ -505,17 +502,14 @@ require __DIR__ . '/../includes/header.php';
     <div class="promo-stat">
         <span class="promo-stat-label">Active promos</span>
         <strong class="promo-stat-value"><?php echo (int)$promoStats['active']; ?></strong>
-        <span class="promo-stat-hint">of <?php echo (int)$promoStats['total']; ?> total</span>
     </div>
     <div class="promo-stat">
         <span class="promo-stat-label">Total redemptions</span>
         <strong class="promo-stat-value"><?php echo number_format((int)$promoStats['redemptions']); ?></strong>
-        <span class="promo-stat-hint">times used at checkout</span>
     </div>
     <div class="promo-stat">
         <span class="promo-stat-label">Total discount given</span>
         <strong class="promo-stat-value"><?php echo format_price((float)$promoStats['discount']); ?></strong>
-        <span class="promo-stat-hint">across all bookings</span>
     </div>
 </div>
 

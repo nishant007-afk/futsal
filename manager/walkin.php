@@ -586,7 +586,7 @@ require __DIR__ . '/../includes/header.php';
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <span style="font-size:0.88rem; font-weight:700;"><i class="fa-solid fa-clock" style="color:var(--brand); margin-right:6px;"></i>Court Availability Schedule</span>
                 </div>
-                <div class="walkin-slot-grid" id="slotsContainer" data-open="<?php echo e(substr($initialGround['open_time'] ?? '06:00', 0, 5)); ?>" data-close="<?php echo e(substr($initialGround['close_time'] ?? '23:00', 0, 5)); ?>">
+                <div class="slot-grid walkin-slot-grid" id="slotsContainer" data-open="<?php echo e(substr($initialGround['open_time'] ?? '06:00', 0, 5)); ?>" data-close="<?php echo e(substr($initialGround['close_time'] ?? '23:00', 0, 5)); ?>">
                     <?php if (empty($initialSlots)): ?>
                         <div style="grid-column:1/-1; text-align:center; padding:16px; color:var(--muted); font-size:0.85rem;">No configured slots found for this court.</div>
                     <?php else: ?>
@@ -603,14 +603,14 @@ require __DIR__ . '/../includes/header.php';
                             }
                             ?>
                             <button type="button" 
-                                    class="walkin-slot-btn <?php echo $isTaken ? 'is-taken' : ''; ?>"
+                                    class="slot <?php echo $isTaken ? 'taken' : ''; ?>"
                                     data-start="<?php echo substr($isl['start'], 0, 5); ?>"
                                     data-end="<?php echo substr($isl['end'], 0, 5); ?>"
                                     <?php echo $isTaken ? 'disabled' : ''; ?>
                                     title="<?php echo $isTaken ? 'Booked (' . $takenRef . ')' : 'Click to select ' . $isl['label']; ?>"
                                     onclick="selectSlot('<?php echo substr($isl['start'], 0, 5); ?>', '<?php echo substr($isl['end'], 0, 5); ?>', this);">
-                                <span class="walkin-slot-time"><?php echo substr($isl['start'], 0, 5); ?></span>
-                                <span class="walkin-slot-status"><?php echo $isTaken ? 'Booked' : 'Available'; ?></span>
+                                <span class="slot-time"><?php echo substr($isl['start'], 0, 5); ?> - <?php echo substr($isl['end'], 0, 5); ?></span>
+                                <?php if ($isTaken): ?><span class="slot-note">Booked</span><?php endif; ?>
                             </button>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -980,11 +980,11 @@ function selectSlot(start, end, btn) {
     document.getElementById('wStartTime').value = start;
     document.getElementById('wEndTime').value = end;
 
-    document.querySelectorAll('.walkin-slot-btn').forEach(function(b) {
-        b.classList.remove('is-selected');
+    document.querySelectorAll('#slotsContainer .slot').forEach(function(b) {
+        b.classList.remove('selected');
     });
     if (btn) {
-        btn.classList.add('is-selected');
+        btn.classList.add('selected');
     }
     recalculatePrice();
 }
@@ -1142,7 +1142,7 @@ function loadGroundSlots() {
             data.slots.forEach(function(s) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'walkin-slot-btn' + (s.is_taken ? ' is-taken' : '');
+                btn.className = 'slot' + (s.is_taken ? ' taken' : '');
                 btn.setAttribute('data-start', s.start);
                 btn.setAttribute('data-end', s.end);
                 if (s.is_taken) {
@@ -1152,8 +1152,8 @@ function loadGroundSlots() {
                     btn.title = 'Click to select ' + s.label;
                     btn.onclick = function() { selectSlot(s.start, s.end, btn); };
                 }
-                btn.innerHTML = '<span class="walkin-slot-time">' + s.start + '</span>' +
-                                '<span class="walkin-slot-status">' + (s.is_taken ? 'Booked' : 'Available') + '</span>';
+                btn.innerHTML = '<span class="slot-time">' + s.start + ' - ' + s.end + '</span>' +
+                                (s.is_taken ? '<span class="slot-note">Booked</span>' : '');
                 container.appendChild(btn);
             });
 

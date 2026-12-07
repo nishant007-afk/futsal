@@ -564,7 +564,7 @@ require __DIR__ . '/../includes/header.php';
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                 <div class="form-group<?php echo isset($errors['ground_id']) ? ' has-error' : ''; ?>">
                     <label for="wGroundSelect" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Select Court <span class="req">*</span></label>
-                    <select id="wGroundSelect" name="ground_id" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                    <select id="wGroundSelect" name="ground_id" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                         <?php foreach ($myGrounds as $mg): ?>
                             <option value="<?php echo (int)$mg['id']; ?>" <?php echo $selectedGroundId === (int)$mg['id'] ? 'selected' : ''; ?> data-price="<?php echo (float)$mg['price_per_hour']; ?>" data-name="<?php echo e($mg['name']); ?>">
                                 <?php echo e($mg['name']); ?> (Rs <?php echo number_format((float)$mg['price_per_hour'], 0); ?>/hr)
@@ -576,7 +576,7 @@ require __DIR__ . '/../includes/header.php';
 
                 <div class="form-group<?php echo isset($errors['booking_date']) ? ' has-error' : ''; ?>">
                     <label for="wBookingDate" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Booking Date <span class="req">*</span></label>
-                    <input type="date" id="wBookingDate" name="booking_date" value="<?php echo e($selectedDate); ?>" min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+60 days')); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                    <input type="date" id="wBookingDate" name="booking_date" value="<?php echo e($selectedDate); ?>" min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+60 days')); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                     <?php if (isset($errors['booking_date'])): ?><p class="field-error"><?php echo e($errors['booking_date']); ?></p><?php endif; ?>
                 </div>
             </div>
@@ -618,12 +618,12 @@ require __DIR__ . '/../includes/header.php';
                 <div class="walkin-time-row">
                     <div class="form-group<?php echo isset($errors['start_time']) ? ' has-error' : ''; ?>">
                         <label for="wStartTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">Start Time <span class="req">*</span></label>
-                        <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
+                        <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
                         <?php if (isset($errors['start_time'])): ?><p class="field-error"><?php echo e($errors['start_time']); ?></p><?php endif; ?>
                     </div>
                     <div class="form-group<?php echo isset($errors['end_time']) ? ' has-error' : ''; ?>">
                         <label for="wEndTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">End Time <span class="req">*</span></label>
-                        <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
+                        <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
                         <?php if (isset($errors['end_time'])): ?><p class="field-error"><?php echo e($errors['end_time']); ?></p><?php endif; ?>
                     </div>
                     <div>
@@ -646,20 +646,20 @@ require __DIR__ . '/../includes/header.php';
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:8px;">
                     <div class="form-group<?php echo isset($errors['customer_name']) ? ' has-error' : ''; ?>">
                         <label for="wCustName" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player / Team Name <span class="req">*</span></label>
-                        <input type="text" id="wCustName" name="customer_name" value="<?php echo e($old['customer_name'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                        <input type="text" id="wCustName" name="customer_name" value="<?php echo e($old['customer_name'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                         <?php if (isset($errors['customer_name'])): ?><p class="field-error"><?php echo e($errors['customer_name']); ?></p><?php endif; ?>
                     </div>
 
                     <div class="form-group<?php echo isset($errors['customer_phone']) ? ' has-error' : ''; ?>">
                         <label for="wCustPhone" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Phone Number</label>
-                        <input type="tel" id="wCustPhone" name="customer_phone" value="<?php echo e($old['customer_phone'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                        <input type="tel" id="wCustPhone" name="customer_phone" value="<?php echo e($old['customer_phone'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                         <?php if (isset($errors['customer_phone'])): ?><p class="field-error"><?php echo e($errors['customer_phone']); ?></p><?php endif; ?>
                     </div>
                 </div>
 
                 <div class="form-group<?php echo isset($errors['customer_email']) ? ' has-error' : ''; ?>" style="margin-bottom:14px;">
                     <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional &mdash; sends receipt and links player account)</span></label>
-                    <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                    <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                     <?php if (isset($errors['customer_email'])): ?><p class="field-error"><?php echo e($errors['customer_email']); ?></p><?php endif; ?>
                 </div>
 
@@ -671,7 +671,7 @@ require __DIR__ . '/../includes/header.php';
                 <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:8px;">
                     <div class="form-group">
                         <label for="wPayStatus" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Payment Status</label>
-                        <select id="wPayStatus" name="payment_status" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;" onchange="onPaymentStatusChange();">
+                        <select id="wPayStatus" name="payment_status" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;" onchange="onPaymentStatusChange();">
                             <option value="paid" <?php echo ($old['payment_status'] ?? 'paid') === 'paid' ? 'selected' : ''; ?>>Paid in Full (At Court)</option>
                             <option value="unpaid" <?php echo ($old['payment_status'] ?? '') === 'unpaid' ? 'selected' : ''; ?>>Unpaid (Pay after game)</option>
                             <option value="partial" <?php echo ($old['payment_status'] ?? '') === 'partial' ? 'selected' : ''; ?>>Partial / Advance Paid</option>
@@ -680,7 +680,7 @@ require __DIR__ . '/../includes/header.php';
 
                     <div class="form-group">
                         <label for="wPayMethod" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Payment Method</label>
-                        <select id="wPayMethod" name="payment_method" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                        <select id="wPayMethod" name="payment_method" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                             <option value="at_court" <?php echo ($old['payment_method'] ?? 'at_court') === 'at_court' ? 'selected' : ''; ?>>Cash at Court</option>
                             <option value="qr" <?php echo ($old['payment_method'] ?? '') === 'qr' ? 'selected' : ''; ?>>Fonepay / QR Code</option>
                         </select>
@@ -688,14 +688,14 @@ require __DIR__ . '/../includes/header.php';
 
                     <div class="form-group">
                         <label for="wAmountPaid" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Amount Collected (Rs)</label>
-                        <input type="number" id="wAmountPaid" name="amount_paid" step="10" min="0" value="<?php echo e($old['amount_paid'] ?? ''); ?>" placeholder="0" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700;" oninput="updateBalanceDue();">
+                        <input type="number" id="wAmountPaid" name="amount_paid" step="10" min="0" value="<?php echo e($old['amount_paid'] ?? ''); ?>" placeholder="0" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:700;" oninput="updateBalanceDue();">
                     </div>
                 </div>
 
                 <div class="form-group<?php echo isset($errors['promo_code']) ? ' has-error' : ''; ?>" style="margin-bottom:14px;">
                     <label for="wPromoCode" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Promo code <span class="muted" style="font-weight:400;">(optional)</span></label>
                     <div style="display:flex; gap:8px;">
-                        <input type="text" id="wPromoCode" name="promo_code" value="<?php echo e($old['promo_code'] ?? ''); ?>" placeholder="e.g. DASH10" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" class="input" style="flex:1; min-width:0; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; text-transform:uppercase;">
+                        <input type="text" id="wPromoCode" name="promo_code" value="<?php echo e($old['promo_code'] ?? ''); ?>" placeholder="e.g. DASH10" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" class="input" style="flex:1; min-width:0; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:700; text-transform:uppercase;">
                         <button type="button" class="btn btn-outline" id="wPromoApply" style="height:44px;"><i class="fa-solid fa-tags"></i> Apply</button>
                     </div>
                     <p class="field-error" id="wPromoError" role="alert"<?php echo isset($errors['promo_code']) ? '' : ' hidden'; ?> style="margin:6px 0 0;"><i class="fa-solid fa-circle-exclamation"></i><span><?php echo e($errors['promo_code'] ?? ''); ?></span></p>
@@ -709,7 +709,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="form-group" style="margin-bottom:14px;">
                     <label for="wMaintReason" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Reason for Hold / Block</label>
-                    <input type="text" id="wMaintReason" name="maintenance_reason" value="<?php echo e($old['maintenance_reason'] ?? 'Court Maintenance / Turf Upkeep'); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600;">
+                    <input type="text" id="wMaintReason" name="maintenance_reason" value="<?php echo e($old['maintenance_reason'] ?? 'Court Maintenance / Turf Upkeep'); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                 </div>
             </div>
 

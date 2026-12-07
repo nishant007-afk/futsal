@@ -1045,7 +1045,7 @@ html[data-theme="dark"] .review-date {
 .tx-input-wrap input:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+  box-shadow: none;
 }
 
 #btnSubmitQr {
@@ -1345,7 +1345,7 @@ html[data-theme="dark"] .review-date {
 
 .promo-input:focus-within {
   border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+  box-shadow: none;
 }
 
 .promo-input i.promo-tag-icon {
@@ -1418,7 +1418,7 @@ html[data-theme="dark"] .review-date {
 
 .promo-input-group.has-error .promo-input {
   border-color: #ef4444 !important;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15) !important;
+  box-shadow: none !important;
 }
 
 .promo-input-group .field-error {
@@ -1802,7 +1802,7 @@ html[data-theme="dark"] .promo-field-wrap input {
 }
 html[data-theme="dark"] .promo-input-group.has-error .promo-input {
   border-color: #ef4444 !important;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .promo-input-group .field-error {
   background: rgba(239, 68, 68, 0.12) !important;
@@ -3087,7 +3087,7 @@ body.register-page .check-box i {
   margin-top: 0 !important;
   margin-bottom: 7px !important;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25) !important;
+  box-shadow: none !important;
 }
 
 .auth-switch-prompt {
@@ -4425,7 +4425,7 @@ html[data-theme="dark"] .gs-select-trigger:focus,
 html[data-theme="dark"] .gs-select-trigger:focus-visible {
   border-color: #10b981 !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #10b981 18%, transparent) !important;
+  box-shadow: none !important;
 }
 
 /* Boxes & inputs in dark mode: border lights up cleanly on click/focus */
@@ -4438,7 +4438,7 @@ html[data-theme="dark"] .editor-panel-card input:focus,
 html[data-theme="dark"] .editor-panel-card textarea:focus,
 html[data-theme="dark"] .otp-boxes .otp-box:focus {
   border-color: #10b981 !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #10b981 18%, transparent) !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 

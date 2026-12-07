@@ -274,7 +274,7 @@ html[data-theme="dark"] .bdrawer-scrim {
   border-radius: var(--r-lg, 16px);
   padding: 28px 28px 24px;
   margin-bottom: 20px;
-  box-shadow: 0 12px 32px -8px rgba(6, 78, 59, 0.4);
+  box-shadow: 0 12px 32px -8px rgba(6, 12, 9, 0.25);
 }
 
 .mph-badge-row {

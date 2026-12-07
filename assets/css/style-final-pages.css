@@ -494,7 +494,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
 .editor-panel-card select:focus,
 .editor-panel-card textarea:focus {
   border-color: var(--brand) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent) !important;
+  box-shadow: none !important;
   background: var(--bg) !important;
   outline: none !important;
 }
@@ -1430,7 +1430,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
 .walkin-type-card.is-active {
   border-color: var(--brand);
   background: var(--brand-light, #f0fdf4);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+  box-shadow: none;
 }
 .walkin-type-icon {
   width: 38px;
@@ -1498,7 +1498,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
   border-color: var(--brand);
   background: var(--brand);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+  box-shadow: none;
 }
 .walkin-slot-btn.is-taken {
   opacity: 0.6;
@@ -3035,7 +3035,7 @@ textarea,
 .contact-form-col textarea:focus {
   border-color: var(--brand) !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12) !important;
+  box-shadow: none !important;
 }
 
 html[data-theme="dark"] #cMessage,
@@ -3050,7 +3050,7 @@ html[data-theme="dark"] #cMessage:focus,
 html[data-theme="dark"] #reviewComment:focus,
 html[data-theme="dark"] .contact-form-col textarea:focus {
   border-color: #10b981 !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+  box-shadow: none !important;
 }
 
 /* =========================================================
@@ -3158,7 +3158,7 @@ html:not([data-theme="dark"]) .search-field:has(.gs-select.is-open),
 html:not([data-theme="dark"]) .search-field.has-select-open {
   background: #ffffff !important;
   border-color: var(--brand, #059669) !important;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .search-field input,
@@ -3242,7 +3242,7 @@ html[data-theme="dark"] .review-form-card textarea {
 
 html[data-theme="dark"] .review-form-card textarea:focus {
   border-color: #10b981 !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+  box-shadow: none !important;
 }
 
 /* 2. Smallest Pills, Tabs, Chips & Badges */
@@ -3391,7 +3391,7 @@ html[data-theme="dark"] .walkin-type-card:hover {
 html[data-theme="dark"] .walkin-type-card.is-active {
   background: rgba(16, 185, 129, 0.14) !important;
   border-color: #10b981 !important;
-  box-shadow: 0 2px 14px rgba(16, 185, 129, 0.22) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .walkin-type-icon {
   background: rgba(255, 255, 255, 0.07) !important;
@@ -3444,7 +3444,7 @@ html[data-theme="dark"] .walkin-slot-btn.is-selected {
   background: #10b981 !important;
   border-color: #10b981 !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .walkin-slot-btn.is-selected .walkin-slot-time,
 html[data-theme="dark"] .walkin-slot-btn.is-selected .walkin-slot-status {
@@ -4428,13 +4428,13 @@ body .notice,
 
 /* dark: reduce excessive glow halos */
 html[data-theme="dark"] .auth-submit-btn {
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.12) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .walkin-type-card.is-active {
-  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.1) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .walkin-slot-btn.is-selected {
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.14) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .hero-quick-search.has-select-open {
   box-shadow:
@@ -4443,10 +4443,10 @@ html[data-theme="dark"] .hero-quick-search.has-select-open {
 }
 html[data-theme="dark"] .contact-form-col textarea:focus,
 html[data-theme="dark"] .review-form-card textarea:focus {
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14) !important;
+  box-shadow: none !important;
 }
 html[data-theme="dark"] .promo-input-group.has-error .promo-input {
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16) !important;
+  box-shadow: none !important;
 }
 
 /* dark: tone down Pay now button glow */

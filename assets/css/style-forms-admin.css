@@ -602,7 +602,8 @@ body.auth-page .title-back-row h1 {
 }
 
 .check-line input:focus-visible + .check-box {
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
 
 .check-line a {

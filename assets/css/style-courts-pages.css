@@ -702,7 +702,7 @@ body.modal-open {
     box-shadow: none;
   }
   30% {
-    box-shadow: 0 0 0 3px var(--brand);
+    background: var(--brand-soft);
   }
 }
 
@@ -1921,7 +1921,8 @@ body[data-role="user"] .stat-grid {
 }
 
 .switch input:focus-visible + .switch-track {
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 /* Theme options */
@@ -3468,7 +3469,7 @@ body.contact-page .prose h2 {
 
 .bd-link-copy-row:focus-within {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  box-shadow: none;
 }
 
 .bd-copy-field {

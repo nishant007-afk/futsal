@@ -230,8 +230,8 @@
 
 .toast-action:focus-visible,
 .toast-fix:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 /* ---- dismiss --------------------------------------------------- */
@@ -265,8 +265,8 @@
 }
 
 .toast-close:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 /* ---- auto-dismiss timer ---------------------------------------- */
@@ -2866,7 +2866,7 @@ html[data-theme="dark"] .courts-summary strong {
 
 .gs-select-trigger.is-invalid {
   border-color: var(--danger, #ef4444) !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18) !important;
+  box-shadow: none !important;
 }
 
 .gs-select-label {
@@ -3304,7 +3304,7 @@ html[data-theme="dark"] .courts-summary strong {
 .users-table-wrap .role-switch select:focus {
   background: #ffffff !important;
   border-color: var(--brand, #059669) !important;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 .role-switch .gs-select.is-open .gs-select-arrow,
@@ -3336,7 +3336,7 @@ html[data-theme="dark"]
 html[data-theme="dark"] .users-table-wrap .role-switch select:focus {
   background: #14221a !important;
   border-color: #10b981 !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22) !important;
+  box-shadow: none !important;
   color: #ffffff !important;
   outline: none !important;
 }
@@ -3924,7 +3924,7 @@ html[data-theme="dark"] .action-btn-danger:hover {
   .users-table-wrap tbody td[data-label="Role"] .role-switch select:focus {
     background: #ffffff !important;
     border-color: var(--brand, #059669) !important;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
+    box-shadow: none !important;
     outline: none !important;
   }
   .users-table-wrap
@@ -3963,7 +3963,7 @@ html[data-theme="dark"] .action-btn-danger:hover {
     select:focus {
     background: #14221a !important;
     border-color: #10b981 !important;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22) !important;
+    box-shadow: none !important;
     color: #ffffff !important;
     outline: none !important;
   }
@@ -5829,8 +5829,8 @@ body.has-sidebar.adm-topnav .site-header .header-inner > .brand {
 }
 .adm-nav-btn:focus-visible,
 .adm-nav-direct:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 /* A dropdown parent reads as current while it is open, and stays marked while
  it owns the page you are on. */
@@ -6083,8 +6083,8 @@ body.has-sidebar.adm-topnav .site-header .header-inner > .brand {
   color: var(--ink);
 }
 .msgcard-tool:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 .msgcard-tool--reply:hover {
   background: var(--brand-soft);
@@ -6427,7 +6427,8 @@ a.top-row:focus-visible {
   outline: none;
 }
 a.top-row:focus-visible {
-  box-shadow: var(--ring);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 .top-go {
   margin-left: auto;

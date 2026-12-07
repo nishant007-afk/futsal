@@ -3004,19 +3004,56 @@ main:has(.promo-stats) .promo-copy-text {
   display: none;
 }
 main:has(.promo-stats) .promos-list table {
-  font-size: 12.5px;
+  font-size: 12px;
 }
-main:has(.promo-stats) .promos-list td {
-  padding-left: 9px;
-  padding-right: 9px;
+main:has(.promo-stats) .promos-list td,
+main:has(.promo-stats) .promos-list th {
+  padding-left: 7px;
+  padding-right: 7px;
 }
 main:has(.promo-stats) .promo-chip {
-  font-size: 0.78rem;
-  padding: 3px 8px;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+}
+main:has(.promo-stats) .promo-code-cell {
+  gap: 6px;
 }
 main:has(.promo-stats) .promo-action-text,
 main:has(.promo-stats) .promo-switch-text {
   display: none;
+}
+/* Uniform 30px icon buttons across every row action (copy/edit/usage/
+   delete) so the Actions column reads as one clean set. */
+main:has(.promo-stats) .promos-list .btn-xs {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-size: 12px;
+}
+main:has(.promo-stats) .promo-copy {
+  width: 30px;
+  padding: 0;
+}
+main:has(.promo-stats) .promo-copy i,
+main:has(.promo-stats) .promos-list .btn-xs i {
+  font-size: 12px;
+}
+main:has(.promo-stats) .promos-list .btn-danger {
+  color: var(--danger);
+  background: var(--bg);
+  border-color: var(--line);
+}
+main:has(.promo-stats) .promos-list .btn-danger:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+main:has(.promo-stats) .promo-switch {
+  padding: 2px;
 }
 
 /* Stat Cards Typography & Sub-status Truncation Fix */

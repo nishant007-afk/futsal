@@ -1,32 +1,36 @@
 
 /* ============ THANK YOU / ORDER CONFIRMATION PAGE ============ */
 .ty-container {
-  width: min(720px, 96%) !important;
-  max-width: 720px !important;
-  margin: 36px auto 60px;
+  width: min(600px, 96%) !important;
+  max-width: 600px !important;
+  margin: 24px auto 14px;
   padding: 0 16px;
+}
+/* Confirmation slip sits closer to the footer (same treatment as receipt). */
+body:has(.ty-card) .site-footer {
+  margin-top: 10px;
 }
 .ty-card {
   background: #ffffff;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   box-shadow: none;
-  padding: 40px 36px 32px;
+  padding: 26px 24px 20px;
   text-align: center;
 }
 
 /* Animated Checkmark */
 .ty-check-wrap {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 18px;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .ty-check-svg {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   display: block;
   overflow: visible;
 }
@@ -79,7 +83,7 @@
 }
 
 .ty-title {
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 600;
   color: var(--ink);
   letter-spacing: -0.025em;
@@ -89,7 +93,7 @@
 .ty-booking-id {
   font-size: 13px;
   color: var(--ink-2);
-  margin: 0 auto 22px;
+  margin: 0 auto 16px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -111,14 +115,14 @@
 .ty-details-flow {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 20px 0;
-  margin: 0 0 26px;
+  padding: 14px 0;
+  margin: 0 0 18px;
   text-align: left;
 }
 .ty-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px 28px;
+  gap: 12px 20px;
   min-width: 0;
 }
 .ty-grid-item {
@@ -126,9 +130,6 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-}
-.ty-grid-item:nth-child(2n) {
-  padding-left: 48px;
 }
 .ty-ref-sub strong {
   color: var(--ink);
@@ -175,7 +176,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .ty-btn-primary {
   flex: 1.25;
@@ -199,7 +200,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 18px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 .ty-foot-link {
@@ -220,20 +221,20 @@
     width: calc(100% - 16px) !important;
     max-width: 100% !important;
     padding: 0 !important;
-    margin: 14px auto 32px !important;
+    margin: 14px auto 16px !important;
   }
   .ty-card {
-    padding: 26px 16px 20px;
+    padding: 20px 16px 16px;
     border-radius: var(--r-md);
   }
   .ty-check-wrap {
-    width: 58px;
-    height: 58px;
-    margin-bottom: 14px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 10px;
   }
   .ty-check-svg {
-    width: 58px;
-    height: 58px;
+    width: 48px;
+    height: 48px;
   }
   .ty-title {
     font-size: 21px;

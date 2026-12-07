@@ -670,6 +670,10 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <div style="margin-top:12px; padding:14px; background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--r); font-size:0.82rem; color:var(--muted); line-height:1.6;">
+            <strong style="color:var(--ink); display:block; margin-bottom:6px;"><i class="fa-solid fa-circle-info" style="color:var(--brand); margin-right:4px;"></i> Admin Booking Guidelines</strong>
+            Admin bookings reserve court slots platform-wide across GoalSpace to prevent duplicate reservations. Bookings generate an <strong>ADM-</strong> or <strong>MAINT-</strong> reference code and appear in the system registry.
+        </div>
     </div>
 </div>
 <?php endif; ?>

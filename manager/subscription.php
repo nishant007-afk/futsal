@@ -70,10 +70,6 @@ if ($subNudgeDays >= 0):
             <div class="shc-header">
                 <div class="shc-badge-group">
                     <span class="shc-plan-name"><i class="fa-solid fa-crown text-amber"></i> Venue partner tier</span>
-                    <span class="badge <?php echo $status['active'] ? 'badge-confirmed' : 'badge-cancelled'; ?>">
-                        <i class="fa-solid <?php echo $status['active'] ? 'fa-circle-check' : 'fa-circle-exclamation'; ?>"></i>
-                        <?php echo e($status['label']); ?>
-                    </span>
                 </div>
                 <div class="shc-pricing">
                     <span class="shc-price-val"><?php echo format_price((float)$sub['monthly_fee']); ?></span>
@@ -82,7 +78,7 @@ if ($subNudgeDays >= 0):
             </div>
 
             <!-- Key Subscription Metrics -->
-            <div class="sub-metrics-grid">
+            <div class="plan-metrics">
                 <div class="sub-metric-box">
                     <span class="smb-label">Setup fee</span>
                     <strong class="smb-value"><?php echo $sub['setup_paid_at'] ? '<span class="text-green"><i class="fa-solid fa-check"></i> Paid</span>' : '<span class="text-red">Unpaid</span>'; ?></strong>
@@ -91,7 +87,7 @@ if ($subNudgeDays >= 0):
                 <div class="sub-metric-box">
                     <span class="smb-label">Current period</span>
                     <strong class="smb-value"><?php echo $sub['period_start'] ? date('M j', strtotime($sub['period_start'])) : '-'; ?> &ndash; <?php echo $sub['period_end'] ? date('M j, Y', strtotime($sub['period_end'])) : '-'; ?></strong>
-                    <span class="smb-hint">Active billing cycle</span>
+                    <span class="smb-hint"><?php echo $status['active'] ? 'Active billing cycle' : 'Last billing cycle'; ?></span>
                 </div>
                 <div class="sub-metric-box">
                     <span class="smb-label">Status &amp; expiry</span>
@@ -106,29 +102,21 @@ if ($subNudgeDays >= 0):
                 </div>
             </div>
 
-            <?php if ($status['key'] === 'setup_pending'): ?>
-                <div class="notice notice-warning mt-14 mb-14">
-                    <i class="fa-solid fa-circle-exclamation"></i>
-                    <span><strong>Setup fee required:</strong> Pay the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to activate court bookings.</span>
-                </div>
-            <?php elseif ($status['key'] === 'overdue'): ?>
-                <div class="notice notice-error mt-14 mb-14">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span><strong>Subscription overdue:</strong> Courts are hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to resume live bookings.</span>
-                </div>
-            <?php endif; ?>
-
-            <div class="sub-actions-bar">
-                <?php if ($status['active']): ?>
+            <div class="plan-footer">
+                <?php if ($status['key'] === 'setup_pending'): ?>
+                    <p class="plan-footer-note"><i class="fa-solid fa-circle-exclamation"></i><span><strong>Setup fee required:</strong> Pay the one-time onboarding fee of <?php echo format_price((float)$sub['setup_fee']); ?> to activate court bookings.</span></p>
+                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
+                        <i class="fa-solid fa-wallet"></i> Pay setup fee &amp; activate
+                    </a>
+                <?php elseif ($status['key'] === 'overdue'): ?>
+                    <p class="plan-footer-note"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>Subscription overdue:</strong> Courts are hidden from search results. Pay the monthly fee of <?php echo format_price((float)$sub['monthly_fee']); ?> to resume live bookings.</span></p>
+                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
+                        <i class="fa-solid fa-wallet"></i> Pay &amp; reactivate account
+                    </a>
+                <?php else: ?>
                     <button type="button" class="btn btn-primary" id="btnToggleRenew">
                         <i class="fa-solid fa-arrows-rotate"></i> Extend / renew subscription
                     </button>
-                <?php else: ?>
-                    <!-- Not yet active: paying is a focused task on its own page,
-                         opened in a new tab so it never displaces billing context. -->
-                    <a href="<?php echo base_url('manager/subscription-pay'); ?>" target="_blank" rel="noopener" class="btn btn-primary">
-                        <i class="fa-solid fa-wallet"></i> <?php echo $status['key'] === 'setup_pending' ? 'Pay setup fee &amp; activate' : 'Pay &amp; reactivate account'; ?> <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                    </a>
                 <?php endif; ?>
             </div>
 
@@ -201,6 +189,13 @@ if ($subNudgeDays >= 0):
                 </div>
             </div>
 
+            <?php if (!$invoices): ?>
+                <div class="sub-empty">
+                    <i class="fa-solid fa-receipt sub-empty-icon" aria-hidden="true"></i>
+                    <p class="sub-empty-title">No invoices yet</p>
+                    <p class="sub-empty-text">An invoice is issued automatically when an admin confirms your setup fee or a renewal.</p>
+                </div>
+            <?php else: ?>
             <div class="table-wrap">
                 <table class="invoice-table">
                     <thead>
@@ -214,15 +209,6 @@ if ($subNudgeDays >= 0):
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if (!$invoices): ?>
-                            <tr>
-                                <td colspan="6" class="muted table-empty">
-                                    <i class="fa-solid fa-receipt"></i>
-                                    No invoices yet. An invoice is issued automatically when an admin
-                                    confirms your setup fee or a renewal.
-                                </td>
-                            </tr>
-                        <?php else: ?>
                             <?php foreach ($invoices as $inv): ?>
                                 <tr>
                                     <td data-label="Invoice">
@@ -271,10 +257,10 @@ if ($subNudgeDays >= 0):
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
-                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
+            <?php endif; ?>
         </div>
 
     <?php else: ?>
@@ -292,8 +278,9 @@ if ($subNudgeDays >= 0):
     display: flex;
     flex-direction: column;
     gap: 18px;
-    margin-top: 8px;
-    margin-bottom: 14px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
 }
 /* Slip-scale spacing on this page only (same treatment as the receipt). */
 body:has(.sub-hero-card) .site-footer {
@@ -304,11 +291,14 @@ main:has(.sub-hero-card) .section-title {
     margin-bottom: 8px;
 }
 .sub-hero-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 2rem;
+}
+html[data-theme="dark"] .sub-hero-card {
     background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: 18px 20px;
-    box-shadow: var(--s1);
+    border-color: var(--line);
 }
 .shc-header {
     display: flex;
@@ -317,7 +307,10 @@ main:has(.sub-hero-card) .section-title {
     flex-wrap: wrap;
     gap: 10px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid #f1f5f9;
+}
+html[data-theme="dark"] .shc-header {
+    border-bottom-color: var(--line);
 }
 .shc-badge-group {
     display: flex;
@@ -351,25 +344,20 @@ main:has(.sub-hero-card) .section-title {
     color: var(--ink-3);
     font-weight: 500;
 }
-/* One divided strip instead of four separate bordered boxes. */
-.sub-metrics-grid {
+/* Flat metrics row: no boxes, no strip background — whitespace and the
+   section dividers carry the structure. */
+.plan-metrics {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    margin-top: 12px;
-    margin-bottom: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    padding: 1.75rem 0;
 }
 .sub-metric-box {
-    padding: 11px 14px;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-}
-.sub-metric-box + .sub-metric-box {
-    border-left: 1px solid var(--line);
 }
 
 .smb-label {
@@ -385,17 +373,36 @@ main:has(.sub-hero-card) .section-title {
     color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
+.smb-value.text-red {
+    color: #b91c1c;
+}
 .smb-hint {
     font-size: 0.76rem;
     color: var(--ink-3);
 }
-.sub-actions-bar {
+.plan-footer {
     display: flex;
+    justify-content: space-between;
     align-items: center;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #f1f5f9;
+}
+.plan-footer-note {
+    display: flex;
+    align-items: flex-start;
     gap: 10px;
-    flex-wrap: wrap;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+}
+.plan-footer-note i {
+    margin-top: 2px;
+    color: var(--warn);
+}
+html[data-theme="dark"] .plan-footer {
+    border-top-color: var(--line);
 }
 .sub-expand-panel {
     background: var(--bg-soft);
@@ -457,6 +464,36 @@ main:has(.sub-hero-card) .section-title {
 }
 .sub-invoices-showing {
     font-size: 0.78rem;
+}
+.sub-empty {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 3.5rem 1.5rem;
+    text-align: center;
+}
+.sub-empty-icon {
+    font-size: 28px;
+    color: var(--ink-3);
+    display: block;
+    margin-bottom: 12px;
+}
+.sub-empty-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 6px;
+}
+.sub-empty-text {
+    font-size: 13.5px;
+    color: var(--ink-3);
+    margin: 0 auto;
+    max-width: 420px;
+    line-height: 1.55;
+}
+html[data-theme="dark"] .sub-empty {
+    background: var(--bg);
+    border-color: var(--line);
 }
 .sep-header h4 {
     margin: 0 0 4px 0;
@@ -555,15 +592,33 @@ main:has(.sub-hero-card) .section-title {
     color: var(--ink-3);
     line-height: 1.5;
 }
+@media (max-width: 768px) {
+    .plan-metrics {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 1.25rem 0;
+    }
+    .plan-metrics .sub-metric-box + .sub-metric-box {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+    }
+    .plan-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .plan-footer .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
 @media (max-width: 600px) {
     .sub-layout {
-        gap: 20px;
-        margin-top: 10px;
-        margin-bottom: 28px;
+        gap: 16px;
+        padding: 1.25rem 0 2.5rem;
     }
     .sub-hero-card {
         padding: 18px 14px;
-        border-radius: var(--r-lg);
+        border-radius: 12px;
     }
     .shc-header {
         flex-direction: column;
@@ -590,14 +645,14 @@ main:has(.sub-hero-card) .section-title {
     .shc-price-val {
         font-size: 1.6rem;
     }
-    .sub-metrics-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-        margin-top: 14px !important;
-        margin-bottom: 14px !important;
+    .plan-metrics {
+        grid-template-columns: 1fr !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 14px 0 !important;
     }
     .sub-metric-box {
-        padding: 12px 10px !important;
+        padding: 12px 0 !important;
         gap: 2px !important;
         min-width: 0 !important;
     }
@@ -614,13 +669,13 @@ main:has(.sub-hero-card) .section-title {
         font-size: 0.72rem !important;
         line-height: 1.25 !important;
     }
-    .sub-actions-bar {
+    .plan-footer {
         display: flex;
         flex-direction: column;
         gap: 8px;
         padding-top: 14px;
     }
-    .sub-actions-bar .btn {
+    .plan-footer .btn {
         width: 100% !important;
         text-align: center !important;
         justify-content: center !important;

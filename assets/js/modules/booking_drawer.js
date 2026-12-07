@@ -211,7 +211,7 @@
         var id = link.getAttribute('data-booking-drawer');
         if (!/^\d+$/.test(id)) return;
         e.preventDefault();
-        history.pushState({ [STATE_KEY]: id }, '', link.href);
+        history.pushState({ [STATE_KEY]: id }, '', String(link.href).replace(/#mainContent$/, ''));
         pushedEntry = true;
         open(id, link.href, link);
     });

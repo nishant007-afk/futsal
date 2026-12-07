@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     panel.innerHTML = newPanel.innerHTML;
                     if (pushState) {
                         try {
-                            history.pushState({ dateUrl: targetUrl }, '', targetUrl);
+                            history.pushState({ dateUrl: targetUrl }, '', String(targetUrl).replace(/#mainContent$/, ''));
                         } catch (e) {}
                     }
                     initBookingPanel();

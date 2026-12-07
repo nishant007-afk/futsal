@@ -2,14 +2,21 @@
    Shared runtime loaded on every page: app loader, panels, modals,
    toasts, top bar, cookie consent, scroll helpers. Page-specific modules
    live in assets/js/modules/ and are loaded only where needed. */
-document.addEventListener('DOMContentLoaded', function () {
-    // Redirects land with #mainContent so the browser jumps to <main> on
-    // load (see redirect() in url_flash.php); that jump has already
-    // happened by now, so strip the hash back off the URL instead of
-    // leaving it appended for the whole session.
+/* Redirects land with #mainContent so the browser jumps to <main> on load
+   (see redirect() in url_flash.php); that jump has already happened by the
+   time this deferred script runs, so strip the hash back off the URL
+   instead of leaving it appended for the whole session. Runs immediately
+   (not just on DOMContentLoaded) and again on pageshow, so back/forward
+   cache restores cannot resurrect it either. */
+function stripMainContentHash() {
     if (window.location.hash === '#mainContent') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
     }
+}
+stripMainContentHash();
+window.addEventListener('pageshow', stripMainContentHash);
+document.addEventListener('DOMContentLoaded', function () {
+    stripMainContentHash();
 
     document.querySelectorAll('.has-error input, .has-error textarea, .has-error select').forEach(function (el) {
         el.setAttribute('aria-invalid', 'true');

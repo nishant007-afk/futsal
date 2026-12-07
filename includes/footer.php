@@ -219,6 +219,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
     var currentAbortController = null;
     function swap(box, url, shouldPush) {
         if (!box) return;
+        url = String(url).replace(/#mainContent$/, '');
         var id = box.id;
         if (shouldPush) {
             window.history.pushState({ ajaxBoxId: id }, '', url);

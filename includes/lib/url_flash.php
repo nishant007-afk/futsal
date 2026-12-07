@@ -53,8 +53,12 @@ function grounds_list_url(): string
 
 function redirect(string $path): void
 {
-    // Ensure page scrolls to main content on load, not the bottom
-    if (strpos($path, '#') === false) {
+    // Ensure page scrolls to main content on load, not the bottom.
+    // AJAX requests get no fragment: the address bar is updated by the
+    // caller's history.pushState, and a trailing #mainContent there
+    // would linger in the URL for the rest of the session.
+    $isAjax = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+    if (!$isAjax && strpos($path, '#') === false) {
         $path .= '#mainContent';
     }
     header('Location: ' . base_url($path));

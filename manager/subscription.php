@@ -362,15 +362,23 @@ if ($subNudgeDays >= 0):
 .sub-layout {
     display: flex;
     flex-direction: column;
-    gap: 32px;
-    margin-top: 14px;
-    margin-bottom: 40px;
+    gap: 18px;
+    margin-top: 8px;
+    margin-bottom: 14px;
+}
+/* Slip-scale spacing on this page only (same treatment as the receipt). */
+body:has(.sub-hero-card) .site-footer {
+    margin-top: 10px;
+}
+main:has(.sub-hero-card) .section-title {
+    font-size: 19px !important;
+    margin-bottom: 8px;
 }
 .sub-hero-card {
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: 28px;
+    padding: 18px 20px;
     box-shadow: var(--s1);
 }
 .shc-header {
@@ -378,8 +386,8 @@ if ($subNudgeDays >= 0):
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    padding-bottom: 20px;
+    gap: 10px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
 }
 .shc-badge-group {
@@ -389,7 +397,7 @@ if ($subNudgeDays >= 0):
     flex-wrap: wrap;
 }
 .shc-plan-name {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
     letter-spacing: -0.01em;
@@ -403,7 +411,7 @@ if ($subNudgeDays >= 0):
     gap: 4px;
 }
 .shc-price-val {
-    font-size: 1.75rem;
+    font-size: 1.35rem;
     font-weight: 600;
     color: var(--ink);
     letter-spacing: -0.02em;
@@ -417,18 +425,18 @@ if ($subNudgeDays >= 0):
 .sub-metrics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
-    margin-top: 20px;
-    margin-bottom: 20px;
+    gap: 10px;
+    margin-top: 12px;
+    margin-bottom: 12px;
 }
 .sub-metric-box {
     background: var(--bg-soft);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    padding: 16px;
+    padding: 11px 13px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 .smb-label {
     font-size: 0.8125rem;
@@ -438,7 +446,7 @@ if ($subNudgeDays >= 0):
     color: var(--muted);
 }
 .smb-value {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -452,15 +460,15 @@ if ($subNudgeDays >= 0):
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    padding-top: 18px;
+    padding-top: 12px;
     border-top: 1px solid var(--line);
 }
 .sub-expand-panel {
     background: var(--bg-soft);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    padding: 22px;
-    margin-top: 20px;
+    padding: 16px;
+    margin-top: 14px;
     animation: fadeInTab 0.18s ease;
 }
 /* "I Have Paid" details: reference / date / amount shared by both form variants */
@@ -492,7 +500,7 @@ if ($subNudgeDays >= 0):
 .sub-pay-details input:focus {
     border-color: var(--brand);
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+    box-shadow: none;
 }
 .sub-pay-row {
     display: grid;

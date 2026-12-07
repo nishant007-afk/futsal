@@ -54,6 +54,13 @@ $paidSoFar = min($paidSoFar, $netDue);
 $balance = max(0, $netDue - $paidSoFar);
 $policy = booking_refund_policy($b['booking_date'], $b['start_time'], $paidSoFar);
 
+// A match that has already kicked off can neither be cancelled nor
+// rescheduled — every handler on those paths re-checks this same start
+// clock and rejects — so don't offer either action on finished bookings
+// (the bookings tables already gate Cancel this way).
+$hasStarted = strtotime($b['booking_date'] . ' ' . $b['start_time']) <= time();
+$canChangeBooking = in_array($b['status'], ['confirmed', 'pending'], true) && !$hasStarted;
+
 // Duration calculation
 $startTs = strtotime($b['start_time']);
 $endTs = strtotime($b['end_time']);
@@ -257,7 +264,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
 
                 <div class="bd-card-actions">
-                    <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
+                    <?php if ($canChangeBooking): ?>
                         <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
                             Reschedule booking
                         </a>
@@ -267,7 +274,7 @@ require __DIR__ . '/../includes/header.php';
                         <?php echo $isPaid ? 'Download receipt' : 'View receipt'; ?>
                     </a>
 
-                    <?php if ($b['status'] === 'confirmed' || $b['status'] === 'pending'): ?>
+                    <?php if ($canChangeBooking): ?>
                         <?php if ($me['role'] === 'user'): ?>
                             <?php if ((int)$b['repeat_weeks'] > 1): ?>
                                 <?php echo post_action_form(base_url('my-bookings'), 'cancel_booking', (string)(int)$b['id'], 'Cancel booking', 'btn btn-danger', 'Cancel the weekly series at ' . e($b['ground_name']) . ' (' . (int)$b['repeat_weeks'] . ' bookings)?', 'Cancel booking', ['cancel_series' => '1'], 'Cancel booking?'); ?>

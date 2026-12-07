@@ -98,10 +98,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($needs_otp_verify) {
                     $otp = issue_otp($email, 'login');
-                    $otp_sent = send_otp_mail($email, $otp, 'login');
-                    if (!$otp_sent) {
-                        error_log('OTP email delivery failed for purpose: login');
-                    }
+                    // SMTP takes seconds; send after the redirect response so
+                    // the player lands on the OTP prompt immediately instead
+                    // of staring at the login loader (delivery is logged).
+                    defer_otp_mail($email, $otp, 'login');
                     session_regenerate_id(true);
                     // Never store the OTP in session – verification uses the DB row only.
                     $_SESSION['pending_2fa_login'] = [

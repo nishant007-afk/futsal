@@ -37,7 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('otp-verify');
         }
         $otp = issue_otp($email, 'login');
-        $sent = send_otp_mail($email, $otp, 'login');
+        // Same deferred send as the initial prompt: don't hold the reload
+        // (and the "Sending code..." state) hostage to the SMTP round-trip.
+        defer_otp_mail($email, $otp, 'login');
         $newCount = $resendCount + 1;
 
         // Clear any previous pending 2FA/login session data
@@ -52,16 +54,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'remember_me' => !empty($pending['remember_me']),
         ];
 
-        if ($sent) {
-            if ($newCount === 1) {
-                set_flash('success', 'A fresh code was sent to ' . $email . '.');
-            } elseif ($newCount === 2) {
-                set_flash('success', 'Second code dispatched! If you still don\'t see it, search for "' . $senderEmail . '" in your Spam, Junk, or Promotions folder.');
-            } else {
-                set_flash('success', 'Code #' . ($newCount + 1) . ' dispatched to ' . $email . '. Note that delivery can take up to 30 seconds depending on your email provider.');
-            }
+        if ($newCount === 1) {
+            set_flash('success', 'A fresh code is on its way to ' . $email . '.');
+        } elseif ($newCount === 2) {
+            set_flash('success', 'Second code dispatched! If you still don\'t see it, search for "' . $senderEmail . '" in your Spam, Junk, or Promotions folder.');
         } else {
-            set_flash('error', 'We generated a new security code, but email delivery is blocked by the mail server (Brevo/SMTP). Check server configuration.');
+            set_flash('success', 'Code #' . ($newCount + 1) . ' dispatched to ' . $email . '. Note that delivery can take up to 30 seconds depending on your email provider.');
         }
         redirect('otp-verify');
     } else {

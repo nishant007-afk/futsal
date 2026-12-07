@@ -382,6 +382,37 @@ function send_otp_mail(string $email, string $code, string $purpose): bool
     return send_mail($email, $title, $htmlContent, true);
 }
 
+/**
+ * Send an OTP email after the response has gone to the browser.
+ *
+ * The hand-rolled SMTP conversation takes seconds (15s connect/read
+ * timeouts in the worst case) and must not block the redirect on the
+ * 6th-login OTP prompt: the user sits on the login loader watching
+ * nothing happen. The code is already committed to the DB, so the
+ * browser gets its 302 immediately and the mail follows at shutdown;
+ * a delivery failure is logged exactly as the synchronous path did.
+ * Only call sites whose UX does not branch on the send result may use
+ * this (login OTP + its resend); security flows that confirm delivery
+ * to the user stay synchronous.
+ */
+function defer_otp_mail(string $email, string $code, string $purpose): void
+{
+    ignore_user_abort(true);
+    register_shutdown_function(function () use ($email, $code, $purpose) {
+        if (function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        } else {
+            while (ob_get_level() > 0) {
+                @ob_end_flush();
+            }
+            @flush();
+        }
+        if (!send_otp_mail($email, $code, $purpose)) {
+            error_log('OTP email delivery failed for purpose: ' . $purpose);
+        }
+    });
+}
+
 function otp_purpose_verb(string $purpose): string
 {
     switch ($purpose) {

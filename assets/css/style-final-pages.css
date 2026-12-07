@@ -1480,14 +1480,19 @@ html[data-theme="dark"] .ty-ref-sub strong {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   gap: 12px;
-  align-items: end;
+  align-items: start;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
 .walkin-time-row .walkin-duration-chips {
   margin-top: 0;
-  padding-bottom: 6px;
+  height: 44px;
+}
+.walkin-time-row .walkin-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 @media (max-width: 640px) {
   .walkin-time-row {
@@ -1495,7 +1500,6 @@ html[data-theme="dark"] .ty-ref-sub strong {
   }
   .walkin-time-row .walkin-duration-chips {
     grid-column: 1 / -1;
-    padding-bottom: 0;
   }
 }
 .walkin-slot-btn {

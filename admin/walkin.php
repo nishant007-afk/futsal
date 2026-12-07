@@ -529,19 +529,22 @@ require __DIR__ . '/../includes/header.php';
                 <div class="walkin-time-row">
                     <div class="form-group<?php echo isset($errors['start_time']) ? ' has-error' : ''; ?>">
                         <label for="wStartTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">Start Time <span class="req">*</span></label>
-                        <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
+                        <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
                         <?php if (isset($errors['start_time'])): ?><p class="field-error"><?php echo e($errors['start_time']); ?></p><?php endif; ?>
                     </div>
                     <div class="form-group<?php echo isset($errors['end_time']) ? ' has-error' : ''; ?>">
                         <label for="wEndTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">End Time <span class="req">*</span></label>
-                        <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
+                        <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:600; font-size:0.9rem;" onchange="recalculatePrice();">
                         <?php if (isset($errors['end_time'])): ?><p class="field-error"><?php echo e($errors['end_time']); ?></p><?php endif; ?>
                     </div>
-                    <div class="walkin-duration-chips">
-                        <button type="button" class="walkin-chip" onclick="setDuration(1);">1 Hour</button>
-                        <button type="button" class="walkin-chip" onclick="setDuration(1.5);">1.5 Hours</button>
-                        <button type="button" class="walkin-chip" onclick="setDuration(2);">2 Hours</button>
-                        <button type="button" class="walkin-chip" onclick="setDuration(3);">3 Hours</button>
+                    <div>
+                        <span style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">Duration</span>
+                        <div class="walkin-duration-chips">
+                            <button type="button" class="walkin-chip" onclick="setDuration(1);">1 Hour</button>
+                            <button type="button" class="walkin-chip" onclick="setDuration(1.5);">1.5 Hours</button>
+                            <button type="button" class="walkin-chip" onclick="setDuration(2);">2 Hours</button>
+                            <button type="button" class="walkin-chip" onclick="setDuration(3);">3 Hours</button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -45,19 +45,9 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="receipt-details">
             <div class="receipt-row">
-                <span>Match date</span>
-                <strong><?php echo e(date('l, M j, Y', strtotime($booking['booking_date']))); ?></strong>
+                <span>Match</span>
+                <strong><?php echo e(date('l, M j, Y', strtotime($booking['booking_date']))); ?> &middot; <?php echo e(substr($booking['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($booking['end_time'], 0, 5)); ?></strong>
             </div>
-            <div class="receipt-row">
-                <span>Kickoff time</span>
-                <strong><?php echo e(substr($booking['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($booking['end_time'], 0, 5)); ?></strong>
-            </div>
-            <?php $ownerLabel = ground_owner_label($booking); if ($ownerLabel !== ''): ?>
-                <div class="receipt-row">
-                    <span>Managed by</span>
-                    <strong><?php echo e($ownerLabel); ?></strong>
-                </div>
-            <?php endif; ?>
             <div class="receipt-row">
                 <span>Booking total</span>
                 <strong>Rs <?php echo number_format((float)$booking['total_price'], 2); ?></strong>
@@ -98,61 +88,11 @@ require __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </div>
 
-        <?php if ($booking['status'] !== 'cancelled'):
-            $matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$booking['id'])));
-        ?>
-        <div class="receipt-share-box">
-            <h4><i class="fa-solid fa-users"></i> Invite teammates</h4>
-            <div class="bd-link-copy-row">
-                <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="receiptInviteInput" class="bd-copy-field">
-                <button type="button" class="bd-copy-btn" id="receiptCopyBtn">
-                    <span id="receiptCopyLabel">Copy link</span>
-                </button>
-            </div>
-        </div>
-        <?php endif; ?>
-
         <div class="receipt-actions">
             <a href="<?php echo base_url('booking/' . (int)$booking['id'] . '/receipt-pdf'); ?>" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download receipt (PDF)</a>
-            <a href="<?php echo base_url('my-bookings'); ?>" class="btn btn-ghost">My bookings</a>
-            <?php if ((int)$booking['user_id'] === (int)$_SESSION['user_id']
-                && $booking['status'] === 'confirmed'
-                && strtotime($booking['booking_date'] . ' ' . $booking['start_time']) < time()): ?>
-                <a href="<?php echo base_url('courts/' . $booking['ground_id']); ?>" class="btn btn-success"><i class="fa-solid fa-star"></i> Rate this court</a>
-            <?php endif; ?>
         </div>
 
     </div>
 </div>
-
-<script>
-(function () {
-    function copyReceiptInviteLink() {
-        var input = document.getElementById('receiptInviteInput');
-        if (!input) return;
-        var text = input.value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(onCopied).catch(function () { fallback(); });
-        } else {
-            fallback();
-        }
-        function fallback() {
-            try { input.select(); document.execCommand('copy'); onCopied(); } catch (e) {}
-        }
-        function onCopied() {
-            var label = document.getElementById('receiptCopyLabel');
-            if (label) label.textContent = 'Copied';
-            setTimeout(function () {
-                if (label) label.textContent = 'Copy link';
-            }, 2200);
-        }
-    }
-
-    var input = document.getElementById('receiptInviteInput');
-    var btn = document.getElementById('receiptCopyBtn');
-    if (input) input.addEventListener('click', function () { input.select(); });
-    if (btn) btn.addEventListener('click', copyReceiptInviteLink);
-})();
-</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -3446,12 +3446,13 @@ body.contact-page .prose h2 {
   color: #0f172a;
 }
 
-/* 6. SECTION 2: INVITE TEAMMATES — lives inside the schedule card.
-   One bordered box (like the checkout promo row): the container carries
-   the only border/fill, the field is transparent inside it, and Copy
-   is a filled brand pill. Scoped to .bd-card so the receipt page's
-   share row keeps its own .receipt-share-box styling. */
-.bd-card .bd-link-copy-row {
+/* 6. SECTION 2: INVITE TEAMMATES — lives inside the schedule card (and
+   is reused on the receipt page). One bordered box (like the checkout
+   promo row): the container carries the only border/fill, the field is
+   transparent inside it, and Copy is a filled brand pill. The receipt
+   page's print styles (.receipt-share-box in style.css) still win in
+   print via !important. */
+.bd-link-copy-row {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -3463,12 +3464,12 @@ body.contact-page .prose h2 {
   box-sizing: border-box;
 }
 
-.bd-card .bd-link-copy-row:focus-within {
+.bd-link-copy-row:focus-within {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
 }
 
-.bd-card .bd-copy-field {
+.bd-copy-field {
   flex: 1;
   min-width: 0;
   height: auto;
@@ -3483,7 +3484,7 @@ body.contact-page .prose h2 {
   box-sizing: border-box;
 }
 
-.bd-card .bd-copy-btn {
+.bd-copy-btn {
   background: var(--brand);
   border: 1px solid var(--brand);
   border-radius: var(--r-sm);
@@ -3499,7 +3500,7 @@ body.contact-page .prose h2 {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.bd-card .bd-copy-btn:hover {
+.bd-copy-btn:hover {
   background: var(--brand-600);
   border-color: var(--brand-600);
 }
@@ -3874,17 +3875,17 @@ html[data-theme="dark"] .bd-btn-secondary {
 html[data-theme="dark"] .bd-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
 }
-html[data-theme="dark"] .bd-card .bd-copy-field {
+html[data-theme="dark"] .bd-copy-field {
   color: #f0fdf4;
 }
-html[data-theme="dark"] .bd-card .bd-copy-btn {
+html[data-theme="dark"] .bd-copy-btn {
   background: var(--brand);
   border-color: var(--brand);
   /* Dark primary pattern (see promo Apply): near-black text on the
      bright mint fill, not glowing white. */
   color: var(--page);
 }
-html[data-theme="dark"] .bd-card .bd-copy-btn:hover {
+html[data-theme="dark"] .bd-copy-btn:hover {
   background: var(--brand-600);
   border-color: var(--brand-600);
 }

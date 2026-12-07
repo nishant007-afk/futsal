@@ -2806,19 +2806,8 @@ body.panel-open::after {
   z-index: 1101 !important;
 }
 
-/* Cookie notice backdrop blur */
-body.cookie-open::before,
-body:has(.cookie-banner.show)::before {
-  content: "" !important;
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 195 !important;
-  background: rgba(6, 12, 9, 0.25) !important;
-  backdrop-filter: blur(4px) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
-  pointer-events: none !important;
-  animation: fadeIn 0.3s ease !important;
-}
+/* No cookie backdrop blur: the banner alone is enough - blurring the
+   whole page behind it hid the hero search fields on first mobile visit. */
 
 .cookie-banner {
   z-index: 200 !important;
@@ -2837,10 +2826,7 @@ html[data-theme="dark"] body.panel-open::after {
   background: rgba(0, 0, 0, 0.45) !important;
 }
 
-html[data-theme="dark"] body.cookie-open::before,
-html[data-theme="dark"] body:has(.cookie-banner.show)::before {
-  background: rgba(0, 0, 0, 0.45) !important;
-}
+
 
 /* =========================================================
  MOBILE PROFILE POPUP WIDTH & EMAIL CONTAINMENT POLISH

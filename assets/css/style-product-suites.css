@@ -2917,9 +2917,33 @@ main:has(.promo-stats) .form-card h3 {
   margin-bottom: 10px;
 }
 /* One divided strip instead of three separate pale boxes. */
+/* Align the two columns on the same first row: the form card's heading
+   sits 19px below the layout top (1px border + 18px padding), so the
+   bare right column gets the same inset instead of the legacy 28px
+   heading/search margins from the page-local styles. */
+main:has(.promo-stats) .promos-list-head {
+  align-items: flex-start;
+  padding-top: 19px;
+  margin-bottom: 12px;
+}
+main:has(.promo-stats) .promos-list-head .block-title {
+  margin: 0;
+  font-size: 17px;
+}
+main:has(.promo-stats) .promo-search {
+  margin-top: 0;
+}
+@media (max-width: 1100px) {
+  main:has(.promo-stats) .promos-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main:has(.promo-stats) .promos-list-head {
+    padding-top: 0;
+  }
+}
 main:has(.promo-stats) .promo-stats {
   gap: 0;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r-md);

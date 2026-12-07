@@ -2328,8 +2328,14 @@ html[data-theme="dark"] .bell-head-count {
   max-width: 500px;
   width: 100%;
   margin: 0 auto;
-  padding: 20px 0 36px;
+  padding: 20px 0 12px;
   overflow-x: hidden;
+}
+
+/* Sit the slip closer to the footer on this page only (the global footer
+   carries a 40px top margin for full-page layouts). */
+body:has(.receipt-wrap) .site-footer {
+  margin-top: 10px;
 }
 
 .receipt-card {
@@ -2477,7 +2483,7 @@ html[data-theme="dark"] .bell-head-count {
 
 @media (max-width: 640px) {
   .receipt-wrap {
-    padding: 18px 0 28px;
+    padding: 18px 0 16px;
   }
   .receipt-card {
     padding: 24px 16px 24px;

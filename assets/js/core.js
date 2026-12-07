@@ -3199,16 +3199,15 @@ document.addEventListener('DOMContentLoaded', function () {
             trigger.setAttribute('aria-expanded', 'true');
             setParentZIndex(true);
 
-            // Viewport boundary check: open downwards if there is sufficient space below;
-            // only flip to dropup if bottom space is restricted (< 280px) and there is more space above.
+            // Always open downwards, like a native select. When the viewport
+            // bottom is closer than the menu's full height, cap the menu to
+            // the space available (it scrolls internally) instead of flipping
+            // above the trigger — an upward menu covers the field it belongs
+            // to and reads as broken.
+            wrapper.classList.remove('is-dropup');
             const rect = wrapper.getBoundingClientRect();
             const spaceBelow = window.innerHeight - rect.bottom;
-            const spaceAbove = rect.top;
-            if (spaceBelow < 280 && spaceAbove > spaceBelow) {
-                wrapper.classList.add('is-dropup');
-            } else {
-                wrapper.classList.remove('is-dropup');
-            }
+            dropdown.style.maxHeight = spaceBelow < 288 ? Math.max(120, spaceBelow - 12) + 'px' : '';
 
             // Right boundary check
             const menuWidth = Math.min(Math.max(rect.width, 220), 320);

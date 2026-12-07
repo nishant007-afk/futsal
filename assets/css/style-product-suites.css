@@ -2746,6 +2746,10 @@ html[data-theme="dark"] .filter-reset-link:not(.is-active):hover {
   .manager-filters-grid .search-field {
     height: 38px;
   }
+  /* Court names outgrow the compact trigger; let its menu breathe. */
+  .manager-filters-grid .filter-group:has(#fGround) .gs-select-dropdown {
+    min-width: 220px;
+  }
   .courts-toolbar:has(.manager-filters-grid) {
     padding: 10px 12px;
   }

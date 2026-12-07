@@ -2901,7 +2901,7 @@ main:has(.promo-stats) .page-title {
   font-size: 24px !important;
 }
 main:has(.promo-stats) .page-head {
-  margin-bottom: 10px;
+  margin-bottom: 18px !important;
   padding: 10px 0 2px !important;
 }
 /* Promos page density: slimmer stat boxes, tighter form card, and table

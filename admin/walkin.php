@@ -459,19 +459,11 @@ require __DIR__ . '/../includes/header.php';
             <div class="walkin-type-selector">
                 <label class="walkin-type-card <?php echo ($old['booking_type'] ?? 'walkin') === 'walkin' ? 'is-active' : ''; ?>" id="cardTypeWalkin">
                     <input type="radio" name="booking_type" value="walkin" <?php echo ($old['booking_type'] ?? 'walkin') === 'walkin' ? 'checked' : ''; ?> style="display:none;" onchange="updateBookingType('walkin');">
-                    <div class="walkin-type-icon"><i class="fa-solid fa-user-group"></i></div>
-                    <div>
-                        <div class="walkin-type-label">Walk-in Player / Team</div>
-                        <div class="walkin-type-desc">On-site or phone customer booking with payment</div>
-                    </div>
+                    <span class="walkin-type-label"><i class="fa-solid fa-user-group" aria-hidden="true"></i>Walk-in Player / Team</span>
                 </label>
                 <label class="walkin-type-card <?php echo ($old['booking_type'] ?? '') === 'maintenance' ? 'is-active' : ''; ?>" id="cardTypeMaint">
                     <input type="radio" name="booking_type" value="maintenance" <?php echo ($old['booking_type'] ?? '') === 'maintenance' ? 'checked' : ''; ?> style="display:none;" onchange="updateBookingType('maintenance');">
-                    <div class="walkin-type-icon"><i class="fa-solid fa-wrench"></i></div>
-                    <div>
-                        <div class="walkin-type-label">Court Hold / Maintenance</div>
-                        <div class="walkin-type-desc">Reserve slot for turf upkeep, training, or lights</div>
-                    </div>
+                    <span class="walkin-type-label"><i class="fa-solid fa-wrench" aria-hidden="true"></i>Court Hold / Maintenance</span>
                 </label>
             </div>
 
@@ -535,33 +527,25 @@ require __DIR__ . '/../includes/header.php';
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
-            </div>
-
-            <!-- Time Pickers & Quick Duration -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:12px;">
-                <div class="form-group<?php echo isset($errors['start_time']) ? ' has-error' : ''; ?>">
-                    <label for="wStartTime" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Start Time <span class="req">*</span></label>
-                    <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
-                    <?php if (isset($errors['start_time'])): ?><p class="field-error"><?php echo e($errors['start_time']); ?></p><?php endif; ?>
-                </div>
-
-                <div class="form-group<?php echo isset($errors['end_time']) ? ' has-error' : ''; ?>">
-                    <label for="wEndTime" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">End Time <span class="req">*</span></label>
-                    <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
-                    <?php if (isset($errors['end_time'])): ?><p class="field-error"><?php echo e($errors['end_time']); ?></p><?php endif; ?>
-                </div>
-            </div>
-
-            <div style="margin-bottom:16px;">
-                <span style="font-size:0.8rem; font-weight:600; color:var(--muted); margin-right:8px;">Quick Duration:</span>
-                <div class="walkin-duration-chips" style="display:inline-flex;">
-                    <button type="button" class="walkin-chip" onclick="setDuration(1);">1 Hour</button>
-                    <button type="button" class="walkin-chip" onclick="setDuration(1.5);">1.5 Hours</button>
-                    <button type="button" class="walkin-chip" onclick="setDuration(2);">2 Hours</button>
-                    <button type="button" class="walkin-chip" onclick="setDuration(3);">3 Hours</button>
+                <div class="walkin-time-row">
+                    <div class="form-group<?php echo isset($errors['start_time']) ? ' has-error' : ''; ?>">
+                        <label for="wStartTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">Start Time <span class="req">*</span></label>
+                        <input type="time" id="wStartTime" name="start_time" value="<?php echo e(substr($old['start_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
+                        <?php if (isset($errors['start_time'])): ?><p class="field-error"><?php echo e($errors['start_time']); ?></p><?php endif; ?>
+                    </div>
+                    <div class="form-group<?php echo isset($errors['end_time']) ? ' has-error' : ''; ?>">
+                        <label for="wEndTime" style="font-size:0.78rem; font-weight:700; margin-bottom:4px; display:block;">End Time <span class="req">*</span></label>
+                        <input type="time" id="wEndTime" name="end_time" value="<?php echo e(substr($old['end_time'] ?? '', 0, 5)); ?>" required class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg-soft); font-weight:700; font-size:1rem;" onchange="recalculatePrice();">
+                        <?php if (isset($errors['end_time'])): ?><p class="field-error"><?php echo e($errors['end_time']); ?></p><?php endif; ?>
+                    </div>
+                    <div class="walkin-duration-chips">
+                        <button type="button" class="walkin-chip" onclick="setDuration(1);">1 Hour</button>
+                        <button type="button" class="walkin-chip" onclick="setDuration(1.5);">1.5 Hours</button>
+                        <button type="button" class="walkin-chip" onclick="setDuration(2);">2 Hours</button>
+                        <button type="button" class="walkin-chip" onclick="setDuration(3);">3 Hours</button>
+                    </div>
                 </div>
             </div>
-
             <!-- SECTION 2: Customer Info OR Maintenance Notes -->
             <div id="sectionCustomer">
                 <div class="walkin-section-title" style="margin:0 0 10px;">
@@ -695,11 +679,6 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <!-- Quick Help Card -->
-        <div style="margin-top:12px; padding:14px; background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--r); font-size:0.82rem; color:var(--muted); line-height:1.6;">
-            <strong style="color:var(--ink); display:block; margin-bottom:6px;"><i class="fa-solid fa-circle-info" style="color:var(--brand); margin-right:4px;"></i> Admin Booking Guidelines</strong>
-            Admin bookings reserve court slots platform-wide across GoalSpace to prevent duplicate reservations. Bookings generate an <strong>ADM-</strong> or <strong>MAINT-</strong> reference code and appear in the system registry.
-        </div>
     </div>
 </div>
 <?php endif; ?>

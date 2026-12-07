@@ -15,18 +15,11 @@ $isSetup = $sub && empty($sub['setup_paid_at']);
 $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?? 0);
 ?>
 
-<div class="page-head dash-page-head">
-    <a href="<?php echo base_url('manager/subscription'); ?>" class="page-back-arrow" data-back aria-label="Back to subscription"><i class="fa-solid fa-arrow-left"></i></a>
-    <div class="dash-head-main">
-        <div>
-            <h1 class="page-title">Pay subscription</h1>
-        </div>
-    </div>
-</div>
-
-<?php if (!empty(get_flash())): render_inline(get_flash()); endif; ?>
-
 <div class="subpay-wrap">
+    <a href="<?php echo base_url('manager/subscription'); ?>" class="subpay-back"><i class="fa-solid fa-arrow-left"></i> Back to subscription</a>
+    <h1 class="page-title">Pay subscription</h1>
+
+    <?php if (!empty(get_flash())): render_inline(get_flash()); endif; ?>
     <?php if (!$sub): ?>
         <div class="empty reveal">
             <span class="big"><i class="fa-solid fa-receipt"></i></span>
@@ -43,10 +36,12 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
             <p class="subpay-context">
                 <?php if ($isSetup): ?>
                     One-time onboarding fee to activate your courts.
+                <?php elseif (!empty($sub['period_end']) && $sub['period_end'] < date('Y-m-d')): ?>
+                    Renews your venue partner tier for 30 days. Previous period ended <?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>.
                 <?php elseif (!empty($sub['period_end'])): ?>
-                    Renews your venue partner tier for the next month. Current period ends <?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>.
+                    Renews your venue partner tier for 30 days. Current period ends <?php echo e(date('M j, Y', strtotime($sub['period_end']))); ?>.
                 <?php else: ?>
-                    Monthly venue partner tier fee.
+                    Renews your venue partner tier for 30 days.
                 <?php endif; ?>
             </p>
 
@@ -54,22 +49,23 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
             <div class="payment-methods-grid">
                 <div class="pay-method-card">
                     <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
-                    <p class="pm-data">ID: <code>9800000000</code>
+                    <div class="pm-row"><span>ID: <code>9800000000</code></span>
                         <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy eSewa / Khalti ID"><i class="fa-solid fa-copy"></i> Copy</button>
-                    </p>
+                    </div>
                     <p class="pm-note">Name: GoalSpace Sports Pvt. Ltd.</p>
                 </div>
                 <div class="pay-method-card">
                     <div class="pm-head"><i class="fa-solid fa-building-columns text-emerald"></i> <strong>Bank transfer</strong></div>
                     <p class="pm-data">Global IME Bank &middot; Current A/C</p>
-                    <p class="pm-note">A/C: <code>01201010009988</code>
+                    <div class="pm-row"><span>A/C: <code>01201010009988</code></span>
                         <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="01201010009988" aria-label="Copy bank account number"><i class="fa-solid fa-copy"></i> Copy</button>
-                     &middot; Kathmandu Branch</p>
+                    </div>
+                    <p class="pm-note">Kathmandu Branch</p>
                 </div>
             </div>
             <p class="subpay-note">Mention your court or manager name in the remarks. Confirmation usually takes under 2 hours.</p>
 
-            <h3 class="subpay-h">2. Confirm your payment</h3>
+            <h3 class="subpay-h subpay-h--step2">2. Confirm your payment</h3>
             <form method="post" action="" class="sep-form" novalidate>
                 <?php echo csrf_field(); ?>
                 <div class="sub-pay-details">
@@ -92,12 +88,12 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
                     </div>
                 </div>
                 <?php if ($isSetup): ?>
-                    <button type="submit" name="request_setup_payment" value="1" class="btn btn-primary">
-                        <i class="fa-solid fa-file-invoice-dollar"></i> Submit setup fee notification
+                    <button type="submit" name="request_setup_payment" value="1" class="btn btn-primary subpay-submit">
+                        <i class="fa-solid fa-check"></i> Submit setup fee notification
                     </button>
                 <?php else: ?>
-                    <button type="submit" name="request_renew" value="1" class="btn btn-primary">
-                        <i class="fa-solid fa-calendar-check"></i> Submit renewal notification
+                    <button type="submit" name="request_renew" value="1" class="btn btn-primary subpay-submit">
+                        <i class="fa-solid fa-check"></i> Submit renewal notification
                     </button>
                 <?php endif; ?>
             </form>
@@ -107,27 +103,41 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
 
 <style>
 .page-title { font-size: 24px !important; }
-.subpay-wrap { max-width: 640px; margin: 6px auto 36px; padding: 0 16px; }
+.subpay-wrap { max-width: 640px; margin: 2.5rem auto 5rem; padding: 0 1.25rem; }
+.subpay-back { color: #4b5563; font-size: 0.875rem; margin-bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.375rem; text-decoration: none; font-weight: 600; }
+.subpay-back:hover { color: var(--brand-700); text-decoration: underline; }
+html[data-theme="dark"] .subpay-back { color: var(--ink-3); }
 .subpay-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--s1); padding: 22px 24px; }
-.subpay-amount-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.subpay-amount-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; }
+html[data-theme="dark"] .subpay-amount-row { border-bottom-color: var(--line); }
 .subpay-amount-label { font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .subpay-amount-val { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .subpay-context { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); }
 .subpay-h { font-size: 15px; font-weight: 700; color: var(--ink); margin: 22px 0 10px; }
-.subpay-note { font-size: 12.5px; color: var(--ink-3); margin: 10px 0 0; }
-.payment-methods-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.pay-method-card { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-md); padding: 13px 15px; font-size: 0.85rem; }
-.pm-head { margin-bottom: 6px; font-size: 0.95rem; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.subpay-h--step2 { border-top: 1px solid #f1f5f9; margin-top: 1.75rem; padding-top: 1.75rem; }
+html[data-theme="dark"] .subpay-h--step2 { border-top-color: var(--line); }
+.subpay-note { font-size: 0.8125rem; color: var(--ink-3); margin: 10px 0 0; }
+.payment-methods-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pay-method-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; font-size: 0.85rem; }
+html[data-theme="dark"] .pay-method-card { background: var(--bg-soft); border-color: var(--line); }
+.pm-head { margin-bottom: 6px; font-size: 0.95rem; color: var(--ink); display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; }
 .pm-data { margin: 0 0 4px 0; font-weight: 600; color: var(--ink); }
+.pm-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0 0 4px 0; font-weight: 600; color: var(--ink); }
 .pm-note { margin: 0; color: var(--ink-3); font-size: 0.8rem; }
-.sub-copy-btn { margin-left: 6px; vertical-align: middle; }
-.sub-pay-details { margin-bottom: 16px; max-width: 480px; }
+.sub-copy-btn { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+.sub-pay-details { margin-bottom: 16px; }
 .sub-pay-details .form-group { margin-bottom: 12px; }
 .sub-pay-details label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: var(--ink); }
 .sub-pay-details input { width: 100%; height: 42px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; }
 .sub-pay-details input:focus { border-color: var(--brand); outline: none; box-shadow: none; }
-.sub-pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 480px) { .sub-pay-row { grid-template-columns: 1fr; } }
+.sub-pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.subpay-submit { width: 100%; justify-content: center; padding: 0.85rem 1.25rem; margin-top: 1.5rem; }
+@media (max-width: 600px) {
+    .payment-methods-grid { grid-template-columns: 1fr; }
+    .sub-pay-row { grid-template-columns: 1fr; }
+    .pm-row code { font-size: 0.78rem; }
+    .pm-row span { min-width: 0; }
+}
 </style>
 
 <script>

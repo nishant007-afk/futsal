@@ -839,23 +839,23 @@ if ($grounds) {
 /* Stats bar in My Courts */
 .courts-stat-strip {
     display: flex;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 12px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
 }
 .cs-stat-item {
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    padding: 14px 20px;
+    padding: 10px 16px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 140px;
     flex: 1;
 }
 .cs-stat-val {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--ink);
     letter-spacing: -0.015em;

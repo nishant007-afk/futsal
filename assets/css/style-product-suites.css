@@ -2852,6 +2852,50 @@ main:has(.manager-filters-grid) .bk-sort-row {
   margin: 6px 0 8px;
 }
 
+/* Same compressed stack on the other list/dashboard pages: smaller page
+   titles + stat cards wherever a .stat-grid sits above the content, and
+   slim toolbars/38px controls on the admin bookings + users lists. */
+main:has(.stat-grid) .page-title,
+main:has(.dash-kpis) .page-title,
+main:has(#bookingsResults) .page-title,
+main:has(#usersResults) .page-title,
+main:has(#myBookingsResults) .page-title,
+main:has(.courts-stat-strip) .page-title {
+  font-size: 24px !important;
+}
+main:has(.stat-grid) .dash-page-head,
+main:has(.dash-kpis) .dash-page-head,
+main:has(#bookingsResults) .dash-page-head,
+main:has(#usersResults) .dash-page-head,
+main:has(#myBookingsResults) .dash-page-head {
+  margin-bottom: 10px;
+  padding: 10px 0 2px !important;
+}
+main:has(.stat-grid) .stat-grid {
+  margin: 0 0 10px !important;
+}
+main:has(.stat-grid) .stat {
+  padding: 11px 14px;
+}
+main:has(.stat-grid) .stat h3 {
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+main:has(.stat-grid) .stat-amount {
+  font-size: 19px !important;
+}
+main:has(.stat-grid) .stat .muted {
+  font-size: 11.5px;
+}
+main:has(#bookingsResults) .courts-toolbar,
+main:has(#usersResults) .courts-toolbar {
+  padding: 10px 12px;
+}
+main:has(#bookingsResults) .courts-search .search-field,
+main:has(#usersResults) .courts-search .search-field {
+  height: 38px;
+}
+
 /* Stat Cards Typography & Sub-status Truncation Fix */
 .stat-sub-val {
   font-size: 16px !important;

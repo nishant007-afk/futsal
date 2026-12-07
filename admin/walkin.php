@@ -501,7 +501,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <!-- Interactive Slot Grid -->
-            <div style="background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--r); padding:16px; margin-bottom:20px;">
+            <div class="walkin-slots-panel">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <span style="font-size:0.88rem; font-weight:700;"><i class="fa-solid fa-clock" style="color:var(--brand); margin-right:6px;"></i>Court Availability Schedule</span>
                     <span id="slotHelperBadge" class="badge badge-neutral" style="font-size:0.75rem;">Click an open slot to auto-fill times</span>
@@ -638,9 +638,6 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:14px;">
-                <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline">Cancel</a>
-            </div>
         </form>
     </div>
 
@@ -691,7 +688,7 @@ require __DIR__ . '/../includes/header.php';
                 <strong id="sumBalance">Rs 0</strong>
             </div>
 
-            <div style="margin-top:20px;">
+            <div style="margin-top:14px;">
                 <button type="submit" form="walkinForm" id="walkinSubmitBtn" class="btn btn-primary btn-block" data-confirm="Create this booking?" data-confirm-title="Create booking" style="width:100%; height:46px; font-weight:700;">
                     <i class="fa-solid fa-check"></i> Complete Reservation
                 </button>
@@ -699,7 +696,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <!-- Quick Help Card -->
-        <div style="margin-top:20px; padding:18px; background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--r); font-size:0.82rem; color:var(--muted); line-height:1.6;">
+        <div style="margin-top:12px; padding:14px; background:var(--bg-soft); border:1px solid var(--line); border-radius:var(--r); font-size:0.82rem; color:var(--muted); line-height:1.6;">
             <strong style="color:var(--ink); display:block; margin-bottom:6px;"><i class="fa-solid fa-circle-info" style="color:var(--brand); margin-right:4px;"></i> Admin Booking Guidelines</strong>
             Admin bookings reserve court slots platform-wide across GoalSpace to prevent duplicate reservations. Bookings generate an <strong>ADM-</strong> or <strong>MAINT-</strong> reference code and appear in the system registry.
         </div>
@@ -736,7 +733,6 @@ require __DIR__ . '/../includes/header.php';
                             <td data-label="Court">
                                 <div class="mbt-court">
                                     <strong><?php echo e($rw['ground_name']); ?></strong>
-                                    <span class="muted"><i class="fa-solid fa-receipt"></i> <?php echo e($rw['booking_ref']); ?></span>
                                 </div>
                             </td>
                             <td data-label="Date &amp; Time"><?php echo date('M j', strtotime($rw['booking_date'])); ?> &middot; <?php echo substr($rw['start_time'], 0, 5); ?> - <?php echo substr($rw['end_time'], 0, 5); ?></td>

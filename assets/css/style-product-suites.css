@@ -2862,7 +2862,8 @@ main:has(#usersResults) .page-title,
 main:has(#myBookingsResults) .page-title,
 main:has(.courts-stat-strip) .page-title,
 main:has(.sub-invoices-section) .page-title,
-main:has(.court-editor-container) .page-title {
+main:has(.court-editor-container) .page-title,
+main:has(.walkin-layout) .page-title {
   font-size: 24px !important;
 }
 main:has(.stat-grid) .dash-page-head,

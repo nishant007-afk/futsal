@@ -25,13 +25,13 @@ function ground_cover(int $ground_id): ?string
     }
     $fallbacks = [
         'ground_1_1a30c2b8d92a.webp',
-        'court_brastad_arena.jpg',
-        'court_arena_lights.jpg',
-        'court_night_floodlights.jpg',
-        'court_moody_turf.jpg',
-        'court_nike_field.jpg',
-        'court_indoor_futsal.jpg',
-        'court_pistas_futsal.jpg'
+        'court_brastad_arena.webp',
+        'court_arena_lights.webp',
+        'court_night_floodlights.webp',
+        'court_moody_turf.webp',
+        'court_nike_field.webp',
+        'court_indoor_futsal.webp',
+        'court_pistas_futsal.webp'
     ];
     return $fallbacks[$ground_id % count($fallbacks)];
 }
@@ -41,13 +41,13 @@ function ground_stock_images(): array
 {
     return [
         'ground_1_1a30c2b8d92a.webp',
-        'court_brastad_arena.jpg',
-        'court_arena_lights.jpg',
-        'court_night_floodlights.jpg',
-        'court_moody_turf.jpg',
-        'court_nike_field.jpg',
-        'court_indoor_futsal.jpg',
-        'court_pistas_futsal.jpg'
+        'court_brastad_arena.webp',
+        'court_arena_lights.webp',
+        'court_night_floodlights.webp',
+        'court_moody_turf.webp',
+        'court_nike_field.webp',
+        'court_indoor_futsal.webp',
+        'court_pistas_futsal.webp'
     ];
 }
 
@@ -158,13 +158,13 @@ function preload_ground_cards(array $groundIds): void
     }
     $fallbacks = [
         'ground_1_1a30c2b8d92a.webp',
-        'court_brastad_arena.jpg',
-        'court_arena_lights.jpg',
-        'court_night_floodlights.jpg',
-        'court_moody_turf.jpg',
-        'court_nike_field.jpg',
-        'court_indoor_futsal.jpg',
-        'court_pistas_futsal.jpg'
+        'court_brastad_arena.webp',
+        'court_arena_lights.webp',
+        'court_night_floodlights.webp',
+        'court_moody_turf.webp',
+        'court_nike_field.webp',
+        'court_indoor_futsal.webp',
+        'court_pistas_futsal.webp'
     ];
     foreach ($ids as $gid) {
         if (!isset($covers[$gid]) || empty($covers[$gid])) {

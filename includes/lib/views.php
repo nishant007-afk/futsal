@@ -102,9 +102,9 @@ function ground_card_html(array $ground, array|string|null $availability = null,
     <div class="card <?php echo $full ? 'card-full' : ''; ?><?php echo $extraClass !== '' ? ' ' . e($extraClass) : ''; ?>" data-city="<?php echo e($features['city']); ?>" data-href="<?php echo base_url('courts/' . (int)$ground['id']); ?>">
         <div class="card-img">
             <?php if ($cover): ?>
-                <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($cover)); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false" data-fallback-src="<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>">
+                <img src="<?php echo base_url('uploads/grounds/' . rawurlencode($cover)); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false" data-fallback-src="<?php echo base_url('uploads/grounds/court_brastad_arena.webp'); ?>">
             <?php else: ?>
-                <img src="<?php echo base_url('uploads/grounds/court_brastad_arena.jpg'); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false">
+                <img src="<?php echo base_url('uploads/grounds/court_brastad_arena.webp'); ?>" alt="<?php echo e($ground['name']); ?>" class="card-cover" loading="lazy" decoding="async" draggable="false">
             <?php endif; ?>
             <?php if (is_logged_in()): ?>
                 <button type="button"

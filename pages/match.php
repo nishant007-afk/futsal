@@ -60,7 +60,7 @@ $state = in_array($stateParam, ['open_guest', 'open_member', 'joined', 'declined
 
 /* Hero values. */
 $cover = ground_cover((int)$b['ground_id']);
-$coverUrl = $cover ? base_url('uploads/grounds/' . rawurlencode($cover)) : base_url('uploads/grounds/court_brastad_arena.jpg');
+$coverUrl = $cover ? base_url('uploads/grounds/' . rawurlencode($cover)) : base_url('uploads/grounds/court_brastad_arena.webp');
 
 $venueLine = !empty($b['address']) ? $b['address'] : $b['location'];
 $courtName = !empty($b['court_number']) ? $b['court_number'] : 'Pitch 1';

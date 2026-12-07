@@ -58,9 +58,9 @@ if ($editing) {
 }
 if (empty($previewImages)) {
     $previewImages = [
-        base_url('uploads/grounds/court_brastad_arena.jpg'),
-        base_url('uploads/grounds/court_night_floodlights.jpg'),
-        base_url('uploads/grounds/court_match_action.jpg')
+        base_url('uploads/grounds/court_brastad_arena.webp'),
+        base_url('uploads/grounds/court_night_floodlights.webp'),
+        base_url('uploads/grounds/court_match_action.webp')
     ];
 }
 $firstImage = $previewImages[0];
@@ -156,7 +156,7 @@ if ($grounds) {
         <?php foreach ($grounds as $g): ?>
             <?php
             $gcover = ground_cover((int)$g['id']);
-            $coverUrl = $gcover ? base_url('uploads/grounds/' . rawurlencode($gcover)) : base_url('uploads/grounds/court_brastad_arena.jpg');
+            $coverUrl = $gcover ? base_url('uploads/grounds/' . rawurlencode($gcover)) : base_url('uploads/grounds/court_brastad_arena.webp');
             $galleryCount = count(ground_images((int)$g['id']));
 
             // Delete confirm: name the court and what cascades with it.

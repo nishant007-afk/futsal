@@ -232,7 +232,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_block'])) {
     set_flash('success', $nowBlocked
         ? date('D, M j', strtotime($blockDate)) . ' is now blocked — players can\'t book it.'
         : date('D, M j', strtotime($blockDate)) . ' is unblocked and bookable again.');
-    redirect_self();
+    // JS-off form round-trip: land back on the Blocked tab, not Details
+    // (redirect_self() resubmits the POST URL, which carries no fragment).
+    redirect('manager/grounds?edit=' . $groundId . '#blocked');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ground_core'])) {

@@ -135,6 +135,19 @@
   padding: 0 0 8px;
 }
 
+/* The injected page's two-column grid is viewport-driven (>=900px), but the
+   drawer is only ~560px wide: inside the drawer the payment column got
+   squeezed to ~170px and its buttons overflowed the panel edge. Stack to
+   one column here regardless of viewport width. */
+.bdrawer-body .bd-main-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.bdrawer-body .bd-col-right {
+  position: static;
+}
+
 .bdrawer-body .bd-back-link,
 .bdrawer-body .page-back-arrow {
   display: none;

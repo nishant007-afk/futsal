@@ -652,8 +652,6 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <a href="<?php echo e(qs_url('admin/settlements', ['history' => '1', 'page' => ''])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Payment history</a>
             <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('feeConfigModal').style.display='flex'"><i class="fa-solid fa-gear"></i> Edit fees</button>
-            <a href="<?php echo e($exportUrl(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo e($exportUrl(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         <?php endif; ?>
     </div>
 </div>
@@ -721,6 +719,8 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($search !== '' || $billingFilter !== ''): ?>
                     <a href="<?php echo e(base_url('admin/settlements')); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
+                <a href="<?php echo e($exportUrl(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+                <a href="<?php echo e($exportUrl(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             </div>
         </div>
     </form>

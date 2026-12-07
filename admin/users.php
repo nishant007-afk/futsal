@@ -219,8 +219,6 @@ require __DIR__ . '/../includes/header.php';
                     <?php echo $totalUsers; ?> user<?php echo $totalUsers === 1 ? '' : 's'; ?>
                 <?php endif; ?>
             </span>
-            <a href="<?php echo base_url('admin/users?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
-            <a href="<?php echo base_url('admin/users?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
         </div>
     </div>
 </div>
@@ -247,6 +245,8 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($search !== '' || $roleFilter !== '' || $f_from !== '' || $f_to !== ''): ?>
                     <a href="<?php echo base_url('admin/users'); ?>" class="btn btn-outline btn-sm">Clear</a>
                 <?php endif; ?>
+                <a href="<?php echo base_url('admin/users?' . build_users_query(['export_excel' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-excel"></i> Export Excel</a>
+                <a href="<?php echo base_url('admin/users?' . build_users_query(['export' => 1])); ?>" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
             </div>
         </div>
     </form>

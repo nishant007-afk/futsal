@@ -737,9 +737,6 @@ require __DIR__ . '/../includes/header.php';
 
             <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:14px;">
                 <a href="<?php echo base_url('manager/bookings'); ?>" class="btn btn-outline">Cancel</a>
-                <button type="submit" id="walkinSubmitBtn" class="btn btn-primary" style="padding:10px 24px;"
-                        data-confirm="Create this walk-in booking? The player gets a confirmation email."
-                        data-confirm-title="Create walk-in booking?"><i class="fa-solid fa-check"></i> Confirm Reservation</button>
             </div>
         </form>
     </div>
@@ -797,9 +794,11 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div style="margin-top:20px;">
-                <!-- Routes through the main submit button so the same confirmation
-                     prompt and the same submit lock apply to both entry points. -->
-                <button type="button" class="btn btn-primary btn-block" onclick="document.getElementById('walkinSubmitBtn').click();" style="width:100%; height:46px; font-weight:700;">
+                <!-- The single submitter for the form (associated via form=):
+                     same confirmation prompt and submit lock as before. -->
+                <button type="submit" form="walkinForm" id="walkinSubmitBtn" class="btn btn-primary btn-block"
+                        data-confirm="Create this walk-in booking? The player gets a confirmation email."
+                        data-confirm-title="Create walk-in booking?" style="width:100%; height:46px; font-weight:700;">
                     <i class="fa-solid fa-check"></i> Complete Reservation
                 </button>
             </div>
@@ -1253,7 +1252,7 @@ function validateTimes() {
     if (!form) return;
 
     function lockSubmitButtons() {
-        Array.prototype.forEach.call(form.querySelectorAll('button[type="submit"], input[type="submit"]'), function (b) {
+        Array.prototype.forEach.call(document.querySelectorAll('#walkinForm button[type="submit"], #walkinForm input[type="submit"], button[form="walkinForm"]'), function (b) {
             b.disabled = true;
         });
     }

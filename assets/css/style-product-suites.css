@@ -2897,6 +2897,13 @@ main:has(#bookingsResults) .courts-search .search-field,
 main:has(#usersResults) .courts-search .search-field {
   height: 38px;
 }
+main:has(.promo-stats) .page-title {
+  font-size: 24px !important;
+}
+main:has(.promo-stats) .page-head {
+  margin-bottom: 10px;
+  padding: 10px 0 2px !important;
+}
 
 /* Stat Cards Typography & Sub-status Truncation Fix */
 .stat-sub-val {

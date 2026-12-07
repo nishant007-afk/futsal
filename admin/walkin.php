@@ -640,7 +640,6 @@ require __DIR__ . '/../includes/header.php';
 
             <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:14px;">
                 <a href="<?php echo base_url('admin/bookings'); ?>" class="btn btn-outline">Cancel</a>
-                <button type="submit" id="walkinSubmitBtn" class="btn btn-primary" style="padding:10px 24px;" data-confirm="Create this booking?" data-confirm-title="Create booking"><i class="fa-solid fa-check"></i> Confirm Reservation</button>
             </div>
         </form>
     </div>
@@ -693,7 +692,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <div style="margin-top:20px;">
-                <button type="button" class="btn btn-primary btn-block" onclick="document.getElementById('walkinSubmitBtn').click();" style="width:100%; height:46px; font-weight:700;">
+                <button type="submit" form="walkinForm" id="walkinSubmitBtn" class="btn btn-primary btn-block" data-confirm="Create this booking?" data-confirm-title="Create booking" style="width:100%; height:46px; font-weight:700;">
                     <i class="fa-solid fa-check"></i> Complete Reservation
                 </button>
             </div>
@@ -1114,14 +1113,14 @@ walkinForm.addEventListener('submit', function (e) {
     // the same booking twice.
     var form = this;
     setTimeout(function () {
-        form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+        document.querySelectorAll('#walkinForm button[type="submit"], button[form="walkinForm"]').forEach(function (b) { b.disabled = true; });
     }, 0);
 });
 
 // The main submit button carries data-confirm, and the confirm modal submits
 // the form natively (no submit event fires) — validate at click time instead.
 document.addEventListener('click', function (e) {
-    var btn = e.target.closest ? e.target.closest('#walkinForm button[type="submit"][data-confirm]') : null;
+    var btn = e.target.closest ? e.target.closest('#walkinForm button[type="submit"][data-confirm], button[form="walkinForm"][data-confirm]') : null;
     if (btn && !validateWalkinTimes()) {
         e.preventDefault();
         e.stopPropagation();
@@ -1135,7 +1134,7 @@ document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('[data-modal-ok]')) {
         setTimeout(function () {
             walkinForm.dataset.busy = '1';
-            walkinForm.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+            document.querySelectorAll('#walkinForm button[type="submit"], button[form="walkinForm"]').forEach(function (b) { b.disabled = true; });
         }, 0);
     }
 }, true);

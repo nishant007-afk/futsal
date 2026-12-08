@@ -29,69 +29,6 @@ foreach ($activeRows as $r) {
     }
 }
 
-// How many courts still have at least one free slot today, and which slot
-// periods are actually bookable (a court that closes at 22:00 has no night slots)
-$periodFree = ['morning' => false, 'afternoon' => false, 'evening' => false, 'night' => false];
-$periodWindows = ['morning' => [360, 720], 'afternoon' => [720, 1020], 'evening' => [1020, 1320], 'night' => [1320, 1800]];
-$today = date('Y-m-d');
-$todayGrounds = $conn->query('SELECT id, open_time, close_time, slot_interval FROM grounds WHERE is_active = 1')->fetch_all(MYSQLI_ASSOC);
-if ($todayGrounds) {
-    $tids = array_map(fn($g) => (int)$g['id'], $todayGrounds);
-    $ph = implode(',', array_fill(0, count($tids), '?'));
-    $taken = [];
-    $bs = $conn->prepare("SELECT ground_id, start_time FROM bookings WHERE booking_date = ? AND status != 'cancelled' AND ground_id IN ($ph)");
-    $bs->bind_param('s' . str_repeat('i', count($tids)), $today, ...$tids);
-    $bs->execute();
-    $bsRes = $bs->get_result();
-    while ($bsRes && ($row = $bsRes->fetch_assoc())) {
-        $taken[(int)$row['ground_id']][(string)$row['start_time']] = true;
-    }
-    $bs->close();
-    $blocked = [];
-    $bds = $conn->prepare("SELECT ground_id FROM blocked_dates WHERE block_date = ? AND ground_id IN ($ph)");
-    $bds->bind_param('s' . str_repeat('i', count($tids)), $today, ...$tids);
-    $bds->execute();
-    $bdsRes = $bds->get_result();
-    while ($bdsRes && ($row = $bdsRes->fetch_assoc())) {
-        $blocked[(int)$row['ground_id']] = true;
-    }
-    $bds->close();
-    foreach ($todayGrounds as $tg) {
-        if (isset($blocked[(int)$tg['id']])) {
-            continue;
-        }
-        $gid = (int)$tg['id'];
-        $open = (int)substr($tg['open_time'], 0, 2) * 60 + (int)substr($tg['open_time'], 3, 2);
-        $close = (int)substr($tg['close_time'], 0, 2) * 60 + (int)substr($tg['close_time'], 3, 2);
-        $interval = max(15, (int)$tg['slot_interval']);
-        for ($t = $open; $t + $interval <= $close; $t += $interval) {
-            $startKey = sprintf('%02d:%02d:00', intdiv($t, 60), $t % 60);
-            if (isset($taken[$gid][$startKey])) {
-                continue;
-            }
-            foreach ($periodWindows as $pName => $win) {
-                if ($t >= $win[0] && $t < $win[1]) {
-                    $periodFree[$pName] = true;
-                }
-            }
-        }
-    }
-}
-
-// Default slot = the period containing the next upcoming hour, but only when
-// venues can actually be booked in it; otherwise fall back to "Any time".
-$nowMin = (int)date('H') * 60 + (int)date('i');
-$ceilMin = (int)(ceil(($nowMin + 1) / 60) * 60);
-if ($ceilMin >= 360 && $ceilMin < 720) {
-    $candidateSlot = 'morning';
-} elseif ($ceilMin >= 720 && $ceilMin < 1020) {
-    $candidateSlot = 'afternoon';
-} elseif ($ceilMin >= 1020 && $ceilMin < 1320) {
-    $candidateSlot = 'evening';
-} else {
-    $candidateSlot = 'night';
-}
-$defaultSlot = $periodFree[$candidateSlot] ? $candidateSlot : '';
 
 // Compute city counts for quick filter pills
 $cityCounts = ['all' => count($gridGrounds), 'Kathmandu' => 0, 'Lalitpur' => 0, 'Bhaktapur' => 0];
@@ -184,10 +121,10 @@ foreach ($gridGrounds as $g) {
                     <div class="hqs-control">
                         <select id="hqsSlot" name="slot" class="hqs-select">
                             <option value="">Any time</option>
-                            <option value="morning" <?php echo $defaultSlot === 'morning' ? 'selected' : ''; ?>>Morning (06:00 - 12:00)</option>
-                            <option value="afternoon" <?php echo $defaultSlot === 'afternoon' ? 'selected' : ''; ?>>Afternoon (12:00 - 17:00)</option>
-                            <option value="evening" <?php echo $defaultSlot === 'evening' ? 'selected' : ''; ?>>Evening (17:00 - 22:00)</option>
-                            <option value="night" <?php echo $defaultSlot === 'night' ? 'selected' : ''; ?>>Late Night (22:00 - 06:00)</option>
+                            <option value="morning">Morning (06:00 - 12:00)</option>
+                            <option value="afternoon">Afternoon (12:00 - 17:00)</option>
+                            <option value="evening">Evening (17:00 - 22:00)</option>
+                            <option value="night">Late Night (22:00 - 06:00)</option>
                         </select>
                     </div>
                 </div>

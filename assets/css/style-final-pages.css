@@ -4041,7 +4041,7 @@ html[data-theme="dark"] .msg-close:hover {
 
 /* Cookie consent banner */
 html[data-theme="dark"] .cookie-banner {
-  background: #0d1a13 !important;
+  background: rgba(13, 26, 19, 0.84) !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6) !important;
 }

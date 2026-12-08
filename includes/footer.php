@@ -72,7 +72,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
     <i class="fa-solid fa-cookie-bite cookie-icon"></i>
     <div class="cookie-text">
         <strong>Cookie notice</strong>
-        <p>Only the essentials: staying signed in, remembering your choices, and keeping your bookings secure. No ads, no third-party tracking. Read our <a href="<?php echo base_url('privacy'); ?>">Privacy Policy</a>.</p>
+        <p>Essential cookies only, to keep you signed in. No ads or tracking. <a href="<?php echo base_url('privacy'); ?>">Privacy Policy</a></p>
     </div>
     <div class="cookie-actions">
         <button type="button" class="btn btn-ghost btn-sm" id="cookieDecline">Not now</button>

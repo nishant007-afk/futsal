@@ -290,7 +290,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
     </form>
-    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults'); ?>
+    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults', false); ?>
 </div>
 
 <?php /* Bulk cancel. Structure: the bulk form wraps ONLY the results area - the

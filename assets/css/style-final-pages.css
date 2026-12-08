@@ -1366,6 +1366,13 @@ html[data-theme="dark"] .ty-ref-sub strong {
 .admin-bookings-toolbar .courts-search-main--4 {
   grid-template-columns: minmax(0, 1fr) auto !important;
 }
+.admin-bookings-toolbar .date-range-bar {
+  margin: 8px 0 0;
+  padding-bottom: 8px;
+}
+main:has(.admin-bookings-toolbar) .admin-bk-viewbar {
+  margin-top: 10px;
+}
 
 /* ============ STANDALONE WALK-IN BOOKING PAGE ============ */
 .walkin-layout {

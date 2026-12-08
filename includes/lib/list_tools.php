@@ -199,7 +199,7 @@ function filter_rows_by_date(array $rows, string $field, string $from, string $t
  * Toolbar HTML: preset chips (All / Today / 7 / 30 days) + custom from/to inputs.
  * $urlFor: callable(array $over): string
  */
-function date_range_toolbar(callable $urlFor, string $from, string $to, string $range, string $ajaxTarget = ''): string
+function date_range_toolbar(callable $urlFor, string $from, string $to, string $range, string $ajaxTarget = '', bool $showCustom = true): string
 {
     $today = date('Y-m-d');
     if ($range === 'today') { $from = $today; $to = $today; }
@@ -225,6 +225,7 @@ function date_range_toolbar(callable $urlFor, string $from, string $to, string $
             . '>' . e($label) . '</a>';
     }
     $h .= '</div>';
+    if ($showCustom) {
     $h .= '<form method="get" action="' . e($urlFor([])) . '" class="date-range-form">';
     // carry current sort/tab params that are not range-related
     foreach ($_GET as $k => $v) {
@@ -245,6 +246,8 @@ function date_range_toolbar(callable $urlFor, string $from, string $to, string $
     if ($isSet) {
         $h .= '<a href="' . e($urlFor(['range' => '', 'from' => '', 'to' => ''])) . '" class="btn btn-outline btn-sm">Clear</a>';
     }
-    $h .= '</form></div>';
+    $h .= '</form>';
+    }
+    $h .= '</div>';
     return $h;
 }

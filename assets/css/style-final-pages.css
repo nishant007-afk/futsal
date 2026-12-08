@@ -2746,11 +2746,30 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   }
 }
 
-/* Mid-size windows: the slot field is too narrow for period + full range
-   together (Late Night clipped mid-character), so show the range alone. */
-@media (min-width: 769px) and (max-width: 1280px) {
-  .hero-quick-search .hqs-field-slot .gs-label-period {
+/* The slot field is too narrow for period + full range together (Late Night
+   clipped mid-character at every width, since the hero form has a fixed max
+   width). Keep the period visible and abbreviate the range instead: period
+   only on tablet widths, period + short range ("10pm-6am") above that. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .hero-quick-search .hqs-field-slot .gs-label-time,
+  .hero-quick-search .hqs-field-slot .gs-label-time-short {
     display: none !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  .hero-quick-search .hqs-field-slot .gs-label-time {
+    display: none !important;
+  }
+
+  .hero-quick-search .hqs-field-slot .gs-label-time-short {
+    display: inline !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+  }
+
+  .hero-quick-search .hqs-field-slot .gs-select-label {
+    font-size: 13px !important;
   }
 }
 

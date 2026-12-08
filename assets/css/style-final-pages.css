@@ -1366,9 +1366,19 @@ html[data-theme="dark"] .ty-ref-sub strong {
 .admin-bookings-toolbar .courts-search-main--4 {
   grid-template-columns: minmax(0, 1fr) auto !important;
 }
-.admin-bookings-toolbar .date-range-bar {
-  margin: 8px 0 0;
-  padding-bottom: 8px;
+/* Date presets sit in the view-tabs row as secondary chips, so the page
+   has one filter row instead of two stacked pill rows. */
+main:has(.admin-bookings-toolbar) .admin-bk-viewbar .date-range-bar {
+  border-bottom: none;
+  margin: 0;
+  padding-bottom: 0;
+}
+main:has(.admin-bookings-toolbar) .admin-bk-viewbar .date-range-chips .view-tab {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+main:has(.admin-bookings-toolbar) .admin-bk-viewbar .admin-sort {
+  margin-left: auto;
 }
 main:has(.admin-bookings-toolbar) .admin-bk-viewbar {
   margin-top: 10px;

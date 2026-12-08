@@ -290,7 +290,6 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
     </form>
-    <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults', false); ?>
 </div>
 
 <?php /* Bulk cancel. Structure: the bulk form wraps ONLY the results area - the
@@ -323,6 +322,7 @@ require __DIR__ . '/../includes/header.php';
                 <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo $unpaidCount; ?>)</a>
                 <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $pastCount; ?>)</a>
             </div>
+            <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults', false); ?>
             <?php if ($totalRows > 0): ?>
                 <?php $sortLabels = ['date' => 'Date', 'player' => 'Player', 'court' => 'Court', 'total' => 'Total']; ?>
                 <div class="admin-sort" role="group" aria-label="Sort bookings">

@@ -2865,8 +2865,22 @@ body.panel-open::after {
   z-index: 1101 !important;
 }
 
-/* No cookie backdrop blur: the banner alone is enough - blurring the
-   whole page behind it hid the hero search fields on first mobile visit. */
+/* Cookie notice: blur the whole page behind the banner (the banner card
+   itself stays solid and sharp above the overlay). */
+body.cookie-open::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 199 !important;
+  background: rgba(6, 12, 9, 0.18) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  pointer-events: none !important;
+}
+
+html[data-theme="dark"] body.cookie-open::before {
+  background: rgba(0, 0, 0, 0.35) !important;
+}
 
 .cookie-banner {
   z-index: 200 !important;
@@ -4041,7 +4055,7 @@ html[data-theme="dark"] .msg-close:hover {
 
 /* Cookie consent banner */
 html[data-theme="dark"] .cookie-banner {
-  background: rgba(13, 26, 19, 0.84) !important;
+  background: #0d1a13 !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6) !important;
 }

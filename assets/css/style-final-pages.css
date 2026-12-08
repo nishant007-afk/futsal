@@ -2734,7 +2734,7 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   display: none;
 }
 
-@media (max-width: 379px) {
+@media (max-width: 430px) {
   .hqs-field-slot .gs-label-time {
     display: none !important;
   }
@@ -2743,6 +2743,14 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
     display: inline !important;
     white-space: nowrap !important;
     font-size: 12px !important;
+  }
+}
+
+/* Mid-size windows: the slot field is too narrow for period + full range
+   together (Late Night clipped mid-character), so show the range alone. */
+@media (min-width: 769px) and (max-width: 1280px) {
+  .hero-quick-search .hqs-field-slot .gs-label-period {
+    display: none !important;
   }
 }
 

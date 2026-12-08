@@ -1842,10 +1842,10 @@ html[data-theme="dark"] .faq-item[open] {
 /* Thinner Desktop Search Bar positioned cleanly INSIDE Hero */
 .hero-quick-search {
   display: grid !important;
-  grid-template-columns: 1.05fr 0.95fr 1.5fr auto !important;
+  grid-template-columns: 1.1fr 0.95fr 1.35fr auto !important;
   align-items: center !important;
   gap: 8px !important;
-  max-width: 880px !important;
+  max-width: 840px !important;
   width: 100% !important;
   background: rgba(255, 255, 255, 0.98) !important;
   border: 1px solid rgba(255, 255, 255, 0.9) !important;

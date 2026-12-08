@@ -124,7 +124,7 @@ foreach ($gridGrounds as $g) {
                             <option value="morning">Morning (06:00 - 12:00)</option>
                             <option value="afternoon">Afternoon (12:00 - 17:00)</option>
                             <option value="evening">Evening (17:00 - 22:00)</option>
-                            <option value="night">Late Night (22:00 - 06:00)</option>
+                            <option value="night">Night (22:00 - 06:00)</option>
                         </select>
                     </div>
                 </div>

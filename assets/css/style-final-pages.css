@@ -2734,6 +2734,21 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   display: none;
 }
 
+/* Tablet widths: reclaim padding so the full period + range label fits
+   in the slot field without shrinking its font. */
+@media (min-width: 769px) and (max-width: 900px) {
+  .hero-quick-search {
+    padding-left: 12px !important;
+    padding-right: 6px !important;
+    gap: 6px !important;
+  }
+
+  .hero-quick-search .hqs-field {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+}
+
 @media (max-width: 430px) {
   .hqs-field-slot .gs-label-time {
     display: none !important;
@@ -2746,32 +2761,7 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   }
 }
 
-/* The slot field is too narrow for period + full range together (Late Night
-   clipped mid-character at every width, since the hero form has a fixed max
-   width). Keep the period visible and abbreviate the range instead: period
-   only on tablet widths, period + short range ("10pm-6am") above that. */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .hero-quick-search .hqs-field-slot .gs-label-time,
-  .hero-quick-search .hqs-field-slot .gs-label-time-short {
-    display: none !important;
-  }
-}
 
-@media (min-width: 1025px) {
-  .hero-quick-search .hqs-field-slot .gs-label-time {
-    display: none !important;
-  }
-
-  .hero-quick-search .hqs-field-slot .gs-label-time-short {
-    display: inline !important;
-    white-space: nowrap !important;
-    font-size: 12px !important;
-  }
-
-  .hero-quick-search .hqs-field-slot .gs-select-label {
-    font-size: 13px !important;
-  }
-}
 
 @media (max-width: 340px) {
   .hero-quick-search .hqs-field-date .hqs-input {

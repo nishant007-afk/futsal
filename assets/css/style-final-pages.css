@@ -1361,6 +1361,12 @@ html[data-theme="dark"] .ty-ref-sub strong {
   }
 }
 
+/* Admin bookings toolbar slimmed to search + exports (status/payment
+   filtering lives in the view tabs below). */
+.admin-bookings-toolbar .courts-search-main--4 {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+
 /* ============ STANDALONE WALK-IN BOOKING PAGE ============ */
 .walkin-layout {
   display: grid;

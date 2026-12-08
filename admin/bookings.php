@@ -281,24 +281,6 @@ require __DIR__ . '/../includes/header.php';
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="text" id="adminSearch" name="search" placeholder="Search court, player, manager, reference" value="<?php echo e($f_search); ?>" autocomplete="off" aria-label="Search bookings">
             </div>
-            <div class="search-field">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <select id="fStatus" name="status" aria-label="Filter by status">
-                    <option value="">All statuses</option>
-                    <option value="confirmed" <?php echo $f_status === 'confirmed' ? 'selected' : ''; ?>>Confirmed</option>
-                    <option value="pending" <?php echo $f_status === 'pending' ? 'selected' : ''; ?>>Pending</option>
-                    <option value="cancelled" <?php echo $f_status === 'cancelled' ? 'selected' : ''; ?>>Cancelled</option>
-                </select>
-            </div>
-            <div class="search-field">
-                <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
-                <select id="fPayment" name="payment" aria-label="Filter by payment">
-                    <option value="">Any payment</option>
-                    <option value="unpaid" <?php echo $f_payment === 'unpaid' ? 'selected' : ''; ?>>Unpaid</option>
-                    <option value="partial" <?php echo $f_payment === 'partial' ? 'selected' : ''; ?>>Partial</option>
-                    <option value="paid" <?php echo $f_payment === 'paid' ? 'selected' : ''; ?>>Paid</option>
-                </select>
-            </div>
             <div class="toolbar-actions">
                 <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export_excel=1'); ?>" class="toolbar-export"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</a>
                 <a href="<?php echo base_url('admin/bookings?' . $exportQs . 'export=1'); ?>" class="toolbar-export"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</a>

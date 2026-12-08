@@ -3567,6 +3567,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (isLink) {
                     // Modified / new-tab / download clicks keep native behaviour.
                     if (!plainClick || newTab || downloadable) return;
+                    // AJAX-handled links (data-ajax-link) swap the results in
+                    // place via the footer live-filter handler; forcing a
+                    // navigation here would reload the whole page over it.
+                    // Just slide the glider and let that handler work.
+                    if (item.hasAttribute('data-ajax-link')) {
+                        setTimeout(function() { move(item, false); }, 0);
+                        return;
+                    }
                     if (item.classList.contains('active')) return;
 
                     // Server-rendered tab: slide the glider to the clicked pill,

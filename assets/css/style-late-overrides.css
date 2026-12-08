@@ -2242,8 +2242,18 @@ html[data-theme="dark"] .faq-item[open] {
     right: auto !important;
     width: max-content !important;
     min-width: 100% !important;
-    max-width: min(180px, calc(100vw - 20px)) !important;
+    max-width: min(232px, calc(100vw - 20px)) !important;
+    max-height: 300px !important;
     transform-origin: top left !important;
+  }
+
+  /* Slot options stay on one line in this dropdown, so all five fit
+     without an internal scroller. */
+  .hero-quick-search .hqs-field-slot .gs-select-option-text {
+    flex-direction: row !important;
+    align-items: baseline !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
   }
 
   .hero-quick-search .gs-select-option {

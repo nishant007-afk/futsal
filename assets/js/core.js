@@ -1728,12 +1728,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.body.classList.add('cookie-open');
                 document.documentElement.classList.add('cookie-open');
                 if (typeof syncPopupScrollLock === 'function') syncPopupScrollLock();
+                var acceptBtn = document.getElementById('cookieAccept');
+                if (acceptBtn) acceptBtn.focus({ preventScroll: true });
             }, 600);
         }
         const accept = document.getElementById('cookieAccept');
         const decline = document.getElementById('cookieDecline');
         if (accept) accept.addEventListener('click', function () { consent('accepted'); });
         if (decline) decline.addEventListener('click', function () { consent('declined'); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && cookieBanner.classList.contains('show')) consent('declined');
+        });
     }
 
     const toasts = document.querySelectorAll('.toast');

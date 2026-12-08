@@ -4537,7 +4537,7 @@ html[data-theme="dark"] .notice a.notice-action:hover {
   z-index: 200;
   transform: translate(-50%, 140%);
   width: 90%;
-  max-width: 700px;
+  max-width: 740px;
   display: flex;
   gap: 14px;
   align-items: flex-start;
@@ -4545,7 +4545,7 @@ html[data-theme="dark"] .notice a.notice-action:hover {
   border: 1px solid var(--line-2);
   border-radius: var(--r-lg);
   box-shadow: 0 20px 60px rgba(11, 26, 18, 0.18);
-  padding: 20px 24px 20px;
+  padding: 16px 20px;
   opacity: 0;
   transition:
     transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1),
@@ -4564,7 +4564,7 @@ html[data-theme="dark"] .notice a.notice-action:hover {
   display: grid;
   place-items: center;
   border-radius: var(--r-md);
-  font-size: 14px;
+  font-size: 19px;
   color: var(--role-dark, var(--brand-700));
   background: var(--role-soft, var(--brand-soft));
 }

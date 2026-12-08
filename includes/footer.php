@@ -68,11 +68,11 @@ $active = basename($_SERVER['SCRIPT_NAME']);
 
 <?php if (!is_logged_in()): ?>
 <!-- Cookie consent for guests only -->
-<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Cookie consent">
-    <i class="fa-solid fa-cookie-bite cookie-icon"></i>
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Cookie consent" aria-describedby="cookieText">
+    <i class="fa-solid fa-cookie-bite cookie-icon" aria-hidden="true"></i>
     <div class="cookie-text">
         <strong>Cookie notice</strong>
-        <p>Essential cookies only, to keep you signed in. No ads or tracking. <a href="<?php echo base_url('privacy'); ?>">Privacy Policy</a></p>
+        <p id="cookieText">Essential cookies only, to keep you signed in. No ads or tracking. <a href="<?php echo base_url('privacy'); ?>">Privacy Policy</a></p>
     </div>
     <div class="cookie-actions">
         <button type="button" class="btn btn-ghost btn-sm" id="cookieDecline">Not now</button>

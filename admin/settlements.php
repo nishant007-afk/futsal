@@ -598,44 +598,60 @@ require __DIR__ . '/../includes/header.php';
     margin-right: 0 !important;
 }
 
-/* Override any mobile grid disruptions specifically for settlements table */
+/* Phones: stack each row as a labelled card (same pattern as the other
+   admin tables) instead of forcing a wide horizontally-scrolling table. */
 @media (max-width: 720px) {
     .table-wrap.settlements-table-wrap {
-        overflow-x: auto !important;
-        display: block !important;
-        border: 1px solid var(--line) !important;
-        background: var(--bg) !important;
-        border-radius: var(--r-md) !important;
-    }
-    .settlements-table {
-        min-width: 920px !important;
-        width: 100% !important;
-    }
-    .settlements-table thead {
-        display: table-header-group !important;
-    }
-    .settlements-table tbody tr:not(.is-hidden):not([hidden]) {
-        display: table-row !important;
-        grid-template-columns: none !important;
-        gap: 0 !important;
-        padding: 0 !important;
+        overflow: visible !important;
         border: none !important;
         background: transparent !important;
+        box-shadow: none !important;
+    }
+    .settlements-table,
+    .settlements-table tbody {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    .settlements-table thead {
+        display: none !important;
+    }
+    .settlements-table tbody tr:not(.is-hidden):not([hidden]) {
+        display: block !important;
+        border: 1px solid var(--line) !important;
+        border-radius: var(--r-md) !important;
+        background: var(--bg) !important;
+        padding: 12px 14px !important;
+        margin: 0 0 12px !important;
     }
     .settlements-table tbody tr.is-hidden,
     .settlements-table tbody tr[hidden] {
         display: none !important;
     }
     .settlements-table td {
-        display: table-cell !important;
-        padding: 12px 16px !important;
-        border-bottom: 1px solid var(--line) !important;
-        white-space: nowrap !important;
-        word-break: keep-all !important;
-        overflow-wrap: normal !important;
+        display: block !important;
+        padding: 5px 0 !important;
+        border-bottom: 1px dashed var(--line) !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        text-align: left !important;
+    }
+    .settlements-table td:last-child {
+        border-bottom: none !important;
     }
     .settlements-table td::before {
-        display: none !important;
+        content: attr(data-label);
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-3);
+        margin-bottom: 2px;
+    }
+    .settlements-table td.sm-actions-col {
+        padding-top: 10px !important;
     }
 }
 </style>

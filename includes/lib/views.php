@@ -113,6 +113,7 @@ function ground_card_html(array $ground, array|string|null $availability = null,
                         data-ground-name="<?php echo e($ground['name']); ?>"
                         data-url="<?php echo base_url('ajax/favorite.php'); ?>"
                         aria-label="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
+                        aria-pressed="<?php echo favorite_exists((int)$ground['id']) ? 'true' : 'false'; ?>"
                         title="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
                         data-saved="<?php echo favorite_exists((int)$ground['id']) ? '1' : '0'; ?>">
                     <i class="fa-heart <?php echo favorite_exists((int)$ground['id']) ? 'fa-solid' : 'fa-regular'; ?>" aria-hidden="true"></i>
@@ -292,7 +293,7 @@ function settings_sidebar(string $active): void
     <nav class="stg-sidebar" aria-label="Settings navigation">
         <div class="stg-sidebar-head">
             <a href="<?php echo base_url('profile'); ?>" class="page-back-arrow" aria-label="Back to profile"><i class="fa-solid fa-arrow-left"></i></a>
-            <h1>Settings</h1>
+            <p class="stg-sidebar-title">Settings</p>
         </div>
         <a href="<?php echo base_url('profile'); ?>" class="stg-sidebar-user">
             <span class="stg-sidebar-avatar">

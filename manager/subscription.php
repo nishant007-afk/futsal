@@ -149,7 +149,7 @@ if ($subNudgeDays >= 0):
                     <?php else: ?>
                         <div class="form-group mb-12">
                             <label>Amount to pay</label>
-                            <input type="text" value="<?php echo format_price((float)$sub['monthly_fee']); ?> (1 Month Extension)" disabled>
+                            <input type="text" value="<?php echo format_price((float)$sub['monthly_fee']); ?> (1 Month Extension)" disabled aria-label="Extension amount">
                         </div>
                         <button type="submit" name="request_renew" value="1" class="btn btn-primary">
                             <i class="fa-solid fa-calendar-check"></i> Submit renewal notification

@@ -183,7 +183,7 @@ require __DIR__ . '/../includes/header.php';
                     <div class="bd-card-divider"></div>
                     <h3 class="bd-card-title">Invite teammates</h3>
                     <div class="bd-link-copy-row">
-                        <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="bdInviteInput" class="bd-copy-field">
+                        <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="bdInviteInput" class="bd-copy-field" aria-label="Invite link">
                         <button type="button" class="bd-copy-btn" id="bdCopyBtn">
                             <span id="bdCopyLabel">Copy link</span>
                         </button>

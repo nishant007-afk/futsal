@@ -129,7 +129,7 @@ foreach ($gridGrounds as $g) {
                     </div>
                 </div>
                 <div class="hqs-submit">
-                    <button type="submit" class="btn btn-primary hqs-btn">
+                    <button type="submit" class="btn btn-primary hqs-btn" aria-label="Search courts">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <span class="hqs-btn-label">Find courts</span>
                     </button>

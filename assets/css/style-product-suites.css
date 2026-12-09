@@ -2863,7 +2863,31 @@ main:has(#myBookingsResults) .page-title,
 main:has(.courts-stat-strip) .page-title,
 main:has(.sub-invoices-section) .page-title,
 main:has(.court-editor-container) .page-title,
-main:has(.walkin-layout) .page-title {
+main:has(.walkin-layout) .page-title,
+main:has(.favorites-head) .page-title,
+main:has(.notif-body) .page-title,
+main:has(.pfl) .page-title,
+main:has(.stg-layout) .page-title,
+main:has(.courts-table) .page-title,
+main:has(.subtabs[aria-label="Refund status"]) .page-title,
+main:has(.msgcards) .page-title {
+  font-size: 24px !important;
+}
+/* Auth utility links: keep a comfortable tap height (WCAG 2.5.8). */
+.auth-forgot-link,
+.auth-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+/* Pages whose heading carries no .page-title class get the same size. */
+main:has(.settings-page-head) h1,
+main:has(.subtabs[aria-label="Broadcast type"]) h1,
+main:has(.admin-legal-list) h1,
+main:has(.announce-layout) h1,
+main:has(.admin-page-body) h1,
+main:has(.page-top) h1 {
   font-size: 24px !important;
 }
 main:has(.stat-grid) .dash-page-head,

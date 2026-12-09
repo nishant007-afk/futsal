@@ -2880,6 +2880,11 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.disabled = true;
         btn.setAttribute('data-saved', String(nextSaved));
         btn.classList.toggle('saved', nextSaved === 1);
+        const favText = btn.querySelector('.fav-text');
+        btn.setAttribute('aria-pressed', nextSaved === 1 ? 'true' : 'false');
+        btn.setAttribute('aria-label', nextSaved === 1 ? 'Remove from saved courts' : 'Save this court');
+        btn.title = nextSaved === 1 ? 'Remove from saved courts' : 'Save this court';
+        if (favText) favText.textContent = nextSaved === 1 ? 'Saved' : 'Save';
         if (icon) {
             icon.classList.toggle('fa-solid', nextSaved === 1);
             icon.classList.toggle('fa-regular', nextSaved !== 1);
@@ -2895,6 +2900,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     const saved = json.saved === 1 ? 1 : 0;
                     btn.setAttribute('data-saved', String(saved));
                     btn.classList.toggle('saved', saved === 1);
+                    btn.setAttribute('aria-pressed', saved === 1 ? 'true' : 'false');
+                    btn.setAttribute('aria-label', saved === 1 ? 'Remove from saved courts' : 'Save this court');
+                    btn.title = saved === 1 ? 'Remove from saved courts' : 'Save this court';
+                    if (favText) favText.textContent = saved === 1 ? 'Saved' : 'Save';
                     if (icon) {
                         icon.classList.toggle('fa-solid', saved === 1);
                         icon.classList.toggle('fa-regular', saved !== 1);

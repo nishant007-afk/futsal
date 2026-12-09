@@ -245,6 +245,7 @@ require __DIR__ . '/../includes/header.php';
                         data-ground-name="<?php echo e($ground['name']); ?>"
                         data-url="<?php echo base_url('ajax/favorite.php'); ?>"
                         aria-label="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
+                        aria-pressed="<?php echo favorite_exists((int)$ground['id']) ? 'true' : 'false'; ?>"
                         title="<?php echo favorite_exists((int)$ground['id']) ? 'Remove from saved courts' : 'Save this court'; ?>"
                         data-saved="<?php echo favorite_exists((int)$ground['id']) ? '1' : '0'; ?>">
                     <i class="fa-heart <?php echo favorite_exists((int)$ground['id']) ? 'fa-solid' : 'fa-regular'; ?>" aria-hidden="true"></i>

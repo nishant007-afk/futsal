@@ -179,7 +179,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="toolbar-flex-main">
             <div class="search-field sf-grow">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="text" name="search" placeholder="Search promo code or manager" value="<?php echo e($search); ?>" autocomplete="off">
+                <input type="text" name="search" placeholder="Search promo code or manager" value="<?php echo e($search); ?>" autocomplete="off" aria-label="Search promo codes">
             </div>
             <?php if ($scopeFilter !== 'all'): ?>
                 <input type="hidden" name="scope" value="<?php echo e($scopeFilter); ?>">

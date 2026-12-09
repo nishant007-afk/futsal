@@ -159,6 +159,8 @@ function login_attempts_email(string $key): string
 function issue_otp(string $identifier, string $purpose, int $ttlSeconds = 300): string
 {
     global $conn;
+    // Opportunistic hygiene: expired codes otherwise accumulate forever.
+    $conn->query('DELETE FROM otps WHERE expires_at < NOW()');
     $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     $stmt = $conn->prepare('UPDATE otps SET used = 1 WHERE identifier = ? AND purpose = ? AND used = 0');
     $stmt->bind_param('ss', $identifier, $purpose);

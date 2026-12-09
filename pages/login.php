@@ -157,7 +157,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (!$ok) {
                 $failuresLeft = 5 - $after['failures'];
                 $errorTitle = 'Incorrect password';
-                $errors['password'] = 'Incorrect email or password.';
                 $errors['general'] = 'Incorrect email or password. Attempts remaining: ' . max(0, $failuresLeft) . '.';
             } else {
                 // Password was correct, but this account never completed

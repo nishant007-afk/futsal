@@ -73,7 +73,7 @@ if ($active_mode === 'login') {
                         <?php endif; ?>
 
                         <div class="auth-form-head">
-                            <h1 class="auth-title">Welcome back</h1>
+                            <?php $loginHeadingTag = $active_mode === 'login' ? 'h1' : 'h2'; ?><<?php echo $loginHeadingTag; ?> class="auth-title">Welcome back</<?php echo $loginHeadingTag; ?>>
                             <p class="auth-subtitle">Sign in to continue</p>
                         </div>
 
@@ -173,7 +173,7 @@ if ($active_mode === 'login') {
                 <div class="auth-panel auth-panel-register <?php echo $active_mode === 'register' ? 'active-panel' : ''; ?>" id="panelRegister">
                     <div class="auth-panel-body">
                         <div class="auth-form-head">
-                            <h1 class="auth-title">Create your account</h1>
+                            <?php $registerHeadingTag = $active_mode === 'register' ? 'h1' : 'h2'; ?><<?php echo $registerHeadingTag; ?> class="auth-title">Create your account</<?php echo $registerHeadingTag; ?>>
                             <p class="auth-subtitle">Get started with your account today</p>
                         </div>
 

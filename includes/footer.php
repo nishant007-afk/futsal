@@ -170,7 +170,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
                     var label = input.closest('.form-group');
                     var labelText = label ? label.querySelector('label') : null;
                     var fieldLabel = labelText ? labelText.textContent.trim() : 'Password';
-                    showError(input, 'Enter ' + fieldLabel.toLowerCase() + '.');
+                    showError(input, 'Enter ' + fieldLabel.replace(/\s*\*+\s*$/, '').toLowerCase() + '.');
                     valid = false;
                     if (!firstError) firstError = input;
                 }
@@ -182,7 +182,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
                     var ariaLabel2 = input.getAttribute('aria-label');
                     var fieldLabel2 = labelText2 ? labelText2.textContent.trim()
                         : (ariaLabel2 ? ariaLabel2.trim() : 'This field');
-                    showError(input, 'Enter ' + fieldLabel2.toLowerCase() + '.');
+                    showError(input, 'Enter ' + fieldLabel2.replace(/\s*\*+\s*$/, '').toLowerCase() + '.');
                     valid = false;
                     if (!firstError) firstError = input;
                 }

@@ -28,7 +28,7 @@ if (!$n) {
 }
 
 $relatedBooking = null;
-    if (preg_match('/booking_details\.php\?id=(\d+)/', (string)$n['link'], $m)) {
+    if (preg_match('#(?:booking_details\.php\?id=|booking/)(\d+)#', (string)$n['link'], $m)) {
         $statement = $conn->prepare(
             'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.status, b.total_price, b.payment_status, b.payment_method, b.amount_paid, b.discount,
                     g.name AS ground_name, g.location
@@ -81,10 +81,10 @@ require __DIR__ . '/../includes/header.php';
         <?php if ($prevN || $nextN): ?>
             <div class="nd-quick-pager" style="display:flex; align-items:center; gap:8px;">
                 <?php if ($nextN): ?>
-                    <a href="<?php echo base_url('notification/' . (int)$nextN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($nextN['title']); ?>"><i class="fa-solid fa-chevron-left"></i> Newer</a>
+                    <a href="<?php echo base_url('notification/' . (int)$nextN['id'] . '?view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($nextN['title']); ?>"><i class="fa-solid fa-chevron-left"></i> Newer</a>
                 <?php endif; ?>
                 <?php if ($prevN): ?>
-                    <a href="<?php echo base_url('notification/' . (int)$prevN['id'] . '&view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($prevN['title']); ?>">Older <i class="fa-solid fa-chevron-right"></i></a>
+                    <a href="<?php echo base_url('notification/' . (int)$prevN['id'] . '?view=1'); ?>" class="btn btn-outline btn-sm" title="<?php echo e($prevN['title']); ?>">Older <i class="fa-solid fa-chevron-right"></i></a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>

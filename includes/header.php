@@ -347,16 +347,16 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
                             <?php if (!$bellNotifications): ?>
                                 <p class="bell-empty">You're all caught up.</p>
                             <?php else: ?>
-                                <?php foreach ($bellNotifications as $n): ?>
-                                    <a href="<?php echo base_url('notification/' . $n['id']); ?>" class="bell-item <?php echo $n['is_read'] ? '' : 'unread'; ?>">
-                                        <span class="bell-icon"><i class="fa-solid <?php echo e($n['icon']); ?>"></i></span>
+                                <?php foreach ($bellNotifications as $bellN): ?>
+                                    <a href="<?php echo base_url('notification/' . $bellN['id']); ?>" class="bell-item <?php echo $bellN['is_read'] ? '' : 'unread'; ?>">
+                                        <span class="bell-icon"><i class="fa-solid <?php echo e($bellN['icon']); ?>"></i></span>
                                         <span class="bell-text">
                                             <span class="bell-row-top">
-                                                <span class="bell-title"><?php echo e(str_replace('&middot;', '·', $n['title'])); ?></span>
-                                                <?php if (!$n['is_read']): ?><span class="bell-unread-dot" title="Unread"></span><?php endif; ?>
-                                                <span class="bell-time"><?php echo e(notification_time($n['created_at'])); ?></span>
+                                                <span class="bell-title"><?php echo e(str_replace('&middot;', '·', $bellN['title'])); ?></span>
+                                                <?php if (!$bellN['is_read']): ?><span class="bell-unread-dot" title="Unread"></span><?php endif; ?>
+                                                <span class="bell-time"><?php echo e(notification_time($bellN['created_at'])); ?></span>
                                             </span>
-                                            <?php if ($n['body'] !== ''): ?><span class="bell-body"><?php echo e(str_replace('&middot;', '·', $n['body'])); ?></span><?php endif; ?>
+                                            <?php if ($bellN['body'] !== ''): ?><span class="bell-body"><?php echo e(str_replace('&middot;', '·', $bellN['body'])); ?></span><?php endif; ?>
                                         </span>
                                     </a>
                                 <?php endforeach; ?>

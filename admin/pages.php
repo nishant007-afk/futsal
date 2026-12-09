@@ -19,9 +19,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_page'])) {
         );
     } else {
         $d = $legal[$resetSlug];
-        $summary = (string)($d['summary'] ?? '');
-        $body = (string)($d['body'] ?? '');
-        if (save_page($resetSlug, $d['title'], $summary, $body)) {
+        // Deleting the override row is the true reset: page_content() then
+        // falls back to the static defaults, and the list status returns to
+        // "Using defaults" instead of Modified forever.
+        $del = $conn->prepare('DELETE FROM pages WHERE slug = ?');
+        $resetOk = false;
+        if ($del) {
+            $del->bind_param('s', $resetSlug);
+            $resetOk = $del->execute();
+            $del->close();
+        }
+        if ($resetOk) {
             set_flash('success', "'" . $d['title'] . "' reset to its default content.");
         } else {
             set_flash_error(
@@ -63,7 +71,10 @@ require __DIR__ . '/../includes/header.php';
                 <?php
                 $live = page_content($slug);
                 $liveAt = is_array($live) ? ($live['updated_at'] ?? '') : '';
-                $modified = $liveAt !== '';
+                $modified = $liveAt !== ''
+                    && ($live['title'] !== $default['title']
+                        || ($live['summary'] ?? '') !== ($default['summary'] ?? '')
+                        || sanitize_page_body((string)($live['body'] ?? '')) !== sanitize_page_body((string)($default['body'] ?? '')));
                 ?>
                 <tr>
                     <td data-label="Slug"><?php echo e($slug); ?></td>

@@ -68,7 +68,7 @@ $aboutMetrics = [];
 if ($isAbout) {
     $courtCount = 0;
     try {
-        $r = $conn->query('SELECT COUNT(*) AS c FROM grounds');
+        $r = $conn->query('SELECT COUNT(*) AS c FROM grounds WHERE is_active = 1');
         if ($r) { $row = $r->fetch_assoc(); $courtCount = (int)($row['c'] ?? 0); }
     } catch (Throwable $e) { $courtCount = 0; }
     $aboutMetrics = [

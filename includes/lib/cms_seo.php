@@ -74,7 +74,7 @@ function legal_pages_defaults(): array
             <h2>1. Information We Collect</h2>
             <ul>
                 <li><strong>Account Credentials:</strong> When creating an account, we collect your name, email address, contact telephone number, and password. Passwords are cryptographically protected upon entry and are never stored or accessible in plain text.</li>
-                <li><strong>Reservation Data:</strong> We maintain transactional records of court reservations, including the selected venue, booking date, scheduled hours, payment method, settlement status, and unique booking reference identifier.</li>
+                <li><strong>Reservation Data:</strong> We maintain transactional records of court reservations, including the selected venue, booking date, scheduled hours, payment method, payment transaction references where you pay digitally, settlement status, and unique booking reference identifier.</li>
                 <li><strong>Technical &amp; Diagnostics Data:</strong> Our systems log standard diagnostic metrics such as browser specifications, operating system, and IP address to preserve operational integrity, prevent unauthorized access, and troubleshoot service anomalies.</li>
             </ul>
 
@@ -105,7 +105,7 @@ function legal_pages_defaults(): array
 
             <h2>5. User Rights &amp; Data Management</h2>
             <aside class="legal-callout legal-callout--brand">
-                <p><strong>User Data Governance:</strong> You retain complete entitlement to review, export, or permanently delete your account and personal booking history at any time from your Account Settings or by contacting <a href="mailto:hello@goalspace.com">hello@goalspace.com</a>.</p>
+                <p><strong>User Data Governance:</strong> You may review and update your profile in Account Settings, export your bookings as a CSV from My Bookings, or permanently delete your account and associated personal data at any time, or contact <a href="mailto:hello@goalspace.com">hello@goalspace.com</a>.</p>
             </aside>
             <ul>
                 <li><strong>Access and Rectification:</strong> You may review and modify your personal profile information, including contact phone and account avatar, directly within Account Settings.</li>
@@ -151,12 +151,12 @@ function legal_pages_defaults(): array
 
             <h2>4. Cancellations &amp; Refunds</h2>
             <aside class="legal-callout legal-callout--warn">
-                <p><strong>24-Hour Notice Policy:</strong> Cancellations submitted at least 24 hours prior to scheduled kickoff qualify for a 100% refund or platform credit. Cancellations within 24 hours forfeit the advance deposit to compensate the venue for allocated turf capacity.</p>
+                <p><strong>24-Hour Notice Policy:</strong> Cancellations submitted at least 24 hours prior to scheduled kickoff qualify for a full refund of amounts paid. For later cancellations, a refund request for the amount paid is still created and reviewed before any payout.</p>
             </aside>
             <ul>
-                <li><strong>Timely Notice (24+ hours prior):</strong> Cancellations submitted 24 or more hours before kickoff qualify for a 100% refund or platform rebooking credit.</li>
-                <li><strong>Late Cancellation (within 24 hours):</strong> For cancellations made within 24 hours of kickoff, the advance deposit is retained by the venue operator to mitigate idle turf vacancy.</li>
-                <li><strong>Non-Attendance:</strong> Failing to attend a confirmed booking without prior cancellation forfeits all deposited funds. Repeated unexcused absences may lead to booking restrictions on your account.</li>
+                <li><strong>Timely Notice (24+ hours prior):</strong> Cancellations submitted 24 or more hours before kickoff qualify for a 100% refund of amounts paid, subject to review before payout.</li>
+                <li><strong>Late Cancellation (within 24 hours):</strong> A refund request for the amount paid is created and reviewed. Where an advance covered reserved turf capacity, the refund may be declined in whole or part following that review.</li>
+                <li><strong>Non-Attendance:</strong> Failing to attend a confirmed booking without prior cancellation may result in deposited advance amounts being retained following review. Repeated unexcused absences may lead to booking restrictions on your account.</li>
             </ul>
 
             <h2 id="for-managers">5. Venue Operator Obligations</h2>
@@ -192,23 +192,23 @@ function legal_pages_defaults(): array
             <p>Browse courts on the <a href="' . base_url('courts') . '">Courts page</a> or search by city and neighborhood. Tap any court to view available dates, then click on your preferred open time slot to begin checkout.</p>
 
             <h3>How does payment work?</h3>
-            <p>GoalSpace supports flexible payment options. You can pay a 20% advance online and settle the balance when you arrive, pay 100% upfront via the court\'s official QR code (Khalti, eSewa, or IME Pay), or pay directly at the venue counter.</p>
+            <p>GoalSpace supports flexible payment options. You can pay a 20% advance and settle the balance when you arrive, pay 100% upfront by scanning the court\'s official QR code (eSewa, Khalti, or mobile banking) and submitting your transaction reference for the court to verify, or pay directly at the venue counter.</p>
 
             <h3>Can I reschedule or cancel my match?</h3>
-            <p>Yes. Go to <a href="' . base_url('my-bookings') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund.</p>
+            <p>Yes. Go to <a href="' . base_url('my-bookings') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund of amounts paid; in every case a refund request is created and reviewed before payout.</p>
 
             <h2 id="for-managers">Court Manager Guide</h2>
             <h3>How do I list my futsal ground on GoalSpace?</h3>
-            <p>Sign up and select the <strong>Manager</strong> account role, or visit <a href="%MANAGER_URL%">Become a Manager</a>. From your manager dashboard, navigate to "My Grounds" and click "Add Ground" to set your rates, photos, and ground specifications.</p>
+            <p>Sign up and select the <strong>Venue Manager</strong> account role, or visit <a href="%MANAGER_URL%">Become a Manager</a>. From your manager dashboard, navigate to "My Courts" and click "Add new court" to set your rates, photos, and ground specifications.</p>
 
             <h3>How do I configure digital QR payments?</h3>
-            <p>In "My Grounds", click "Edit" on your court and locate the Payment QR Code section. Upload a clear photo or screenshot of your Khalti, eSewa, or mobile banking QR code so players can scan and transfer fees directly to you.</p>
+            <p>In "My Courts", open your court in the editor and go to the "Media &amp; QR" tab. Upload a clear photo or screenshot of your Khalti, eSewa, or mobile banking QR code so players can scan and transfer fees directly to you.</p>
 
             <h3>How do I mark payments collected in cash?</h3>
             <p>In your manager Bookings tab, locate the player\'s reservation and click "Mark Paid". The booking status will immediately update to reflect full settlement.</p>
 
             <h3>Can I block courts for tournaments or private maintenance?</h3>
-            <p>Yes. Under court settings, open "Blocked Dates and Times" to temporarily close specific slots from public availability without taking down your entire court profile.</p>
+            <p>Yes. In the court editor, open the "Blocked dates" tab (available once the court is saved) to temporarily close specific slots from public availability without taking down your entire court profile.</p>
 
             <h2 id="general-questions">General Questions</h2>
             <h3>What should I do if a venue is closed upon arrival?</h3>

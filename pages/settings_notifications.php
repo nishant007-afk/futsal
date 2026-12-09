@@ -11,9 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $notifyBookings = isset($_POST['notify_bookings']) ? 1 : 0;
     $notifyPromo = isset($_POST['notify_promo']) ? 1 : 0;
     $notifyExpiry = isset($_POST['notify_expiry']) ? 1 : 0;
-    $notifySms = isset($_POST['notify_sms']) ? 1 : 0;
-    $stmt = $conn->prepare('UPDATE users SET notify_bookings = ?, notify_promo = ?, notify_expiry = ?, notify_sms = ? WHERE id = ?');
-    $stmt->bind_param('iiiii', $notifyBookings, $notifyPromo, $notifyExpiry, $notifySms, $_SESSION['user_id']);
+    $stmt = $conn->prepare('UPDATE users SET notify_bookings = ?, notify_promo = ?, notify_expiry = ? WHERE id = ?');
+    $stmt->bind_param('iiii', $notifyBookings, $notifyPromo, $notifyExpiry, $_SESSION['user_id']);
     if ($stmt->execute()) {
         set_flash('success', 'Notification preferences saved.');
     } else {
@@ -73,16 +72,6 @@ require __DIR__ . '/../includes/header.php';
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="notify_expiry" name="notify_expiry" <?php echo (int)($user['notify_expiry'] ?? 1) ? 'checked' : ''; ?> aria-label="Enable expiry reminders">
-                                <span class="switch-track" aria-hidden="true"></span>
-                            </label>
-                        </div>
-                        <div class="pref-row">
-                            <div class="pref-row-text">
-                                <strong><label for="notify_sms">SMS notifications</label></strong>
-                                <span class="pref-desc">Text messages for confirmations and urgent updates</span>
-                            </div>
-                            <label class="switch">
-                                <input type="checkbox" id="notify_sms" name="notify_sms" <?php echo (int)($user['notify_sms'] ?? 0) ? 'checked' : ''; ?> aria-label="Enable SMS notifications">
                                 <span class="switch-track" aria-hidden="true"></span>
                             </label>
                         </div>

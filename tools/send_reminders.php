@@ -19,7 +19,7 @@ $windowEnd   = date('Y-m-d H:i:s', strtotime('+25 hours'));
 $stmt = $conn->prepare(
     'SELECT b.id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price,
             b.ground_id, b.user_id,
-            g.name AS ground_name, u.email, u.name AS user_name
+            g.name AS ground_name, u.email, u.name AS user_name, u.notify_email, u.notify_expiry
      FROM bookings b
      JOIN grounds g ON g.id = b.ground_id
      JOIN users u ON u.id = b.user_id
@@ -38,7 +38,18 @@ if (!$bookings) {
 }
 
 $sent = 0;
+$skipped = 0;
 foreach ($bookings as $b) {
+    // Honour the recipient's preferences: opted-out reminders are marked
+    // handled so cron does not retry them every hour until kickoff.
+    if ((int)($b['notify_email'] ?? 1) !== 1 || (int)($b['notify_expiry'] ?? 1) !== 1) {
+        $upd = $conn->prepare('UPDATE bookings SET reminder_sent = 1 WHERE id = ?');
+        $upd->bind_param('i', $b['id']);
+        $upd->execute();
+        $upd->close();
+        $skipped++;
+        continue;
+    }
     $success = send_booking_email(
         $b['email'],
         'Reminder: your game is tomorrow',
@@ -50,7 +61,8 @@ foreach ($bookings as $b) {
             'Time'        => substr($b['start_time'], 0, 5) . ' - ' . substr($b['end_time'], 0, 5),
         ],
         'Please arrive 10 minutes before kickoff to check in at the ground desk.',
-        $b['user_name'] ?? ''
+        $b['user_name'] ?? '',
+        'notify_expiry'
     );
     if ($success) {
         $upd = $conn->prepare('UPDATE bookings SET reminder_sent = 1 WHERE id = ?');
@@ -64,4 +76,4 @@ foreach ($bookings as $b) {
     }
 }
 
-echo "Done. $sent reminder(s) sent.\n";
+echo "Done. $sent reminder(s) sent, $skipped skipped (opted out).\n";

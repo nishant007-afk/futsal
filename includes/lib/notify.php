@@ -21,6 +21,9 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
     $customLogo = (string)env('MAIL_LOGO_URL', '');
     $logoUrl = $customLogo !== '' ? $customLogo : 'cid:goalspace-logo@goalspace.app';
     $preview = $previewText !== '' ? $previewText : $title;
+    // Pad the hidden preview snippet so inbox clients do not append the
+    // first body text ("Hi ... GoalSpace") to the preview line.
+    $previewPad = str_repeat('&#847; ', 24);
 
     return '<!DOCTYPE html>
 <html lang="en">
@@ -41,7 +44,7 @@ function goalspace_email_html(string $title, string $greeting, string $bodyHtml,
 <body style="margin:0;padding:0;background-color:#f6f8f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 <!-- Hidden preview snippet for inbox list -->
 <div style="display:none;font-size:1px;color:#f6f8f6;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
-    ' . $esc($preview) . '
+    ' . $esc($preview) . $previewPad . '
 </div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-outer" style="background-color:#f6f8f6;padding:36px 12px;">
 <tr>
@@ -145,8 +148,44 @@ function booking_email_html(string $heading, array $rows = [], string $note = ''
  *
  * @return bool true if a mail was actually sent (SMTP configured + ack)
  */
-function send_booking_email(string $to, string $subject, string $heading, array $rows = [], string $note = '', string $name = ''): bool
+/**
+ * Whether mail may be queued for this address honoring the user's saved
+ * preferences (master notify_email switch plus the category toggle).
+ * Unknown addresses (guests, walk-in accounts not yet created) keep the
+ * historic send behavior. The column name comes from a fixed allowlist.
+ */
+function user_email_enabled(string $email, string $prefColumn = 'notify_bookings'): bool
 {
+    global $conn;
+    if (!in_array($prefColumn, ['notify_bookings', 'notify_promo', 'notify_expiry'], true)) {
+        return true;
+    }
+    static $cache = [];
+    $key = strtolower(trim($email));
+    if (!array_key_exists($key, $cache)) {
+        $cache[$key] = null;
+        $stmt = $conn->prepare('SELECT notify_email, notify_bookings, notify_promo, notify_expiry FROM users WHERE email = ?');
+        if ($stmt) {
+            $stmt->bind_param('s', $key);
+            $stmt->execute();
+            $cache[$key] = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+        }
+    }
+    $row = $cache[$key];
+    if (!$row) {
+        return true;
+    }
+    return (int)($row['notify_email'] ?? 1) === 1 && (int)($row[$prefColumn] ?? 1) === 1;
+}
+
+function send_booking_email(string $to, string $subject, string $heading, array $rows = [], string $note = '', string $name = '', string $prefColumn = 'notify_bookings'): bool
+{
+    // Honor the recipient's saved email preference. Returning true marks the
+    // message "handled" so cron retry loops do not spin on an opt-out.
+    if (!user_email_enabled($to, $prefColumn)) {
+        return true;
+    }
     // Never block a booking/payment request on SMTP. The worker sends these in
     // the background (php tools/queue_worker.php).
     return queue_email($to, $subject, booking_email_html($heading, $rows, $note, $name));
@@ -187,10 +226,8 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
     }
 
     $labels = [];
-    $lines  = [];
     foreach ($chosen as $slug => $label) {
         $labels[] = $label;
-        $lines[]  = '• ' . $label . ': ' . absolute_url('pages/page.php?slug=' . $slug);
     }
     $labelText = implode(', ', $labels);
     $summary   = 'GoalSpace has updated the following: ' . $labelText . ' on ' . $date;
@@ -218,7 +255,7 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
     foreach ($batchRows as $u) {
         $lastId = (int)$u['id'];
         // 1) in-app notification -> appears in the notifications tab (bell)
-        notify_user((int)$u['id'], 'Legal pages updated', $summary, 'fa-circle-info', 'pages/page.php?slug=' . $firstSlug);
+        notify_user((int)$u['id'], 'Legal pages updated', $summary, 'fa-circle-info', $firstSlug);
 
         // 2) ONE combined email per user (both policies in the same message)
         $subject = 'GoalSpace update: ' . $labelText;
@@ -227,7 +264,7 @@ function notify_policy_update(array $slugs, string $date = '', string $scope = '
         
         $policyLinksHtml = '';
         foreach ($chosen as $slug => $label) {
-            $policyLinksHtml .= '<li style="margin-bottom:8px;"><a href="' . absolute_url('pages/page.php?slug=' . $slug) . '" style="color:#059669;font-weight:600;text-decoration:none;">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></li>';
+            $policyLinksHtml .= '<li style="margin-bottom:8px;"><a href="' . absolute_url($slug) . '" style="color:#059669;font-weight:600;text-decoration:none;">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></li>';
         }
 
         $bodyHtml = '<p style="margin:0 0 14px;color:#0a140f;font-size:15px;line-height:1.6;">GoalSpace has updated the following documents:</p>'
@@ -256,7 +293,7 @@ function notify_announcement(string $subject, string $message, string $scope = '
     $lastId = 0;
     $sent = 0;
     while (true) {
-        $batchSql = 'SELECT id,email,name FROM users ' . ($where !== '' ? $where . ' AND ' : 'WHERE ') . 'id > ? ORDER BY id ASC LIMIT 500';
+        $batchSql = 'SELECT id,email,name,notify_email,notify_promo FROM users ' . ($where !== '' ? $where . ' AND ' : 'WHERE ') . 'id > ? ORDER BY id ASC LIMIT 500';
         $batch = $conn->prepare($batchSql);
         $batch->bind_param('i', $lastId);
         $batch->execute();
@@ -269,10 +306,13 @@ function notify_announcement(string $subject, string $message, string $scope = '
     foreach ($batchRows as $u) {
         $lastId = (int)$u['id'];
         notify_user((int)$u['id'], $subject, $message, 'fa-bullhorn');
-        if ($sendMail) {
+        // Announcement email respects the recipient's promotional-mail opt-out;
+        // the in-app notification above is unaffected (Settings toggles are
+        // scoped to Email notifications).
+        if ($sendMail && (int)($u['notify_email'] ?? 1) === 1 && (int)($u['notify_promo'] ?? 1) === 1) {
             $greeting = 'Hello ' . ($u['name'] ?: 'there') . ',';
             $bodyHtml = '<p style="margin:0 0 16px;color:#0a140f;font-size:15px;line-height:1.65;">' . nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8')) . '</p>';
-            $footerNote = 'If you have questions, our support team is here to help.';
+            $footerNote = 'You are receiving this because it was sent to GoalSpace ' . ($scope === 'managers' ? 'managers' : ($scope === 'users' ? 'players' : ($scope === 'admins' ? 'admins' : 'users'))) . '. If you no longer want announcement emails, turn off Promotional emails in <a href="' . absolute_url('settings/notifications') . '" style="color:#059669;font-weight:600;text-decoration:none;">Settings &rarr; Notifications</a>.';
             $htmlBody = goalspace_email_html($subject, $greeting, $bodyHtml, $footerNote);
             queue_email($u['email'], $subject, $htmlBody);
         }

@@ -3202,7 +3202,7 @@ body.contact-page .prose h2 {
 
 /* ============ BOOKING DETAILS (SITE-CONTAINER LAYOUT) ============ */
 
-/* 1. SHELL & CONTAINER — inherits main.container.page (min(1180px, 94%)),
+/* 1. SHELL & CONTAINER: inherits main.container.page (min(1180px, 94%)),
  exactly the same outer width and horizontal margins as Browse Futsal Courts. */
 .bd-wrap {
   width: 100%;
@@ -3218,12 +3218,12 @@ body.contact-page .prose h2 {
   flex-shrink: 0;
 }
 
-/* 2. PAGE HEADER — lives naturally on the page canvas, NO card encapsulation */
+/* 2. PAGE HEADER: lives naturally on the page canvas, NO card encapsulation */
 .bd-ticket-header {
   margin-bottom: 16px;
 }
 
-/* Title + status share one row — the single status signal.
+/* Title + status share one row: the single status signal.
  Mobile: global .page-back-arrow (style.css) inserts [←] before the title,
  hidden on desktop automatically. */
 .bd-title-row {
@@ -3245,7 +3245,7 @@ body.contact-page .prose h2 {
   margin: 8px 0 12px;
 }
 
-/* Crisp square status indicator — no pills, no capsules */
+/* Crisp square status indicator: no pills, no capsules */
 .bd-status-badge {
   display: inline-flex;
   align-items: center;
@@ -3318,7 +3318,7 @@ body.contact-page .prose h2 {
   min-height: 34px;
 }
 
-/* Proper action buttons — tactile 6px geometric buttons */
+/* Proper action buttons: tactile 6px geometric buttons */
 .bd-action-btn {
   display: inline-flex;
   align-items: center;
@@ -3348,7 +3348,7 @@ body.contact-page .prose h2 {
   color: #0f172a;
 }
 
-/* PANELS — standard 8px radius, thin borders, no hyper-rounded bubble cards */
+/* PANELS: standard 8px radius, thin borders, no hyper-rounded bubble cards */
 .bd-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -3365,13 +3365,13 @@ body.contact-page .prose h2 {
   letter-spacing: -0.01em;
 }
 
-/* Internal section divider — keeps one card, two clear zones */
+/* Internal section divider: keeps one card, two clear zones */
 .bd-card-divider {
   border-top: 1px solid #e2e8f0;
   margin: 16px 0 14px;
 }
 
-/* 4. MAIN GRID — mobile first: payment on top; desktop: 8/4 split */
+/* 4. MAIN GRID: mobile first: payment on top; desktop: 8/4 split */
 .bd-main-grid {
   display: flex;
   flex-direction: column;
@@ -3403,7 +3403,7 @@ body.contact-page .prose h2 {
   }
 }
 
-/* 5. SECTION 1: MATCH DETAILS — open label/value grid, no nested boxes */
+/* 5. SECTION 1: MATCH DETAILS: open label/value grid, no nested boxes */
 .bd-subgrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3473,7 +3473,7 @@ body.contact-page .prose h2 {
   color: #0f172a;
 }
 
-/* 6. SECTION 2: INVITE TEAMMATES — lives inside the schedule card (and
+/* 6. SECTION 2: INVITE TEAMMATES: lives inside the schedule card (and
    is reused on the receipt page). One bordered box (like the checkout
    promo row): the container carries the only border/fill, the field is
    transparent inside it, and Copy is a filled brand pill. The receipt
@@ -3576,7 +3576,7 @@ body.contact-page .prose h2 {
   color: #ffffff;
 }
 
-/* 7. PAYMENT SUMMARY — clean white panel, 8px radius, subtle elevation, sticky */
+/* 7. PAYMENT SUMMARY: clean white panel, 8px radius, subtle elevation, sticky */
 .bd-card-payment {
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
@@ -3642,7 +3642,7 @@ body.contact-page .prose h2 {
   line-height: 1.1;
 }
 
-/* Contextual status microcopy — replaces the old full-width alert band */
+/* Contextual status microcopy: replaces the old full-width alert band */
 .bd-pay-helper {
   font-size: 13px;
   color: #64748b;
@@ -3740,7 +3740,7 @@ body.contact-page .prose h2 {
   color: #b91c1c;
 }
 
-/* 8. PAYMENT CARD ACTIONS — Reschedule / receipt / cancel live inside
+/* 8. PAYMENT CARD ACTIONS: Reschedule / receipt / cancel live inside
    the payment summary card they belong to, below a hairline. Cancel
    ships as a POST form; display:contents lets its button join the row. */
 .bd-card-actions {

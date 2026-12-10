@@ -2396,7 +2396,7 @@ body:has(.receipt-wrap) .site-footer {
   padding-bottom: 0;
 }
 
-/* Dashed separators between detail rows — the classic receipt rhythm.
+/* Dashed separators between detail rows: the classic receipt rhythm.
    The row above the grand total is excluded: the grand row's solid top
    border already closes it, and a dashed separator there would stack
    into two visible lines. */

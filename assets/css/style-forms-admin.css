@@ -1896,7 +1896,7 @@ select {
     padding: 10px 12px;
   }
 
-  /* Mobile: all tables become responsive card blocks — no horizontal scroll, data cleanly organized */
+  /* Mobile: all tables become responsive card blocks: no horizontal scroll, data cleanly organized */
   .table-wrap {
     overflow: visible !important;
     border: none !important;

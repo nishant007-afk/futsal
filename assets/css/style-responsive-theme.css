@@ -808,7 +808,7 @@
 /* ============ SIDEBAR (desktop) + BOTTOM NAV (mobile) ============ */
 :root {
   --sidebar-w: 260px;
-  --sidebar-w-collapsed: 76px; /* exact rendered nav height: 4px pad + 44px item + 4px pad + 1px border = 53px — body reserves this so the footer sits flush against the nav (no gap). */
+  --sidebar-w-collapsed: 76px; /* exact rendered nav height: 4px pad + 44px item + 4px pad + 1px border = 53px. Body reserves this so the footer sits flush against the nav (no gap). */
   --bottomnav-h: 53px;
 }
 

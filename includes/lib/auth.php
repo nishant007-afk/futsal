@@ -172,8 +172,8 @@ function require_player(): void
 }
 
 /* ---- Trusted device (skips the periodic login OTP) ----
-   Issued only after a successful password login — and, on the OTP path,
-   only after the code verified — with "Remember this device" ticked.
+   Issued only after a successful password login: and, on the OTP path,
+   only after the code verified: with "Remember this device" ticked.
    The cookie is HMAC-signed with a key derived from the stored password
    hash (plus the optional DEVICE_TRUST_KEY env secret), so changing the
    password invalidates every outstanding trusted-device cookie. It never

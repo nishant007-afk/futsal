@@ -83,7 +83,7 @@ function decrement_promo_usage(int $promo_id): bool
     // Floor at 0 so an unbalanced remove can never show a negative count.
     // Returns whether the statement ran, so transactional callers can roll
     // back when the give-back fails. A missing promo row still counts as
-    // ran (0 affected rows) — only a prepare/execute failure is false.
+    // ran (0 affected rows): only a prepare/execute failure is false.
     $stmt = $conn->prepare('UPDATE promo_codes SET used_count = GREATEST(used_count - 1, 0) WHERE id = ?');
     if (!$stmt) {
         return false;

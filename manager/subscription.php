@@ -14,7 +14,7 @@ $invoices = manager_subscription_payments($managerId, $invoiceListLimit);
 $invoiceSummary = manager_subscription_payment_summary($managerId);
 
 // Venue checkout QR codes are managed per court in the court editor's
-// Media & QR tab (manager/grounds.php) — they don't belong on this billing page.
+// Media & QR tab (manager/grounds.php): they don't belong on this billing page.
 
 // "I Have Paid" notification handling lives in
 // includes/lib/subscription_payment.php, shared with the standalone
@@ -218,7 +218,7 @@ if ($subNudgeDays >= 0):
                                                 <?php echo e(date('M j', strtotime($inv['period_start']))); ?> &ndash; <?php echo e(date('M j, Y', strtotime($inv['period_end']))); ?>
                                             </span>
                                         <?php else: ?>
-                                            <span class="muted">&mdash;</span>
+                                            <span class="muted">Not set</span>
                                         <?php endif; ?>
                                     </td>
                                     <td data-label="Payment Method">

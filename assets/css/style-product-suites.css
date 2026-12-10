@@ -2709,10 +2709,11 @@ html[data-theme="dark"] .filter-reset-link:not(.is-active):hover {
   border-radius: var(--r-md);
 }
 
-/* Compact filter bar (>=641px): one row — growing search, fixed-width
-   court/date/status/payment, reset tucked after the search box — at 38px
-   control height with visible labels dropped (each control already
-   carries an aria-label; placeholders name the rest). */
+/* Compact filter bar (>=641px): one row, with a growing search field,
+   fixed-width court/date/status/payment controls and the reset tucked
+   after the search box, all at 38px control height with visible labels
+   dropped (each control already carries an aria-label; placeholders
+   name the rest). */
 @media (min-width: 641px) {
   .manager-filters-grid {
     display: flex !important;

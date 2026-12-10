@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['duplicate_ground'])) 
                     $ins->close();
                 }
                 // The copy inherits is_active, so say out loud whether players can see it yet.
-                $copyVisibility = !empty($g['is_active']) ? 'Active — visible to players' : 'Inactive — hidden from players';
+                $copyVisibility = !empty($g['is_active']) ? 'Active, visible to players' : 'Inactive, hidden from players';
                 set_flash('success', 'Court duplicated as "' . $newName . '" (' . $copyVisibility . '). You can now edit the copy.');
                 redirect('manager/grounds?edit=' . $newId);
             } else {
@@ -148,9 +148,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_active'])) {
             $nowGround = $nowStmt->get_result()->fetch_assoc();
             $gLabel = $nowGround ? $nowGround['name'] : 'Court';
             if ($nowGround && (int)$nowGround['is_active'] === 1) {
-                set_flash('success', $gLabel . ' is now Active — visible and bookable for players.');
+                set_flash('success', $gLabel . ' is now Active, visible and bookable for players.');
             } else {
-                set_flash('success', $gLabel . ' is now Inactive — hidden from players.');
+                set_flash('success', $gLabel . ' is now Inactive, hidden from players.');
             }
         } else {
             set_flash('error', 'Could not change court visibility.');
@@ -230,7 +230,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_block'])) {
         $blockJson(['ok' => true, 'date' => $blockDate, 'blocked' => $nowBlocked]);
     }
     set_flash('success', $nowBlocked
-        ? date('D, M j', strtotime($blockDate)) . ' is now blocked — players can\'t book it.'
+        ? date('D, M j', strtotime($blockDate)) . ' is now blocked, players can\'t book it.'
         : date('D, M j', strtotime($blockDate)) . ' is unblocked and bookable again.');
     // JS-off form round-trip: land back on the Blocked tab, not Details
     // (redirect_self() resubmits the POST URL, which carries no fragment).

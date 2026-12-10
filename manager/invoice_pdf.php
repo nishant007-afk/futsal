@@ -40,7 +40,7 @@ if (!$inv) {
     // offer a way back rather than showing a blank error string.
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>Invoice not found &mdash; GoalSpace</title>'
+        . '<title>Invoice not found - GoalSpace</title>'
         . '<style>'
         . 'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6f5;color:#111;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;}'
         . '.card{background:#fff;border:1px solid #e3e8e5;border-radius:14px;max-width:440px;padding:32px 28px;text-align:center;box-shadow:0 8px 24px -8px rgba(10,24,16,.08);}'

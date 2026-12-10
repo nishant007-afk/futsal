@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return h + ':' + min;
     }
 
-    /* Seamless date loading without full-page refresh */
+    /* Date loading without a full-page refresh */
     function loadBookingDate(targetUrl, pushState) {
         if (typeof pushState === 'undefined') pushState = true;
         const panel = document.getElementById('bookingPanel');
@@ -343,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        /* Date chips: seamless AJAX click + scroll affordance */
+        /* Date chips: AJAX click + scroll affordance */
         const dateChips = document.getElementById('dateChips');
         if (dateChips) {
             dateChips.querySelectorAll('.date-chip:not(.date-chip-cal)').forEach(function (chip) {
@@ -640,7 +640,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const from = dx;         // where the finger left the photo
                 const imgFrom = dir > 0 ? W + dx : dx - W; // neighbor starts glued to the dragged edge
 
-                /* Seamless hand-off: a clone of the CURRENT photo keeps covering the
+                /* Hand-off: a clone of the CURRENT photo keeps covering the
                    frame where the finger dropped it, while the real <img> is swapped
                    to the NEXT src (preloaded) and parked just off the far edge. Both
                    travel the same distance on the same eased curve, so their edges
@@ -1183,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var ok = /^[A-Za-z0-9-]{6,}$/.test(txInput.value.trim());
             txInput.classList.toggle('tx-ok', ok);
             txHelper.classList.toggle('ok', ok);
-            txHelper.textContent = ok ? 'Reference added — we’ll use it to verify your payment.' : txDefault;
+            txHelper.textContent = ok ? 'Reference added. We will use it to verify your payment.' : txDefault;
         });
     }
 

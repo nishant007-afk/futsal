@@ -44,7 +44,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'Which digital wallets and bank apps work for QR payment?',
-                'a' => 'Any service supporting Nepal QR / Fonepay works—including eSewa, Khalti, IME Pay, and all major Nepali mobile banking apps scanning the court\'s QR code.'
+                'a' => 'Any service supporting Nepal QR / Fonepay works, including eSewa, Khalti, IME Pay, and all major Nepali mobile banking apps scanning the court\'s QR code.'
             ],
             [
                 'q' => 'How does QR verification work?',
@@ -145,7 +145,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'What browsers and devices are supported?',
-                'a' => 'GoalSpace works directly in your web browser on all modern desktop and mobile devices—no app download or APK installation required. Supported browsers include Chrome, Safari, Firefox, and Edge with JavaScript enabled.'
+                'a' => 'GoalSpace works directly in your web browser on all modern desktop and mobile devices. No app download or APK installation is required. Supported browsers include Chrome, Safari, Firefox, and Edge with JavaScript enabled.'
             ],
         ]
     ],

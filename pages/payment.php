@@ -154,7 +154,7 @@ $qrFile = ground_qr((int)$booking['ground_id']);
                                     <div class="tx-input-wrap">
                                         <label for="txRefInput">Transaction ID <span class="muted font-normal">(optional)</span></label>
                                         <input type="text" id="txRefInput" name="transaction_ref" placeholder="Enter after you pay" maxlength="60" autocomplete="off">
-                                        <p class="tx-helper" id="txHelper">Optional — helps the court verify your payment faster.</p>
+                                        <p class="tx-helper" id="txHelper">Optional. Helps the court verify your payment faster.</p>
                                     </div>
 
                                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitQr">

@@ -385,7 +385,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
                     $emailRecipient = $foundUser;
                 } else {
                     $guestPass = password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
-                    // users.role is enum('admin','manager','user') — 'player' would be
+                    // users.role is enum('admin','manager','user'): 'player' would be
                     // rejected under STRICT_TRANS_TABLES and fail the whole booking.
                     // users has no is_active column (only grounds do), so it must not
                     // appear in the column list or prepare() fails and the booking 500s.
@@ -410,7 +410,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_walkin'])) {
         );
         // booking_ref s, public_token s, user i, ground i, date s, start s, end s,
         // total d, discount d, promo_code s, promo_id i, amount d, pay_status s,
-        // pay_type s, pay_method s, paid_at s — exactly 16 for 16 variables.
+        // pay_type s, pay_method s, paid_at s: exactly 16 for 16 variables.
         $insB->bind_param('ssiisssddsidssss', $booking_ref, $public_token, $target_user_id, $ground_id, $booking_date, $start_time, $end_time, $total_price, $promo_discount, $promo_stored_code, $promo_stored_id, $amount_paid, $payment_status, $payment_type, $payMethod, $paidAt);
 
         if ($insB->execute()) {
@@ -658,7 +658,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
 
                 <div class="form-group<?php echo isset($errors['customer_email']) ? ' has-error' : ''; ?>" style="margin-bottom:14px;">
-                    <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional &mdash; sends receipt and links player account)</span></label>
+                    <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional. Sends receipt and links player account)</span></label>
                     <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                     <?php if (isset($errors['customer_email'])): ?><p class="field-error"><?php echo e($errors['customer_email']); ?></p><?php endif; ?>
                 </div>
@@ -1240,7 +1240,7 @@ function validateTimes() {
         setTimeout(lockSubmitButtons, 0);
     });
 
-    // The shared data-confirm handler confirms via form.submit() — the native API
+    // The shared data-confirm handler confirms via form.submit(): the native API
     // fires NO submit event, so route it through one: validation and the button
     // lock then apply on that path too, and cancelling the prompt changes nothing.
     var nativeSubmit = form.submit.bind(form);

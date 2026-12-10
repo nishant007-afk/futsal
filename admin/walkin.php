@@ -235,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['create_walkin']) || 
             $amount_paid = 0.00;
             $payment_status = 'paid';
             $payment_type = 'full';
-            // bookings.payment_method is ENUM('online','at_court','qr') — there is
+            // bookings.payment_method is ENUM('online','at_court','qr'): there is
             // no 'none' member, so anything else makes this INSERT fail silently.
             // A hold moves no money; 'at_court' is the neutral schema-valid value.
             $payMethod = 'at_court';
@@ -570,7 +570,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
 
                 <div class="form-group<?php echo isset($errors['customer_email']) ? ' has-error' : ''; ?>" style="margin-bottom:14px;">
-                    <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional &mdash; sends receipt and links player account)</span></label>
+                    <label for="wCustEmail" style="font-size:0.85rem; font-weight:700; margin-bottom:6px; display:block;">Player Email <span style="font-weight:400; color:var(--muted);">(Optional. Sends receipt and links player account)</span></label>
                     <input type="email" id="wCustEmail" name="customer_email" value="<?php echo e($old['customer_email'] ?? ''); ?>" autocomplete="off" class="input" style="width:100%; height:44px; border-radius:var(--r); border:1px solid var(--line); padding:0 12px; background:var(--bg); font-weight:600;">
                     <?php if (isset($errors['customer_email'])): ?><p class="field-error"><?php echo e($errors['customer_email']); ?></p><?php endif; ?>
                 </div>
@@ -822,7 +822,7 @@ function calcDurationHours() {
     return Math.max(0, (eMin - sMin) / 60);
 }
 
-// PHP charges round(hourly * max(0.25, hours), 2) — mirror that so a sub-hour
+// PHP charges round(hourly * max(0.25, hours), 2): mirror that so a sub-hour
 // slot never previews as Rs 0 while the server bills a quarter hour. With no
 // times picked yet the total must stay Rs 0 (as on the manager walk-in page),
 // not a phantom quarter-hour balance due.
@@ -838,7 +838,7 @@ function updateBookingType(type) {
     document.getElementById('cardTypeMaint').classList.toggle('is-active', isMaintenanceMode);
     document.getElementById('sectionCustomer').style.display = isMaintenanceMode ? 'none' : 'block';
     document.getElementById('sectionMaintenance').style.display = isMaintenanceMode ? 'block' : 'none';
-    // Money rows are meaningless for a court hold — hide them in maintenance mode.
+    // Money rows are meaningless for a court hold: hide them in maintenance mode.
     document.getElementById('sumPaidRow').style.display = isMaintenanceMode ? 'none' : '';
     document.getElementById('sumBalanceRow').style.display = isMaintenanceMode ? 'none' : '';
     recalculatePrice();
@@ -1081,7 +1081,7 @@ walkinForm.addEventListener('submit', function (e) {
         e.preventDefault();
         return;
     }
-    // Never cancel the submission — just switch off every submitter so a
+    // Never cancel the submission: just switch off every submitter so a
     // double click (or the sidebar button racing the main one) cannot post
     // the same booking twice.
     var form = this;
@@ -1091,7 +1091,7 @@ walkinForm.addEventListener('submit', function (e) {
 });
 
 // The main submit button carries data-confirm, and the confirm modal submits
-// the form natively (no submit event fires) — validate at click time instead.
+// the form natively (no submit event fires): validate at click time instead.
 document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('#walkinForm button[type="submit"][data-confirm], button[form="walkinForm"][data-confirm]') : null;
     if (btn && !validateWalkinTimes()) {

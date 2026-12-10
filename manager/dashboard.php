@@ -139,7 +139,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="attention-strip reveal">
         <a href="<?php echo base_url('manager/bookings?payment=unpaid&status=confirmed'); ?>" class="attention-item">
             <i class="fa-solid fa-wallet"></i>
-            <span><strong><?php echo $attentionTotal; ?> booking<?php echo $attentionTotal === 1 ? ' needs' : 's need'; ?> payment:</strong> <em>Latest: <?php echo e($attentionUnpaid[0]['user_name']); ?> &middot; <?php echo e($attentionUnpaid[0]['ground_name']); ?></em><?php if ($attentionTotal > count($attentionUnpaid)): ?> <em>(showing <?php echo count($attentionUnpaid); ?> &mdash; view all)</em><?php endif; ?></span>
+            <span><strong><?php echo $attentionTotal; ?> booking<?php echo $attentionTotal === 1 ? ' needs' : 's need'; ?> payment:</strong> <em>Latest: <?php echo e($attentionUnpaid[0]['user_name']); ?> &middot; <?php echo e($attentionUnpaid[0]['ground_name']); ?></em><?php if ($attentionTotal > count($attentionUnpaid)): ?> <em>(showing <?php echo count($attentionUnpaid); ?> of <?php echo $attentionTotal; ?>)</em><?php endif; ?></span>
             <i class="fa-solid fa-arrow-right attention-go"></i>
         </a>
     </div>

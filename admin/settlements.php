@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reminder'])) {
         notify_user(
             $manager_id,
             'Subscription payment reminder',
-            'Your subscription is overdue — your courts are hidden until payment. Renew from your Subscription page.',
+            'Your subscription is overdue, so your courts are hidden until payment. Renew from your Subscription page.',
             'fa-bell',
             'manager/subscription'
         );
@@ -761,7 +761,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php echo $search !== ''
                         ? 'No managers match your search.'
                         : ($billingFilter === 'overdue'
-                            ? 'No overdue accounts — all subscriptions are current.'
+                            ? 'No overdue accounts. All subscriptions are current.'
                             : ($billingFilter === 'setup_pending'
                                 ? 'No managers are awaiting a setup fee.'
                                 : ($billingFilter === 'active' ? 'No active subscriptions found.' : 'No managers yet.'))); ?>
@@ -819,7 +819,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </div>
                         <?php else: ?>
-                            <span class="muted">&mdash;</span>
+                            <span class="muted">Not set</span>
                         <?php endif; ?>
                     </td>
                     <td data-label="Status">
@@ -870,7 +870,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var emptyMessages = {
         '': 'No managers found.',
-        'overdue': 'No overdue accounts — all subscriptions are current.',
+        'overdue': 'No overdue accounts. All subscriptions are current.',
         'setup_pending': 'No managers are awaiting a setup fee.',
         'active': 'No active subscriptions found.'
     };
@@ -1010,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php if ($p['period_start']): ?>
                             <span class="sm-period-range"><?php echo e(date('M j', strtotime($p['period_start']))); ?> &ndash; <?php echo e(date('M j, Y', strtotime($p['period_end']))); ?></span>
                         <?php else: ?>
-                            <span class="muted">&mdash;</span>
+                            <span class="muted">Not set</span>
                         <?php endif; ?>
                     </td>
                     <td data-label="Date paid"><?php echo e(date('M j, Y', strtotime($p['paid_at']))); ?></td>

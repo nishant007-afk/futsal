@@ -55,8 +55,8 @@ $balance = max(0, $netDue - $paidSoFar);
 $policy = booking_refund_policy($b['booking_date'], $b['start_time'], $paidSoFar);
 
 // A match that has already kicked off can neither be cancelled nor
-// rescheduled — every handler on those paths re-checks this same start
-// clock and rejects — so don't offer either action on finished bookings
+// rescheduled: every handler on those paths re-checks this same start
+// clock and rejects: so don't offer either action on finished bookings
 // (the bookings tables already gate Cancel this way).
 $hasStarted = strtotime($b['booking_date'] . ' ' . $b['start_time']) <= time();
 $canChangeBooking = in_array($b['status'], ['confirmed', 'pending'], true) && !$hasStarted;
@@ -112,7 +112,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="bd-wrap reveal">
 
-    <!-- 2. PAGE HEADER — title + status, meta, ghost utilities -->
+    <!-- 2. PAGE HEADER: title + status, meta, ghost utilities -->
     <header class="bd-ticket-header">
         <div class="bd-title-row">
             <a href="<?php echo base_url($backUrl); ?>" class="page-back-arrow" data-back aria-label="<?php echo e($backLabel); ?>"><i class="fa-solid fa-arrow-left"></i></a>
@@ -259,7 +259,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php elseif ($balance == 0): ?>
                         <div class="bd-paid-full-callout">
                             <svg class="bd-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                            <span>Paid in full &mdash; zero balance due</span>
+                            <span>Paid in full. Zero balance due.</span>
                         </div>
                         <p class="bd-pay-helper">Show your booking reference <strong><?php echo e($bookingRefCode); ?></strong> upon arrival.</p>
                     <?php endif; ?>

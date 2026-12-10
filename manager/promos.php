@@ -313,7 +313,7 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="promo-usage-note">
         Showing <?php echo $usageShown; ?> of <?php echo number_format($usageTotal); ?> redemption<?php echo $usageTotal === 1 ? '' : 's'; ?>
-        for <strong><?php echo e($usagePromo['code']); ?></strong><?php echo $usageTotal > $usageShown ? ' — the 50 most recent' : ''; ?>.
+        for <strong><?php echo e($usagePromo['code']); ?></strong><?php echo $usageTotal > $usageShown ? ' (the 50 most recent)' : ''; ?>.
         <a href="<?php echo qs_url('manager/promos', ['usage' => '']); ?>">Back to all promo codes</a>
     </p>
 
@@ -384,7 +384,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="form-card reveal md" id="promoCodeForm">
     <h3><?php echo $editingPromo ? 'Edit promo code' : 'New promo code'; ?></h3>
     <?php if ($editingPromo): ?>
-        <p class="field-hint promo-edit-hint"><i class="fa-solid fa-lock"></i> The code itself can't be changed — players may already have it shared. Everything else below is editable.</p>
+        <p class="field-hint promo-edit-hint"><i class="fa-solid fa-lock"></i> The code itself can't be changed. Players may already have it shared. Everything else below is editable.</p>
     <?php endif; ?>
     <form method="post" action="" class="promo-form" novalidate>
         <?php echo csrf_field(); ?>

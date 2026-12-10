@@ -95,7 +95,7 @@ foreach ($gridGrounds as $g) {
     </div>
     <div class="container hero-tubik-grid">
         <div class="hero-left hero-tubik-left">
-            <h1 class="tubik-title">Book verified futsal courts instantly</h1>
+            <h1 class="tubik-title">Book verified futsal courts</h1>
 
             <!-- Inline Quick-Search Booking Widget -->
             <form action="<?php echo grounds_list_url(); ?>" method="get" class="hero-quick-search" id="heroSearchForm" role="search" aria-label="Quick Court Search">
@@ -232,7 +232,7 @@ foreach ($gridGrounds as $g) {
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-calendar-days"></i> Step 2</span>
                     <h3>Pick an open slot</h3>
-                    <p>Live schedule directly synced with the venue calendar. Choose your match time.</p>
+                    <p>See the open times for your date. Choose your match time.</p>
                 </div>
             </div>
             <div class="step-connector" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></div>
@@ -243,7 +243,7 @@ foreach ($gridGrounds as $g) {
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-ticket"></i> Step 3</span>
                     <h3>Show up and play</h3>
-                    <p>Receive your QR match pass instantly. Pay online with QR or at the court.</p>
+                    <p>Get your QR match pass when you book. Pay online with QR or at the court.</p>
                 </div>
             </div>
         </div>

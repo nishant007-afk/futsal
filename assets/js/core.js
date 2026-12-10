@@ -1165,8 +1165,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('form').forEach(function (form) {
         form.addEventListener('submit', function (e) {
-            // An earlier listener (inline validation, ajax filter) already said no —
-            // don't mark the form busy or it would get stuck.
+            // An earlier listener (inline validation, ajax filter) already said no.
+            // Don't mark the form busy or it would get stuck.
             if (e.defaultPrevented) return;
             // Hard double-submit block: a second submit (e.g. the walk-in page's
             // sidebar "Complete Reservation" button while the main one is in
@@ -3217,7 +3217,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Always open downwards, like a native select. When the viewport
             // bottom is closer than the menu's full height, cap the menu to
             // the space available (it scrolls internally) instead of flipping
-            // above the trigger — an upward menu covers the field it belongs
+            // above the trigger: an upward menu covers the field it belongs
             // to and reads as broken.
             wrapper.classList.remove('is-dropup');
             const rect = wrapper.getBoundingClientRect();

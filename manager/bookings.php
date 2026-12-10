@@ -354,7 +354,7 @@ if ($quick === 'upcoming') {
 if ($quick === 'unpaid') {
     $where[] = "b.payment_status IN ('unpaid','partial')";
     // Match the tab count above (status != cancelled): a pending unpaid
-    // booking belongs here too — '= confirmed' hid one from its own tab.
+    // booking belongs here too: '= confirmed' hid one from its own tab.
     $where[] = "b.status != 'cancelled'";
 }
 if ($quick === 'past') {

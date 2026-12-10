@@ -119,7 +119,7 @@ function apply_sort(array &$rows, array $valueFns, array $allowed, string $defau
 
 /**
  * Render a clickable, accessible <th> that toggles sort direction.
- * $urlFor: callable(array $over): string — returns a URL with the given query overrides.
+ * $urlFor: callable(array $over): string: returns a URL with the given query overrides.
  */
 function sort_th(string $label, string $key, array $allowed, callable $urlFor, string $default = '', string $class = ''): string
 {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# start-server.sh — bring up MySQL + the GoalSpace PHP dev server on this phone.
+# start-server.sh: bring up MySQL + the GoalSpace PHP dev server on this phone.
 # Usage: bash /root/futsal/start-server.sh
 # Then open http://localhost:8080 in the phone browser.
 
@@ -22,7 +22,7 @@ if ! mysqladmin status >/dev/null 2>&1; then
   if mysqladmin status >/dev/null 2>&1 || mariadb-admin status >/dev/null 2>&1; then
     echo "[✓] MariaDB running"
   else
-    echo "[✗] MariaDB failed to start — see /data/data/com.termux/files/home/mariadb.log"
+    echo "[✗] MariaDB failed to start. See /data/data/com.termux/files/home/mariadb.log"
     exit 1
   fi
 else
@@ -39,7 +39,7 @@ else
   if curl -s -o /dev/null -m 2 http://127.0.0.1:8080/index.php; then
     echo "[✓] Web server started on :8080"
   else
-    echo "[✗] PHP server failed — see /tmp/php_server.log"
+    echo "[✗] PHP server failed. See /tmp/php_server.log"
     exit 1
   fi
 fi

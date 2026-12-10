@@ -717,7 +717,7 @@ if ($grounds) {
 <?php endif; ?>
 
 <style>
-/* Blocked dates panel (court editor) — the day grid itself uses .block-cal* from style.css */
+/* Blocked dates panel (court editor): the day grid itself uses .block-cal* from style.css */
 .block-cal-bar {
     display: flex;
     align-items: center;
@@ -1893,7 +1893,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     btn.setAttribute('aria-pressed', blockedSet.has(ymd) ? 'true' : 'false');
                     if (blockedSet.has(ymd)) {
                         btn.classList.add('blocked');
-                        btn.title = 'Blocked — click to unblock';
+                        btn.title = 'Blocked (click to unblock)';
                     } else {
                         btn.title = 'Click to block this day';
                     }
@@ -1974,7 +1974,7 @@ document.addEventListener('DOMContentLoaded', function () {
             Array.prototype.forEach.call(blockCal.querySelectorAll('.block-cal-day[data-date="' + ymd + '"]'), function (b) {
                 b.classList.toggle('blocked', isBlocked);
                 b.setAttribute('aria-pressed', isBlocked ? 'true' : 'false');
-                b.title = isBlocked ? 'Blocked — click to unblock' : 'Click to block this day';
+                b.title = isBlocked ? 'Blocked (click to unblock)' : 'Click to block this day';
                 b.classList.remove('is-busy');
             });
         }

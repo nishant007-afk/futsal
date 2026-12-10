@@ -245,7 +245,7 @@ function otp_error_message(string $identifier, string $purpose, string $code, ?s
     }
     $left = otp_attempts_left($identifier, $purpose);
     if ($left <= 0) {
-        return 'Too many failed attempts. This code has expired or locked — click on "Resend code" below to get a new one.';
+        return 'Too many failed attempts. This code has expired or locked. Click "Resend code" below to get a new one.';
     }
     if (otp_remaining_seconds($identifier, $purpose) <= 0) {
         return 'That code has expired. Click on "Resend code" below to get a new one.';

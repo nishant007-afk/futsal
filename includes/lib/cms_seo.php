@@ -11,61 +11,61 @@ function legal_pages_defaults(): array
     return [
         'about'   => [
             'title'   => 'About Us',
-            'summary' => 'Connecting passionate futsal players with verified courts across Nepal.',
+            'summary' => 'GoalSpace is a booking site for futsal courts. Players browse courts, see open times, and book and pay online.',
             'body'    => '
             <div class="about-hero-copy">
-            <p class="about-lead">GoalSpace is Nepal\'s dedicated futsal discovery and court reservation platform, connecting sports enthusiasts directly with venue operators in real time.</p>
-            <p>Prior to GoalSpace, coordinating a match required navigating busy phone lines, uncertain availability, and unconfirmed reservations. GoalSpace provides immediate operational clarity: view verified real-time availability, secure court slots instantly, and take to the pitch with certainty.</p>
+            <p class="about-lead">GoalSpace is a booking site for futsal courts in Nepal. Players browse courts, see open times, and book and pay online. Court owners list their venues and manage bookings.</p>
+            <p>Before GoalSpace, booking usually meant calling the court, asking what was free, and hoping nobody else booked the same slot. On GoalSpace, open slots are listed on each court page, and a confirmed booking is saved in the schedule right away, so the same slot cannot be booked twice.</p>
             </div>
 
-            <h2>Core Principles</h2>
+            <h2>How it works</h2>
             <div class="feature-grid">
                 <div class="feature-card">
                     <span class="feature-ico"><i class="fa-solid fa-calendar-check"></i></span>
-                    <h3>Guaranteed Scheduling</h3>
-                    <p>Every confirmed booking is locked in the system instantly, eliminating duplicate bookings and scheduling conflicts.</p>
+                    <h3>No double bookings</h3>
+                    <p>Once a booking is confirmed, it is saved in the court\'s schedule and that slot is closed to other bookings.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-ico"><i class="fa-solid fa-eye"></i></span>
-                    <h3>Complete Transparency</h3>
-                    <p>Comprehensive facility specifications, hourly rates, surface types, amenities, and player reviews are openly displayed for every venue.</p>
+                    <h3>Prices and details up front</h3>
+                    <p>Each court page shows the hourly rate, surface type, amenities, photos, and player reviews before you book.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-ico"><i class="fa-solid fa-chart-line"></i></span>
-                    <h3>Venue Management Tools</h3>
-                    <p>Court operators leverage dedicated management tools to automate bookings, verify digital transactions, and optimize venue utilization.</p>
+                    <h3>Tools for court owners</h3>
+                    <p>Owners get a bookings page, QR payment setup, blocked dates, and sales summaries for their courts.</p>
                 </div>
             </div>
 
-            <h2>Platform Users</h2>
+            <h2>Who uses GoalSpace</h2>
             <div class="persona-grid">
                 <div class="persona-card">
                     <span class="persona-ico"><i class="fa-solid fa-futbol"></i></span>
                     <h3>Players &amp; Teams</h3>
-                    <p>Discover venues by geographic location and amenities, review live availability, secure court time in seconds, and track match records.</p>
-                    <a class="persona-cta" href="' . base_url('courts') . '">Explore Courts <i class="fa-solid fa-arrow-right"></i></a>
+                    <p>Find courts by area and amenities, check open times, book, and see your past matches in My Bookings.</p>
+                    <a class="persona-cta" href="' . base_url('courts') . '">Browse Courts <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="persona-card">
                     <span class="persona-ico"><i class="fa-solid fa-store"></i></span>
-                    <h3>Venue Operators</h3>
-                    <p>Modernize front-desk operations, replace physical ledger logs, accept direct digital payments, and manage schedule availability effortlessly.</p>
-                    <a class="persona-cta" href="' . base_url('register/manager') . '">List Your Facility <i class="fa-solid fa-arrow-right"></i></a>
+                    <h3>Court Owners</h3>
+                    <p>Replace phone bookings and paper records. Take QR payments, mark cash payments, and control your schedule from the manager dashboard.</p>
+                    <a class="persona-cta" href="' . base_url('register/manager') . '">List Your Court <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="persona-card">
                     <span class="persona-ico"><i class="fa-solid fa-trophy"></i></span>
                     <h3>Tournament Organizers</h3>
-                    <p>Identify vetted venues with multi-court capacity, floodlighting installations, and spectator facilities for competitive events.</p>
-                    <a class="persona-cta" href="' . base_url('courts') . '">Host an Event <i class="fa-solid fa-arrow-right"></i></a>
+                    <p>Find large venues with several courts, floodlights, and space for spectators.</p>
+                    <a class="persona-cta" href="' . base_url('courts') . '">Browse Courts <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
             </div>
 
-            <h2>Inquiries &amp; Partnerships</h2>
-            <p>For strategic partnerships, court onboarding, or platform support, our Kathmandu-based team is accessible via email at <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or through our <a href="' . base_url('contact') . '">Contact page</a>.</p>
+            <h2>Contact</h2>
+            <p>For partnerships, listing a court, or support, email <a href="mailto:hello@goalspace.com">hello@goalspace.com</a> or use the <a href="' . base_url('contact') . '">Contact page</a>. We are based in Kathmandu.</p>
         ',
         ],
         'privacy' => [
             'title'   => 'Privacy Policy',
-            'summary' => 'Comprehensive information on data protection, processing standards, and user privacy rights.',
+            'summary' => 'What personal information we collect, why we use it, and your rights.',
             'body'    => '
             <p class="updated-note">Last updated: November 2026</p>
 
@@ -121,7 +121,7 @@ function legal_pages_defaults(): array
         ],
         'terms'  => [
             'title'   => 'Terms of Service',
-            'summary' => 'Terms governing the access and utilization of the GoalSpace court booking platform.',
+            'summary' => 'The rules for using GoalSpace, booking courts, and listing a court.',
             'body'    => '
             <p class="updated-note">Last updated: November 2026</p>
 
@@ -178,14 +178,14 @@ function legal_pages_defaults(): array
             'title'   => 'Contact Us',
             'summary' => 'Get in touch with the GoalSpace team for support, court onboarding, and inquiries.',
             'body'    => '
-            <p>Whether you need assistance with a current booking, want to register your futsal court on our platform, or simply have feedback to share, we are here to help.</p>
+            <p>Use the form below for booking help, listing your court, or feedback.</p>
 
             <p class="contact-lead-line">Send a message using the form and our team will get back to you promptly, usually within 4 hours during business days. Prefer to write directly? The channels on the right are all monitored.</p>
         ',
         ],
         'help'    => [
             'title'   => 'Help and Support',
-            'summary' => 'Comprehensive answers and tutorials for players, court managers, and administrators.',
+            'summary' => 'Answers for players and court managers.',
             'body'    => '
             <h2 id="for-players">Player Guide</h2>
             <h3>How do I find and book an open futsal court?</h3>
@@ -343,7 +343,7 @@ function ground_seo_meta(array $ground): void
     $page_title       = $title . ' - Book futsal court';
     $page_description = 'Book the ' . $ground['name'] . ' futsal court'
         . ($loc !== 'GoalSpace' ? ' in ' . $loc : '')
-        . '. Check real-time availability, prices, and pay securely with GoalSpace.';
+        . '. Check availability and prices, and book online.';
     $img = ground_cover($ground['id']);
     $page_image = $img ? absolute_url($img) : absolute_url('assets/img/icon-512.png');
     $page_url     = absolute_url('courts/' . (int) $ground['id']);

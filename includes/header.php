@@ -81,7 +81,7 @@ if ($active === 'courts.php') {
     $body_classes[] = 'courts-page';
 }
 if ($active === 'faq.php') {
-    // The FAQ canvas is a soft off-white so its pure-white topic cards read as elevated.
+    // The FAQ canvas is a soft off-white so its pure-white topic cards stand out from it.
     $body_classes[] = 'faq-page';
 }
 if ($active === 'register.php') {
@@ -97,7 +97,7 @@ if (in_array($active, ['settings.php', 'settings_account.php', 'settings_notific
     $body_classes[] = 'settings-page';
 }
 if ($active === 'booking_details.php') {
-    // The booking details canvas is slate-50 so its pure-white cards read as elevated.
+    // The booking details canvas is slate-50 so its pure-white cards stand out from it.
     $body_classes[] = 'booking-details-page';
 }
 if (in_array($active, ['booking_details.php', 'payment.php', 'reschedule.php'], true)) {

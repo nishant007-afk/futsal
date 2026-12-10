@@ -1,4 +1,4 @@
-# Local credentials — copy the .example files in config/
+# Local credentials: copy the .example files in config/
 config/db.php
 config/mail.php
 .env

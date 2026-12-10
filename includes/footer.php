@@ -46,7 +46,6 @@ $active = basename($_SERVER['SCRIPT_NAME']);
             <a href="<?php echo base_url('contact'); ?>">Contact</a>
             <a href="<?php echo base_url('terms'); ?>">Terms of service</a>
             <a href="<?php echo base_url('privacy'); ?>">Privacy policy</a>
-            <a href="<?php echo base_url('faq'); ?>">FAQ</a>
         </div>
 
         <div class="footer-col footer-contact">

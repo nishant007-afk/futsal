@@ -36,7 +36,7 @@ if (!in_array($sort, ['price_asc', 'price_desc', 'name_asc'], true)) {
     $sort = 'price_asc';
 }
 $slot = trim($_GET['slot'] ?? '');
-$slotLabels = ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening', 'night' => 'Late Night'];
+$slotLabels = ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening', 'night' => 'Night'];
 if (!isset($slotLabels[$slot])) {
     $slot = '';
 } elseif ($date === '') {
@@ -56,8 +56,13 @@ if ($q !== '') {
     $types .= 'ss';
 }
 if ($city !== '') {
-    $where[] = 'g.location LIKE ?';
-    $params[] = '%' . $city . '%';
+    // Same bucket mapping as the landing pills/cards (views.php): Lalitpur
+    // keywords first, then Bhaktapur, everything else Kathmandu. A plain
+    // LIKE '%Kathmandu%' silently dropped grounds whose location string
+    // carries no city suffix (e.g. "Baneshwor") from the Kathmandu filter,
+    // while the landing count included them.
+    $where[] = "CASE WHEN g.location LIKE '%Lalitpur%' OR g.location LIKE '%Patan%' OR g.location LIKE '%Jawalakhel%' OR g.location LIKE '%Balkumari%' THEN 'Lalitpur' WHEN g.location LIKE '%Bhaktapur%' THEN 'Bhaktapur' ELSE 'Kathmandu' END = ?";
+    $params[] = $city;
     $types .= 's';
 }
 
@@ -211,7 +216,7 @@ if ($q !== '') {
 }
 if ($city !== '') {
     $countTypes .= 's';
-    $countParams[] = '%' . $city . '%';
+    $countParams[] = $city;
 }
 $cstmt = $conn->prepare($countSql);
 if ($countTypes !== '') {
@@ -240,6 +245,17 @@ function build_query(array $overrides): string
 function city_label(string $city): string
 {
     return $city === 'Kathmandu' ? 'Kathmandu' : ($city === 'Bhaktapur' ? 'Bhaktapur' : 'Lalitpur');
+}
+
+// Per-city active counts (same bucket mapping as the filter above) so the
+// location select only offers cities that actually have courts, unless one
+// is already selected via a shared/bookmarked link.
+$cityAvailCounts = [];
+$ccRes = $conn->query("SELECT CASE WHEN location LIKE '%Lalitpur%' OR location LIKE '%Patan%' OR location LIKE '%Jawalakhel%' OR location LIKE '%Balkumari%' THEN 'Lalitpur' WHEN location LIKE '%Bhaktapur%' THEN 'Bhaktapur' ELSE 'Kathmandu' END AS b, COUNT(*) AS c FROM grounds WHERE is_active = 1 GROUP BY b");
+if ($ccRes) {
+    while ($ccRow = $ccRes->fetch_assoc()) {
+        $cityAvailCounts[(string)$ccRow['b']] = (int)$ccRow['c'];
+    }
 }
 
 $page_title = 'Browse Courts';
@@ -279,7 +295,9 @@ require __DIR__ . '/../includes/header.php';
                 <select id="courtsLocation" name="location" aria-label="Filter by location">
                     <option value="">All locations</option>
                     <?php foreach ($allowed_cities as $c): ?>
+                        <?php if (($cityAvailCounts[$c] ?? 0) > 0 || $city === $c): ?>
                         <option value="<?php echo e($c); ?>" <?php echo $city === $c ? 'selected' : ''; ?>><?php echo e($c); ?></option>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </select>
             </div>

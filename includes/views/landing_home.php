@@ -105,7 +105,9 @@ foreach ($gridGrounds as $g) {
                         <select id="hqsLocation" name="location" class="hqs-select">
                             <option value="">All areas</option>
                             <?php foreach ($areaCounts as $areaName => $areaN): ?>
+                                <?php if ($areaN > 0): ?>
                                 <option value="<?php echo e($areaName); ?>"><?php echo e($areaName); ?> (<?php echo (int)$areaN; ?>)</option>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -153,18 +155,24 @@ foreach ($gridGrounds as $g) {
                         <span>All</span>
                         <span class="loc-pill-count"><?php echo $cityCounts['all']; ?></span>
                     </button>
+                    <?php if ($cityCounts['Kathmandu'] > 0): ?>
                     <button type="button" class="loc-pill" data-city="Kathmandu" role="tab" aria-selected="false">
                         <span>Kathmandu</span>
                         <span class="loc-pill-count"><?php echo $cityCounts['Kathmandu']; ?></span>
                     </button>
+                    <?php endif; ?>
+                    <?php if ($cityCounts['Lalitpur'] > 0): ?>
                     <button type="button" class="loc-pill" data-city="Lalitpur" role="tab" aria-selected="false">
                         <span>Lalitpur</span>
                         <span class="loc-pill-count"><?php echo $cityCounts['Lalitpur']; ?></span>
                     </button>
+                    <?php endif; ?>
+                    <?php if ($cityCounts['Bhaktapur'] > 0): ?>
                     <button type="button" class="loc-pill" data-city="Bhaktapur" role="tab" aria-selected="false">
                         <span>Bhaktapur</span>
                         <span class="loc-pill-count"><?php echo $cityCounts['Bhaktapur']; ?></span>
                     </button>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -208,7 +216,7 @@ foreach ($gridGrounds as $g) {
         <div class="steps-visual">
             <div class="step-card">
                 <div class="step-card-img step-shot">
-                    <img src="<?php echo base_url('assets/img/steps/step-1-browse-courts.png'); ?>" alt="GoalSpace courts list showing Downtown Futsal Arena and Golden City Futsal with prices and available slots" loading="lazy" decoding="async">
+                    <img src="<?php echo base_url('assets/img/steps/step-1-browse-courts.png'); ?>?v=<?php echo filemtime(__DIR__ . '/../../assets/img/steps/step-1-browse-courts.png'); ?>" alt="GoalSpace courts list showing Downtown Futsal Arena and Golden City Futsal with prices and available slots" loading="lazy" decoding="async">
                 </div>
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-magnifying-glass-location"></i> Step 1</span>
@@ -219,7 +227,7 @@ foreach ($gridGrounds as $g) {
             <div class="step-connector" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></div>
             <div class="step-card">
                 <div class="step-card-img step-shot">
-                    <img src="<?php echo base_url('assets/img/steps/step-2-pick-slot.png'); ?>" alt="Ground detail page with the date picker and hourly time slots for booking a court" loading="lazy" decoding="async">
+                    <img src="<?php echo base_url('assets/img/steps/step-2-pick-slot.png'); ?>?v=<?php echo filemtime(__DIR__ . '/../../assets/img/steps/step-2-pick-slot.png'); ?>" alt="Ground detail page with the date picker and hourly time slots for booking a court" loading="lazy" decoding="async">
                 </div>
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-calendar-days"></i> Step 2</span>
@@ -230,7 +238,7 @@ foreach ($gridGrounds as $g) {
             <div class="step-connector" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></div>
             <div class="step-card">
                 <div class="step-card-img step-shot">
-                    <img src="<?php echo base_url('assets/img/steps/step-3-payment.png'); ?>" alt="Checkout page with QR payment, advance or full payment choice, and the booking summary" loading="lazy" decoding="async">
+                    <img src="<?php echo base_url('assets/img/steps/step-3-payment.png'); ?>?v=<?php echo filemtime(__DIR__ . '/../../assets/img/steps/step-3-payment.png'); ?>" alt="Checkout page with QR payment, advance or full payment choice, and the booking summary" loading="lazy" decoding="async">
                 </div>
                 <div class="step-card-body">
                     <span class="step-badge"><i class="fa-solid fa-ticket"></i> Step 3</span>

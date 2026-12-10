@@ -35,7 +35,7 @@ $active = basename($_SERVER['SCRIPT_NAME']);
 
         <div class="footer-col">
             <h4>For owners</h4>
-            <a href="<?php echo base_url('register/manager'); ?>">Become a manager</a>
+            <a href="<?php echo base_url('register/manager'); ?>">Become a Manager</a>
             <a href="<?php echo base_url('help#for-managers'); ?>">Manager help</a>
             <a href="<?php echo base_url('terms#for-managers'); ?>">Manager terms</a>
         </div>

@@ -89,13 +89,15 @@ foreach ($gridGrounds as $g) {
 <section class="hero hero--tubik">
     <div class="tubik-backdrop">
         <picture>
-            <source type="image/webp" srcset="<?php echo base_url('assets/img/hero-futsal-play.webp'); ?>">
+            <source type="image/webp" srcset="<?php echo base_url('assets/img/hero-futsal-play-768.webp'); ?> 768w, <?php echo base_url('assets/img/hero-futsal-play.webp'); ?> 1280w" sizes="(max-width: 768px) 100vw, 1280px">
             <img src="<?php echo base_url('assets/img/hero-futsal-play.jpg'); ?>" alt="Players playing futsal on indoor artificial turf court" class="tubik-backdrop-img" width="1280" height="848" fetchpriority="high">
         </picture>
     </div>
     <div class="container hero-tubik-grid">
         <div class="hero-left hero-tubik-left">
             <h1 class="tubik-title">Book verified futsal courts instantly</h1>
+            <?php $heroCities = array_values(array_filter(['Kathmandu', 'Lalitpur', 'Bhaktapur'], fn($c) => ($cityCounts[$c] ?? 0) > 0)); ?>
+            <p class="tubik-lead"><?php echo (int)$cityCounts['all']; ?> verified courts across <?php echo e(implode(' & ', $heroCities)); ?> &mdash; live availability and instant confirmation.</p>
 
             <!-- Inline Quick-Search Booking Widget -->
             <form action="<?php echo grounds_list_url(); ?>" method="get" class="hero-quick-search" id="heroSearchForm" role="search" aria-label="Quick Court Search">
@@ -115,7 +117,7 @@ foreach ($gridGrounds as $g) {
                 <div class="hqs-field hqs-field-date">
                     <label for="hqsDate" class="hqs-label"><i class="fa-regular fa-calendar"></i> Date</label>
                     <div class="hqs-control">
-                        <input type="text" id="hqsDate" name="date" class="hqs-input" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" value="<?php echo date('d/m/Y'); ?>" data-min="<?php echo date('Y-m-d'); ?>" data-max="<?php echo date('Y-m-d', strtotime('+30 days')); ?>">
+                        <input type="date" id="hqsDate" name="date" class="hqs-input" value="<?php echo date('Y-m-d'); ?>" min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+30 days')); ?>">
                     </div>
                 </div>
                 <div class="hqs-field hqs-field-slot">
@@ -251,60 +253,9 @@ foreach ($gridGrounds as $g) {
 </section>
 
 <script>
-// Hero date field for the hero search
+// Hero search: the date field is a native date input (min today, max +30d),
+// same pattern as the courts filter, so it submits ISO directly.
 document.addEventListener('DOMContentLoaded', function() {
-    var dateInput = document.getElementById('hqsDate');
-
-    function toISO(d) {
-        var m = String(d.getMonth() + 1).padStart(2, '0');
-        var day = String(d.getDate()).padStart(2, '0');
-        return d.getFullYear() + '-' + m + '-' + day;
-    }
-
-    // The date field is dd/mm/yyyy text (native pickers render per browser locale)
-    function toDMY(iso) {
-        if (!iso) return '';
-        var p = iso.split('-');
-        return p[2] + '/' + p[1] + '/' + p[0];
-    }
-
-    function isoFromDMY(v) {
-        var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim());
-        if (!m) return '';
-        var day = parseInt(m[1], 10), mon = parseInt(m[2], 10), yr = parseInt(m[3], 10);
-        var d = new Date(yr, mon - 1, day);
-        if (d.getFullYear() !== yr || d.getMonth() !== mon - 1 || d.getDate() !== day) return '';
-        return toISO(d);
-    }
-
-    function clampISO(iso) {
-        if (!iso) return '';
-        if (dateInput.dataset.min && iso < dateInput.dataset.min) return dateInput.dataset.min;
-        if (dateInput.dataset.max && iso > dateInput.dataset.max) return dateInput.dataset.max;
-        return iso;
-    }
-
-    if (dateInput) {
-        // Keep typing in dd/mm/yyyy shape
-        dateInput.addEventListener('input', function() {
-            var digits = dateInput.value.replace(/\D/g, '').slice(0, 8);
-            if (digits.length > 4) {
-                digits = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
-            } else if (digits.length > 2) {
-                digits = digits.slice(0, 2) + '/' + digits.slice(2);
-            }
-            dateInput.value = digits;
-        });
-        dateInput.addEventListener('change', function() {
-            var iso = isoFromDMY(dateInput.value);
-            if (iso) {
-                dateInput.value = toDMY(clampISO(iso));
-            } else if (dateInput.value.trim() !== '') {
-                dateInput.value = toDMY(dateInput.dataset.min);
-            }
-        });
-    }
-
     // Keep the resulting URL tidy: empty filters should not appear as params
     var heroForm = document.getElementById('heroSearchForm');
     if (heroForm) {

@@ -239,7 +239,7 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
     <link rel="stylesheet" href="<?php echo base_url('assets/css/' . $css_module . '?v=' . filemtime(__DIR__ . '/../assets/css/' . $css_module)); ?>">
     <?php endforeach; ?>
     <?php if (in_array($active, ['index.php', '/', ''], true) && !$site_user): ?>
-    <link rel="preload" as="image" href="<?php echo base_url('assets/img/hero-futsal-play.webp'); ?>" type="image/webp" fetchpriority="high">
+    <link rel="preload" as="image" imagesrcset="<?php echo base_url('assets/img/hero-futsal-play-768.webp'); ?> 768w, <?php echo base_url('assets/img/hero-futsal-play.webp'); ?> 1280w" imagesizes="(max-width: 768px) 100vw, 1280px" type="image/webp" fetchpriority="high">
     <?php endif; ?>
 </head>
 <body data-role="<?php echo e($body_role); ?>" data-base="<?php echo e(rtrim(base_url(), '/')); ?>" data-csrf="<?php echo e(csrf_token()); ?>" class="<?php echo e($body_class); ?>">

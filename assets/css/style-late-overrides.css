@@ -2247,6 +2247,14 @@ html[data-theme="dark"] .faq-item[open] {
     transform-origin: top left !important;
   }
 
+  /* Near the right edge the slot menu anchors right instead of
+     running off the viewport (JS adds is-align-right on open). */
+  .hero-quick-search .gs-select.is-align-right .gs-select-dropdown {
+    left: auto !important;
+    right: 0 !important;
+    transform-origin: top right !important;
+  }
+
   /* Slot options stay on one line in this dropdown, so all five fit
      without an internal scroller. */
   .hero-quick-search .hqs-field-slot .gs-select-option-text {
@@ -2962,6 +2970,12 @@ html[data-theme="dark"] .courts-summary strong {
   visibility: visible;
   transform: translateY(0) scale(1);
   pointer-events: auto;
+}
+
+/* JS flags triggers too close to the right edge; anchor the menu right. */
+.gs-select.is-align-right .gs-select-dropdown {
+  left: auto;
+  right: 0;
 }
 
 /* Dropup positioning */

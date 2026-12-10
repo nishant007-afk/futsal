@@ -218,17 +218,17 @@ require __DIR__ . '/../includes/header.php';
             <?php else: ?>
                 <?php foreach ($promos as $p): ?>
                     <tr>
-                        <td>
+                        <td data-label="Code">
                             <strong class="font-mono" style="font-size:14px; letter-spacing:0.04em; color:var(--brand);"><?php echo e($p['code']); ?></strong>
                         </td>
-                        <td>
+                        <td data-label="Scope">
                             <?php if ($p['manager_id'] === null): ?>
                                 <span class="badge badge-info" style="font-size:11px; font-weight:600;"><i class="fa-solid fa-globe"></i> All Managers (Platform)</span>
                             <?php else: ?>
                                 <span style="font-size:13px; font-weight:500; color:var(--ink);"><i class="fa-solid fa-store muted"></i> <?php echo e($p['manager_name'] ?: 'Manager #' . $p['manager_id']); ?></span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td data-label="Discount">
                             <strong style="color:var(--ink);">
                                 <?php if ($p['discount_type'] === 'percent'): ?>
                                     <?php echo (float)$p['discount_value']; ?>% off
@@ -237,7 +237,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </strong>
                         </td>
-                        <td style="font-size:12.5px; color:var(--ink-2); line-height:1.4;">
+                        <td data-label="Conditions" style="font-size:12.5px; color:var(--ink-2); line-height:1.4;">
                             <?php if ((float)$p['min_total'] > 0): ?>
                                 <div>Min spend: Rs <?php echo number_format((float)$p['min_total'], 0); ?></div>
                             <?php endif; ?>
@@ -248,7 +248,7 @@ require __DIR__ . '/../includes/header.php';
                                 <span class="muted">No restrictions</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-variant-numeric:tabular-nums; font-size:13px;">
+                        <td data-label="Uses" style="font-variant-numeric:tabular-nums; font-size:13px;">
                             <strong><?php echo (int)$p['used_count']; ?></strong>
                             <?php if ((int)$p['max_uses'] > 0): ?>
                                 <span class="muted">/ <?php echo (int)$p['max_uses']; ?> max</span>
@@ -256,7 +256,7 @@ require __DIR__ . '/../includes/header.php';
                                 <span class="muted">(unlimited)</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td data-label="Status">
                             <?php /* Shared promo_status(): an expired/depleted code must not
                                  read "Active" just because its is_active flag is still 1
                                  (the manager page already uses this helper). */
@@ -265,7 +265,7 @@ require __DIR__ . '/../includes/header.php';
                                   $stIcon = ['ok' => 'fa-circle-check', 'warn' => 'fa-triangle-exclamation', 'muted' => 'fa-circle-pause'][$st['tone']] ?? 'fa-circle-pause'; ?>
                             <span class="badge <?php echo $stCls; ?>"><i class="fa-solid <?php echo $stIcon; ?>"></i> <?php echo e($st['label']); ?></span>
                         </td>
-                        <td style="text-align:right;">
+                        <td data-label="" style="text-align:right;">
                             <div style="display:inline-flex; align-items:center; gap:6px;">
                                 <form method="post" action="<?php echo base_url('admin/promos'); ?>" style="display:inline; margin:0;">
                                     <?php echo csrf_field(); ?>

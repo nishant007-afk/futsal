@@ -2031,19 +2031,26 @@ select {
     padding-right: 34px !important;
   }
 
-  /* Card header cells (Court, Name, User, Manager, Invoice) span full width with divider */
-  .table-wrap tbody td[data-label="Court"],
-  .table-wrap tbody td[data-label="Name"],
-  .table-wrap tbody td[data-label="User"],
-  .table-wrap tbody td[data-label="Manager"],
-  .table-wrap tbody td[data-label="Invoice"] {
+  /* Card header cells (Court, Name, User, Manager, Invoice) span full width
+     with a divider, but only when they lead the row (or follow the bulk
+     checkbox). Mid-row Court columns (refunds, promo usage) keep their
+     label and normal cell width. */
+  .table-wrap tbody td[data-label="Court"]:first-child,
+  .table-wrap tbody td.bulk-col + td[data-label="Court"],
+  .table-wrap tbody td[data-label="Name"]:first-child,
+  .table-wrap tbody td.bulk-col + td[data-label="Name"],
+  .table-wrap tbody td[data-label="User"]:first-child,
+  .table-wrap tbody td[data-label="Manager"]:first-child,
+  .table-wrap tbody td[data-label="Invoice"]:first-child {
     grid-column: 1 / -1;
     padding-bottom: 12px !important;
     border-bottom: 1px solid var(--line) !important;
   }
-  .table-wrap tbody td[data-label="Court"]::before,
-  .table-wrap tbody td[data-label="Name"]::before,
-  .table-wrap tbody td[data-label="User"]::before {
+  .table-wrap tbody td[data-label="Court"]:first-child::before,
+  .table-wrap tbody td.bulk-col + td[data-label="Court"]::before,
+  .table-wrap tbody td[data-label="Name"]:first-child::before,
+  .table-wrap tbody td.bulk-col + td[data-label="Name"]::before,
+  .table-wrap tbody td[data-label="User"]:first-child::before {
     content: none !important;
   }
   .table-wrap tbody td[data-label="Court"] .mbt-court {

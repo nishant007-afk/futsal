@@ -636,17 +636,17 @@ if ($platPromos): ?>
                 <tbody>
                     <?php foreach ($platPromos as $pp): ?>
                         <tr>
-                            <td><strong class="font-mono" style="color:var(--brand);"><?php echo e($pp['code']); ?></strong></td>
-                            <td class="num">
+                            <td data-label="Code"><strong class="font-mono" style="color:var(--brand);"><?php echo e($pp['code']); ?></strong></td>
+                            <td class="num" data-label="Discount">
                                 <?php echo $pp['discount_type'] === 'percent' ? (float)$pp['discount_value'] . '%' : 'Rs ' . number_format((float)$pp['discount_value'], 0); ?> off
                             </td>
-                            <td class="num">
+                            <td class="num" data-label="Min booking">
                                 <?php echo (float)$pp['min_total'] > 0 ? 'Rs ' . number_format((float)$pp['min_total'], 0) : 'None'; ?>
                             </td>
-                            <td>
+                            <td data-label="Valid">
                                 <?php echo $pp['starts_at'] ? date('M j', strtotime($pp['starts_at'])) : 'Anytime'; ?> &ndash; <?php echo $pp['expires_at'] ? date('M j, Y', strtotime($pp['expires_at'])) : 'Ongoing'; ?>
                             </td>
-                            <td>
+                            <td data-label="Scope">
                                 <span class="badge badge-info" style="font-size:11px;"><i class="fa-solid fa-globe"></i> All courts</span>
                             </td>
                         </tr>

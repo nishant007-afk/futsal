@@ -80,13 +80,13 @@ require __DIR__ . '/../includes/header.php';
             <tbody>
                 <?php foreach ($refunds as $r): ?>
                     <tr>
-                        <td><strong><?php echo e($r['booking_ref']); ?></strong><span class="muted"><br><?php echo e($r['reason']); ?></span></td>
-                        <td><?php echo e($r['user_name']); ?><span class="muted"><br><?php echo e($r['user_email']); ?></span></td>
-                        <td><?php echo e($r['ground_name']); ?></td>
-                        <td><?php echo e(date('D, M j', strtotime($r['booking_date']))); ?><span class="muted"><br><?php echo e(substr($r['start_time'], 0, 5)); ?></span></td>
-                        <td class="num strong">Rs <?php echo number_format((float)$r['amount'], 0); ?></td>
-                        <td><span class="status-badge"><?php echo e(ucfirst($r['status'])); ?></span></td>
-                        <td>
+                        <td data-label="Booking"><strong><?php echo e($r['booking_ref']); ?></strong><span class="muted"><br><?php echo e($r['reason']); ?></span></td>
+                        <td data-label="Player"><?php echo e($r['user_name']); ?><span class="muted"><br><?php echo e($r['user_email']); ?></span></td>
+                        <td data-label="Court"><?php echo e($r['ground_name']); ?></td>
+                        <td data-label="Match"><?php echo e(date('D, M j', strtotime($r['booking_date']))); ?><span class="muted"><br><?php echo e(substr($r['start_time'], 0, 5)); ?></span></td>
+                        <td class="num strong" data-label="Amount">Rs <?php echo number_format((float)$r['amount'], 0); ?></td>
+                        <td data-label="Status"><span class="status-badge"><?php echo e(ucfirst($r['status'])); ?></span></td>
+                        <td data-label="">
                             <form method="post" action="" class="d-inline">
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="refund_id" value="<?php echo (int)$r['id']; ?>">

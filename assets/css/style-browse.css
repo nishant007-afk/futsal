@@ -2176,6 +2176,15 @@ button.page-link:hover:not(:disabled) {
   border-color: var(--ink-3);
 }
 
+/* The active page keeps white text, so its hover must keep a brand
+   background (the button hover above would wash it to bg-soft). */
+button.page-link.active:hover:not(:disabled),
+a.page-link.active:hover {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+  color: #fff;
+}
+
 button.page-link:disabled {
   opacity: 0.4;
   cursor: default;

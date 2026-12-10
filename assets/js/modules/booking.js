@@ -1203,8 +1203,32 @@ document.addEventListener('DOMContentLoaded', function () {
         var lastCheckedCode = '';
         var isCodeValid = false;
 
+        // The generic form validator (footer.php) deletes .field-error nodes
+        // on submit, and core.js's double-submit guard marks this form busy +
+        // disables the button. When we intercept the submit to report the
+        // promo result locally, undo both so the error can render and the
+        // form stays usable for another attempt.
+        function clearPromoBusy() {
+            if (promoForm.dataset.busy === '1') delete promoForm.dataset.busy;
+            promoForm.querySelectorAll('button[type="submit"]').forEach(function (b) {
+                b.classList.remove('btn-loading');
+                b.removeAttribute('disabled');
+            });
+            // The double-submit guard disables the button from a setTimeout(0)
+            // queued before this handler ran, so re-clear on the next tick too.
+            setTimeout(function () {
+                if (promoForm.dataset.busy === '1') delete promoForm.dataset.busy;
+                promoForm.querySelectorAll('button[type="submit"]').forEach(function (b) {
+                    b.classList.remove('btn-loading');
+                    b.removeAttribute('disabled');
+                });
+            }, 0);
+        }
+
         function setPromoError(msg) {
             if (msg) {
+                if (promoError && !promoError.isConnected && promoGroup) promoGroup.appendChild(promoError);
+                clearPromoBusy();
                 if (promoGroup) promoGroup.classList.add('has-error');
                 promoInput.setAttribute('aria-invalid', 'true');
                 if (promoErrorText) promoErrorText.textContent = msg;
@@ -1319,14 +1343,25 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
             setPromoStatus('checking');
             checkPromoServer(val, function (valid) {
-                if (valid === true) {
-                    promoForm.submit();
-                } else if (valid === false) {
+                if (valid === false) {
                     setPromoError('Wrong promo code');
                     promoInput.focus();
-                } else {
-                    promoForm.submit();
+                    return;
                 }
+                // Programmatic submit(): no submitter is included, and the
+                // double-submit guard has disabled the Apply button anyway,
+                // so supply apply_promo explicitly or the server-side
+                // handler never sees the action and silently no-ops.
+                var flag = promoForm.querySelector('input[name="apply_promo"]');
+                if (!flag) {
+                    flag = document.createElement('input');
+                    flag.type = 'hidden';
+                    flag.name = 'apply_promo';
+                    flag.value = '1';
+                    promoForm.appendChild(flag);
+                }
+                clearPromoBusy();
+                promoForm.submit();
             });
         });
     }

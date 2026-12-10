@@ -1842,7 +1842,10 @@ html[data-theme="dark"] .faq-item[open] {
 /* Thinner Desktop Search Bar positioned cleanly INSIDE Hero */
 .hero-quick-search {
   display: grid !important;
-  grid-template-columns: 1.1fr 0.95fr 1.35fr auto !important;
+  /* Slot gets extra room only via its floor: the Night label needs
+     ~205px at tablet widths, but at full width the proportional
+     share below that keeps the column from dominating the bar. */
+  grid-template-columns: minmax(150px, 1.3fr) minmax(155px, 0.95fr) minmax(205px, 1.05fr) auto !important;
   align-items: center !important;
   gap: 8px !important;
   max-width: 840px !important;

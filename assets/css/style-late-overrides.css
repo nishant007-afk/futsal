@@ -1863,11 +1863,6 @@ html[data-theme="dark"] .faq-item[open] {
   overflow: visible !important;
 }
 
-/* With the lead line under the title, the search bar sits closer. */
-.hero-tubik-left .tubik-lead + .hero-quick-search {
-  margin-top: 14px !important;
-}
-
 .hero-quick-search:has(.gs-select.is-open),
 .hero-quick-search.has-select-open,
 .hero-quick-search:focus-within {
@@ -2058,19 +2053,13 @@ html[data-theme="dark"] .faq-item[open] {
     text-align: left !important;
   }
 
-  .hero--tubik .hero-subtext,
-  .hero--tubik .tubik-lead {
+  .hero--tubik .hero-subtext {
     font-size: 0.84rem !important;
     line-height: 1.4 !important;
     color: rgba(255, 255, 255, 0.88) !important;
     margin-bottom: 12px !important;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6) !important;
     text-align: left !important;
-  }
-
-  /* The hero lead is a supporting line, smaller than the old subtext. */
-  .hero--tubik .tubik-lead {
-    font-size: 0.78rem !important;
   }
 
   /* Single-row layout with taller height for icon breathing room */

@@ -96,8 +96,6 @@ foreach ($gridGrounds as $g) {
     <div class="container hero-tubik-grid">
         <div class="hero-left hero-tubik-left">
             <h1 class="tubik-title">Book verified futsal courts instantly</h1>
-            <?php $heroCities = array_values(array_filter(['Kathmandu', 'Lalitpur', 'Bhaktapur'], fn($c) => ($cityCounts[$c] ?? 0) > 0)); ?>
-            <p class="tubik-lead"><?php echo (int)$cityCounts['all']; ?> verified courts across <?php echo e(implode(' & ', $heroCities)); ?>, with live availability and instant confirmation.</p>
 
             <!-- Inline Quick-Search Booking Widget -->
             <form action="<?php echo grounds_list_url(); ?>" method="get" class="hero-quick-search" id="heroSearchForm" role="search" aria-label="Quick Court Search">

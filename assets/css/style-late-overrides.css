@@ -2068,6 +2068,11 @@ html[data-theme="dark"] .faq-item[open] {
     text-align: left !important;
   }
 
+  /* The hero lead is a supporting line, smaller than the old subtext. */
+  .hero--tubik .tubik-lead {
+    font-size: 0.78rem !important;
+  }
+
   /* Single-row layout with taller height for icon breathing room */
   .hero-quick-search,
   .hero-quick-search * {

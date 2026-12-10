@@ -122,9 +122,9 @@
 }
 
 .tubik-lead {
-  font-size: clamp(14.5px, 1.35vw, 16px);
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.86);
+  font-size: clamp(13px, 1.05vw, 14px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
   max-width: 480px;
   margin: 0 0 16px;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);

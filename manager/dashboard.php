@@ -206,7 +206,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
      data-endpoint="<?php echo base_url('manager/dashboard-chart'); ?>">
     <div class="chart-legend">
         <span id="dashChartRangeLabel">Last <?php echo $days; ?> days</span>
-        <span class="strong" id="dashChartTotals"><?php echo format_price($weekRevenue); ?> net &middot; <?php echo (int)array_sum(array_column($weekDays, 'count')); ?> bookings</span>
+        <span class="strong" id="dashChartTotals"><?php echo format_price($weekRevenue); ?> net &middot; <?php $weekCount = (int)array_sum(array_column($weekDays, 'count')); echo $weekCount . ($weekCount === 1 ? ' booking' : ' bookings'); ?></span>
     </div>
     <div class="chart-range" role="group" aria-label="Chart date range">
         <?php foreach ([7 => '7 days', 14 => '14 days', 30 => '30 days'] as $rangeDays => $rangeLabel): ?>
@@ -232,13 +232,13 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
                     $pct = $weekMax > 0 ? (int)round(($wd['count'] / $weekMax) * 100) : 0;
                     $fillPct = $wd['count'] > 0 ? max($pct, 8) : 0;
                 ?>
-                <div class="bar-group"
+                <div class="bar-group<?php echo (int)$wd['count'] === 0 ? ' is-zero' : ''; ?>"
                      tabindex="0"
                      data-date="<?php echo e($wd['date']); ?>"
                      data-label="<?php echo e($wd['dow'] . ', ' . $wd['short']); ?>"
                      data-count="<?php echo (int)$wd['count']; ?>"
                      data-rev="<?php echo e(number_format($wd['rev'], 2, '.', '')); ?>"
-                     aria-label="<?php echo e($wd['dow'] . ', ' . $wd['short'] . ': ' . (int)$wd['count'] . ' bookings, ' . format_price($wd['rev']) . ' net revenue'); ?>">
+                     aria-label="<?php echo e($wd['dow'] . ', ' . $wd['short'] . ': ' . (int)$wd['count'] . ((int)$wd['count'] === 1 ? ' booking, ' : ' bookings, ') . format_price($wd['rev']) . ' net revenue'); ?>">
                     <div class="bar-value<?php echo $wd['count'] === 0 ? ' is-zero' : ''; ?>"><?php echo (int)$wd['count']; ?></div>
                     <div class="bar-track"><div class="bar-fill" style="height:<?php echo $fillPct; ?>%;"></div></div>
                     <div class="bar-label"><?php echo e($wd['short']); ?></div>
@@ -286,13 +286,13 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
             var fillPct = (p.count > 0) ? Math.max(pct, 8) : 0;
 
             var group = document.createElement('div');
-            group.className = 'bar-group';
+            group.className = 'bar-group' + (p.count === 0 ? ' is-zero' : '');
             group.tabIndex = 0;
             group.setAttribute('data-label', p.label);
             group.setAttribute('data-count', p.count);
             group.setAttribute('data-rev', Number(p.rev).toFixed(2));
             group.setAttribute('aria-label',
-                p.label + ': ' + p.count + ' bookings, ' + money(p.rev) + ' net revenue');
+                p.label + ': ' + p.count + (p.count === 1 ? ' booking, ' : ' bookings, ') + money(p.rev) + ' net revenue');
 
             var value = document.createElement('div');
             value.className = 'bar-value' + (p.count === 0 ? ' is-zero' : '');
@@ -337,7 +337,7 @@ a.dash-stat-link:hover h3 { color: var(--brand-700); }
                 renderBars(data);
 
                 rangeLabel.textContent = 'Last ' + data.days + ' days';
-                totalsEl.textContent = money(data.total_rev) + ' net · ' + data.total_count + ' bookings';
+                totalsEl.textContent = money(data.total_rev) + ' net · ' + data.total_count + (data.total_count === 1 ? ' booking' : ' bookings');
 
                 buttons.forEach(function (b) {
                     var on = b === btn;

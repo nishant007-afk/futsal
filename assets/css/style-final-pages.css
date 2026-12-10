@@ -4264,6 +4264,18 @@ html[data-theme="dark"] .faq-footer-help {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
+/* Zero-activity days have no fill; the empty track should not read
+   as a pale full-height bar. Hover/focus still shows the track. */
+.bar-group.is-zero .bar-track {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.bar-group.is-zero:hover .bar-track,
+.bar-group.is-zero:focus-visible .bar-track {
+  background: var(--line-2) !important;
+}
+
 .bar-group:hover .bar-track,
 .bar-group:focus-visible .bar-track {
   background: var(--line-2) !important;

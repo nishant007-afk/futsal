@@ -10,7 +10,7 @@ $monthlyFee = manager_monthly_fee();
 $managerCount = (int)$conn->query('SELECT COUNT(*) c FROM users WHERE role = "manager"')->fetch_assoc()['c'];
 $setupCollected = $conn->query('SELECT COUNT(*) c FROM manager_subscriptions WHERE setup_paid_at IS NOT NULL')->fetch_assoc()['c'];
 $activeSubs = $conn->query('SELECT COUNT(*) c FROM manager_subscriptions WHERE setup_paid_at IS NOT NULL AND (period_end IS NULL OR period_end >= CURDATE())')->fetch_assoc()['c'];
-$overdueSubs = $conn->query('SELECT COUNT(*) c FROM manager_subscriptions WHERE setup_paid_at IS NOT NULL AND period_end IS NOT NULL AND period_end < CURDATE()')->fetch_assoc()['c'];
+$overdueSubs = (int)$conn->query('SELECT COUNT(*) c FROM manager_subscriptions WHERE setup_paid_at IS NOT NULL AND period_end IS NOT NULL AND period_end < CURDATE()')->fetch_assoc()['c'];
 $setupTotal = $conn->query('SELECT COALESCE(SUM(setup_fee), 0) s FROM manager_subscriptions WHERE setup_paid_at IS NOT NULL')->fetch_assoc()['s'];
 $lastPayments = $conn->query('SELECT COUNT(*) c FROM manager_subscriptions WHERE last_paid_at >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)')->fetch_assoc()['c'];
 $subRevenue = round((float)$setupTotal + (int)$lastPayments * $monthlyFee, 2);
@@ -196,7 +196,7 @@ require __DIR__ . '/../includes/header.php';
                     $pct = $maxNet > 0 ? round(($m['net'] / $maxNet) * 100, 1) : 0;
                     $barPct = $m['net'] > 0 ? max((int)$pct, 8) : 0;
                 ?>
-                <div class="bar-group" tabindex="0" title="<?php echo $m['label']; ?>: <?php echo chart_money((float)$m['net']); ?> net (<?php echo $m['count']; ?> bookings)">
+                <div class="bar-group" tabindex="0" title="<?php echo $m['label']; ?>: <?php echo chart_money((float)$m['net']); ?> net (<?php echo $m['count']; ?> booking<?php echo $m['count'] == 1 ? '' : 's'; ?>)">
                     <div class="bar-value<?php echo $m['net'] <= 0 ? ' is-zero' : ''; ?>"><?php echo chart_money((float)$m['net']); ?></div>
                     <div class="bar-track"><div class="bar-fill" style="height:<?php echo $barPct; ?>%;"></div></div>
                     <div class="bar-label"><?php echo e($m['label']); ?></div>

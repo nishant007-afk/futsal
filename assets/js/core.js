@@ -1129,7 +1129,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.location.href = el.href;
             } else if (el.tagName === 'BUTTON' && el.type === 'submit') {
                 const f = el.form || el.closest('form');
-                if (f) f.submit();
+                if (f) {
+                    // form.submit() drops the clicked button's name/value,
+                    // which handlers branch on (reset_page, bulk_delete...).
+                    // Pass the submitter through as a hidden field instead.
+                    if (el.name && el.value) {
+                        const h = document.createElement('input');
+                        h.type = 'hidden';
+                        h.name = el.name;
+                        h.value = el.value;
+                        f.appendChild(h);
+                    }
+                    f.submit();
+                }
             } else if (el.tagName === 'FORM') {
                 el.submit();
             }

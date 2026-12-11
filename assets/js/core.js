@@ -3082,6 +3082,18 @@ document.addEventListener('DOMContentLoaded', function () {
             trigger.title = text;
         }
 
+        let gsOptSeq = 0;
+        function setActiveDescendant(optEl) {
+            if (!optEl) {
+                trigger.removeAttribute('aria-activedescendant');
+                return;
+            }
+            if (!optEl.id) {
+                optEl.id = 'gso-' + (++gsOptSeq) + '-' + Math.random().toString(36).slice(2, 8);
+            }
+            trigger.setAttribute('aria-activedescendant', optEl.id);
+        }
+
         function createOptionElement(opt) {
             const optEl = document.createElement('div');
             optEl.className = 'gs-select-option';
@@ -3254,6 +3266,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (selectedOpt) {
                 dropdown.querySelectorAll('.gs-select-option').forEach(function (el) { el.classList.remove('is-focused'); });
                 selectedOpt.classList.add('is-focused');
+                setActiveDescendant(selectedOpt);
                 scrollOptIntoView(selectedOpt);
             }
         }
@@ -3262,6 +3275,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!wrapper.classList.contains('is-open')) return;
             wrapper.classList.remove('is-open', 'is-dropup', 'is-align-right');
             trigger.setAttribute('aria-expanded', 'false');
+            trigger.removeAttribute('aria-activedescendant');
             setParentZIndex(false);
             dropdown.querySelectorAll('.gs-select-option.is-focused').forEach(function (el) {
                 el.classList.remove('is-focused');
@@ -3298,6 +3312,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const nextIdx = curIdx < options.length - 1 ? curIdx + 1 : 0;
                     options.forEach(function (el) { el.classList.remove('is-focused'); });
                     options[nextIdx].classList.add('is-focused');
+                    setActiveDescendant(options[nextIdx]);
                     scrollOptIntoView(options[nextIdx]);
                 }
             } else if (e.key === 'ArrowUp') {
@@ -3308,6 +3323,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const prevIdx = curIdx > 0 ? curIdx - 1 : options.length - 1;
                     options.forEach(function (el) { el.classList.remove('is-focused'); });
                     options[prevIdx].classList.add('is-focused');
+                    setActiveDescendant(options[prevIdx]);
                     scrollOptIntoView(options[prevIdx]);
                 }
             } else if (e.key === 'Enter' || e.key === ' ') {
@@ -3340,6 +3356,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (match) {
                     options.forEach(function (el) { el.classList.remove('is-focused'); });
                     match.classList.add('is-focused');
+                    setActiveDescendant(match);
                     scrollOptIntoView(match);
                     if (!isOpen) {
                         chooseValue(match.dataset.value);

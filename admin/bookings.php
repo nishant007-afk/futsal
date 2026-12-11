@@ -317,10 +317,10 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <div class="admin-bk-viewbar">
             <div class="view-tabs">
-                <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo $allCount; ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo $upcomingCount; ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo $unpaidCount; ?>)</a>
-                <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $pastCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => '']); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $view === 'all' ? ' aria-current="true"' : ''; ?>>All (<?php echo $allCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'upcoming']); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $view === 'upcoming' ? ' aria-current="true"' : ''; ?>>Upcoming (<?php echo $upcomingCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'unpaid']); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $view === 'unpaid' ? ' aria-current="true"' : ''; ?>>Unpaid (<?php echo $unpaidCount; ?>)</a>
+                <a href="<?php echo ab_url(['view' => 'past']); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $view === 'past' ? ' aria-current="true"' : ''; ?>>Past (<?php echo $pastCount; ?>)</a>
             </div>
             <?php echo date_range_toolbar(fn($o) => qs_url('admin/bookings', $o), $f_from, $f_to, $f_range, 'bookingsResults', false); ?>
             <?php if ($totalRows > 0): ?>

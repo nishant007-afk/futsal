@@ -643,10 +643,10 @@ $exportHref = base_url('manager/bookings') . '?' . http_build_query($exportParam
 <?php endif; ?>
 
 <div class="view-tabs" style="margin:12px 0 6px;">
-    <a href="<?php echo mgr_b_url(''); ?>" class="view-tab <?php echo $quick === '' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">All (<?php echo $tabCounts['all']; ?>)</a>
-    <a href="<?php echo mgr_b_url('upcoming'); ?>" class="view-tab <?php echo $quick === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Upcoming (<?php echo $tabCounts['upcoming']; ?>)</a>
-    <a href="<?php echo mgr_b_url('unpaid'); ?>" class="view-tab <?php echo $quick === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Unpaid (<?php echo $tabCounts['unpaid']; ?>)</a>
-    <a href="<?php echo mgr_b_url('past'); ?>" class="view-tab <?php echo $quick === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults">Past (<?php echo $tabCounts['past']; ?>)</a>
+    <a href="<?php echo mgr_b_url(''); ?>" class="view-tab <?php echo $quick === '' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $quick === '' ? ' aria-current="true"' : ''; ?>>All (<?php echo $tabCounts['all']; ?>)</a>
+    <a href="<?php echo mgr_b_url('upcoming'); ?>" class="view-tab <?php echo $quick === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $quick === 'upcoming' ? ' aria-current="true"' : ''; ?>>Upcoming (<?php echo $tabCounts['upcoming']; ?>)</a>
+    <a href="<?php echo mgr_b_url('unpaid'); ?>" class="view-tab <?php echo $quick === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $quick === 'unpaid' ? ' aria-current="true"' : ''; ?>>Unpaid (<?php echo $tabCounts['unpaid']; ?>)</a>
+    <a href="<?php echo mgr_b_url('past'); ?>" class="view-tab <?php echo $quick === 'past' ? 'active' : ''; ?>" data-ajax-link="bookingsResults"<?php echo $quick === 'past' ? ' aria-current="true"' : ''; ?>>Past (<?php echo $tabCounts['past']; ?>)</a>
 </div>
 
 <?php if (empty($pageRows)): ?>

@@ -2882,6 +2882,16 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   }
 }
 
+/* iOS Safari auto-zooms on focus below 16px; keep text fields at 16px
+   on small screens so the layout does not jump while typing. */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="date"]):not([type="time"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Confirmation dialog: keep Cancel and Confirm on the same line on phones. */
 @media (max-width: 520px) {
   .modal-actions {

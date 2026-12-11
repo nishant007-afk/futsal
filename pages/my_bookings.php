@@ -378,10 +378,10 @@ $showTo = min($totalRows, $page * $perPage);
     <?php empty_state('fa-regular fa-calendar-xmark', 'Nothing booked yet', '', grounds_list_url(), 'Browse courts', 'btn btn-primary btn-sm'); ?>
 <?php else: ?>
     <div class="view-tabs reveal" data-ajax-link="myBookingsResults" data-no-glider="1">
-        <a href="<?php echo mb_view_url('all'); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">All (<?php echo count($bookings); ?>)</a>
-        <a href="<?php echo mb_view_url('upcoming'); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Upcoming (<?php echo count($upcoming); ?>)</a>
-        <a href="<?php echo mb_view_url('unpaid'); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Unpaid (<?php echo count($unpaid); ?>)</a>
-        <a href="<?php echo mb_view_url('past'); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults">Past (<?php echo count($past); ?>)</a>
+        <a href="<?php echo mb_view_url('all'); ?>" class="view-tab <?php echo $view === 'all' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults"<?php echo $view === 'all' ? ' aria-current="true"' : ''; ?>>All (<?php echo count($bookings); ?>)</a>
+        <a href="<?php echo mb_view_url('upcoming'); ?>" class="view-tab <?php echo $view === 'upcoming' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults"<?php echo $view === 'upcoming' ? ' aria-current="true"' : ''; ?>>Upcoming (<?php echo count($upcoming); ?>)</a>
+        <a href="<?php echo mb_view_url('unpaid'); ?>" class="view-tab <?php echo $view === 'unpaid' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults"<?php echo $view === 'unpaid' ? ' aria-current="true"' : ''; ?>>Unpaid (<?php echo count($unpaid); ?>)</a>
+        <a href="<?php echo mb_view_url('past'); ?>" class="view-tab <?php echo $view === 'past' ? 'active' : ''; ?>" data-ajax-link="myBookingsResults"<?php echo $view === 'past' ? ' aria-current="true"' : ''; ?>>Past (<?php echo count($past); ?>)</a>
     </div>
 
     <?php if (!$showRows): ?>

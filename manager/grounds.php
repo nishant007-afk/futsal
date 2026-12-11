@@ -1514,6 +1514,23 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Arrow-key navigation between editor tabs (APG tabs pattern):
+    // Left/Right move and activate, Home/End jump to the ends.
+    tabs.forEach(function (b, i) {
+        b.addEventListener('keydown', function (e) {
+            var target = null;
+            if (e.key === 'ArrowRight') { target = tabs[(i + 1) % tabs.length]; }
+            else if (e.key === 'ArrowLeft') { target = tabs[(i - 1 + tabs.length) % tabs.length]; }
+            else if (e.key === 'Home') { target = tabs[0]; }
+            else if (e.key === 'End') { target = tabs[tabs.length - 1]; }
+            if (target) {
+                e.preventDefault();
+                target.focus();
+                target.click();
+            }
+        });
+    });
+
     // Create mode: "Blocked dates" is locked (not in the tab/nav chain) but should still open with a clear message.
     var blockedLockedBtn = document.getElementById('blockedTabLocked');
     if (blockedLockedBtn) {

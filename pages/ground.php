@@ -301,6 +301,7 @@ require __DIR__ . '/../includes/header.php';
                     <a href="?id=<?php echo (int)$ground['id']; ?>&amp;date=<?php echo e($chipDate); ?>"
                        class="date-chip <?php echo $chipActive ? 'active' : ''; ?>"
                        role="tab"
+                       aria-controls="slotGrid"
                        aria-selected="<?php echo $chipActive ? 'true' : 'false'; ?>">
                         <span class="chip-day"><?php echo e(date('D', $chipTs)); ?></span>
                         <span class="chip-num"><?php echo e(date('j', $chipTs)); ?></span>
@@ -311,6 +312,7 @@ require __DIR__ . '/../includes/header.php';
                     <a href="?id=<?php echo (int)$ground['id']; ?>&amp;date=<?php echo e($selected_date); ?>"
                        class="date-chip active"
                        role="tab"
+                       aria-controls="slotGrid"
                        aria-selected="true">
                         <span class="chip-day"><?php echo e(date('D', strtotime($selected_date))); ?></span>
                         <span class="chip-num"><?php echo e(date('j', strtotime($selected_date))); ?></span>
@@ -420,7 +422,7 @@ require __DIR__ . '/../includes/header.php';
                         <button type="button" class="slot-tab" data-filter="afternoon" role="tab" aria-selected="false">Afternoon <span class="st-count"><?php echo $periodFree['afternoon'] > 0 ? $periodFree['afternoon'] . ' free' : 'full'; ?></span></button>
                         <button type="button" class="slot-tab" data-filter="evening" role="tab" aria-selected="false">Evening <span class="st-count"><?php echo $periodFree['evening'] > 0 ? $periodFree['evening'] . ' free' : 'full'; ?></span></button>
                     </div>
-                    <div class="slot-grid" id="slotGrid" data-hourly="<?php echo (float)$price; ?>" data-date="<?php echo e($selected_date); ?>" data-ground="<?php echo (int)$ground['id']; ?>">
+                    <div class="slot-grid" id="slotGrid" role="tabpanel" aria-label="Available time slots" data-hourly="<?php echo (float)$price; ?>" data-date="<?php echo e($selected_date); ?>" data-ground="<?php echo (int)$ground['id']; ?>">
                         <?php foreach ($slots as $slot): ?>
                             <?php
                             $isTaken = $slotBusy($slot);

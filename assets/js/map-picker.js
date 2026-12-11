@@ -21,13 +21,9 @@
     var startLng = parseFloat(document.getElementById('gmMapLng').value || '85.3240');
     var hasPin = latInput.value !== '' && lngInput.value !== '';
 
-    // 1. High-Resolution Tile Layers
-    var streetsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    });
-
+    // 1. Tile Layers. The CARTO streets layer used to be the default, but
+    // its tiles now carry an API-key watermark, so the keyless OSM layer
+    // is the default and the watermarked Streets option is gone.
     var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
         attribution: 'Tiles &copy; Esri. Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
@@ -44,15 +40,14 @@
         zoom: hasPin ? 17 : 13,
         scrollWheelZoom: true,
         zoomControl: true,
-        layers: [streetsLayer]
+        layers: [osmLayer]
     });
     window.groundMap = map;
 
     // Layer Switcher Control
     var baseLayers = {
-        "<i class='fa-solid fa-road'></i> Streets": streetsLayer,
-        "<i class='fa-solid fa-satellite'></i> Satellite": satelliteLayer,
-        "<i class='fa-solid fa-map'></i> OpenStreetMap": osmLayer
+        "<i class='fa-solid fa-map'></i> OpenStreetMap": osmLayer,
+        "<i class='fa-solid fa-satellite'></i> Satellite": satelliteLayer
     };
     L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
 

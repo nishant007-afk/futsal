@@ -1534,6 +1534,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
             if (history.replaceState) { history.replaceState(null, null, '#blocked'); }
+            // Footer parity with switchTab: Back returns to Media, and
+            // Create stays visible (this panel ends the chain).
+            if (prevBtn) {
+                prevBtn.style.display = 'inline-flex';
+                prevBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Media & QR';
+                prevBtn.setAttribute('data-target', 'media');
+            }
+            if (nextBtn) { nextBtn.style.display = 'none'; }
+            if (saveBtn && !isEditing) { saveBtn.style.display = 'inline-flex'; }
         });
     }
 

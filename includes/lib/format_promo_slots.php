@@ -119,39 +119,6 @@ function valid_booking_date(string $date): bool
     return $dt !== false && $dt->format('Y-m-d') === $date;
 }
 
-/**
- * Unguessable public token for the invite/ICS links. Tokens are generated
- * lazily for bookings created before public_token existed.
- */
-function booking_public_token(int $booking_id): string
-{
-    global $conn;
-    if ($booking_id <= 0) {
-        return '';
-    }
-    $stmt = $conn->prepare('SELECT public_token FROM bookings WHERE id = ? LIMIT 1');
-    $stmt->bind_param('i', $booking_id);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-    $token = trim((string)($row['public_token'] ?? ''));
-    if ($token !== '') {
-        return $token;
-    }
-    $token = bin2hex(random_bytes(16));
-    $upd = $conn->prepare('UPDATE bookings SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = "")');
-    $upd->bind_param('si', $token, $booking_id);
-    $upd->execute();
-    $upd->close();
-    return $token;
-}
-
-function booking_public_url(int $booking_id): string
-{
-    $token = booking_public_token($booking_id);
-    return base_url('match?token=' . urlencode($token));
-}
-
 /** Count recent unpaid checkout holds so one account cannot hoard the schedule. */
 function active_unpaid_booking_count(int $user_id, int $window_minutes = 120): int
 {

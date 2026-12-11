@@ -10,7 +10,7 @@ $booking_id = (int)($_GET['id'] ?? 0);
 
 $stmt = $conn->prepare(
     'SELECT b.id, b.ground_id, b.user_id, b.booking_ref, b.booking_date, b.start_time, b.end_time, b.total_price, b.status,
-            b.payment_status, b.payment_type, b.amount_paid, b.payment_method, b.discount, b.promo_code, b.created_at, b.repeat_weeks, b.public_token,
+            b.payment_status, b.payment_type, b.amount_paid, b.payment_method, b.discount, b.promo_code, b.created_at, b.repeat_weeks,
             g.name AS ground_name, g.location, g.address, g.court_number, g.manager_id, g.capacity,
             g.price_per_hour, g.discount_price, g.price_weekend,
             u.name AS user_name, u.email AS user_email, u.phone AS user_phone,
@@ -99,9 +99,7 @@ if ($b['status'] === 'cancelled') {
     $singleStatusLabel = 'Awaiting payment';
 }
 
-// URLs and clean zero-emoji sharing text
 $bookingRefCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
-$matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$b['id'])));
 $destQuery = !empty($b['address']) ? ($b['ground_name'] . ', ' . $b['address']) : ($b['ground_name'] . ', ' . $b['location']);
 $mapsDirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($destQuery);
 
@@ -179,16 +177,6 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
 
-                <?php if ($b['status'] !== 'cancelled' && $me['role'] === 'user'): ?>
-                    <div class="bd-card-divider"></div>
-                    <h3 class="bd-card-title">Invite teammates</h3>
-                    <div class="bd-link-copy-row">
-                        <input type="text" readonly value="<?php echo e($matchUrl); ?>" id="bdInviteInput" class="bd-copy-field" aria-label="Invite link">
-                        <button type="button" class="bd-copy-btn" id="bdCopyBtn">
-                            <span id="bdCopyLabel">Copy link</span>
-                        </button>
-                    </div>
-                <?php endif; ?>
             </section>
 
             <!-- Manager / Admin View -->
@@ -296,40 +284,5 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
 </div>
-
-<script>
-(function () {
-    function copyInviteLink() {
-        var input = document.getElementById('bdInviteInput');
-        if (!input) return;
-        input.select();
-        input.setSelectionRange(0, 99999);
-        var text = input.value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(onCopied).catch(fallback);
-        } else {
-            fallback();
-        }
-        function fallback() {
-            try {
-                document.execCommand('copy');
-                onCopied();
-            } catch (e) {}
-        }
-        function onCopied() {
-            var label = document.getElementById('bdCopyLabel');
-            if (label) label.textContent = 'Copied';
-            setTimeout(function () {
-                if (label) label.textContent = 'Copy link';
-            }, 2200);
-        }
-    }
-
-    var input = document.getElementById('bdInviteInput');
-    var btn = document.getElementById('bdCopyBtn');
-    if (input) input.addEventListener('click', function () { input.select(); });
-    if (btn) btn.addEventListener('click', copyInviteLink);
-})();
-</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

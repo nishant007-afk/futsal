@@ -3133,7 +3133,6 @@ dialog::backdrop,
 dialog,
 .bdrawer-panel,
 .bn-more-panel,
-.mfx-sheet,
 .hs-results {
   overscroll-behavior: contain !important;
 }
@@ -3505,12 +3504,6 @@ html[data-theme="dark"] .pm-badge--popular {
   color: #34d399 !important;
   border: 1px solid rgba(16, 185, 129, 0.35) !important;
 }
-html[data-theme="dark"] .mfx-badge {
-  background: rgba(16, 185, 129, 0.16) !important;
-  color: #34d399 !important;
-  border: 1px solid rgba(16, 185, 129, 0.3) !important;
-}
-
 /* ============ WALKIN BOOKING PAGE (DARK MODE) ============ */
 html[data-theme="dark"] .walkin-type-card {
   background: var(--bg) !important;

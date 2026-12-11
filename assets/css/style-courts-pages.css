@@ -3473,108 +3473,24 @@ body.contact-page .prose h2 {
   color: #0f172a;
 }
 
-/* 6. SECTION 2: INVITE TEAMMATES: lives inside the schedule card (and
-   is reused on the receipt page). One bordered box (like the checkout
-   promo row): the container carries the only border/fill, the field is
-   transparent inside it, and Copy is a filled brand pill. The receipt
-   page's print styles (.receipt-share-box in style.css) still win in
-   print via !important. */
-.bd-link-copy-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  background: var(--bg);
-  border: 1.5px solid var(--line-2);
-  border-radius: var(--r-md);
-  padding: 4px;
-  box-sizing: border-box;
-}
 
-.bd-link-copy-row:focus-within {
-  border-color: var(--brand);
-  box-shadow: none;
-}
 
-.bd-copy-field {
-  flex: 1;
-  min-width: 0;
-  height: auto;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  outline: none !important;
-  font-size: 13px;
-  padding: 8px 10px;
-  color: var(--ink);
-  font-family: inherit;
-  box-sizing: border-box;
-}
 
-.bd-copy-btn {
-  background: var(--brand);
-  border: 1px solid var(--brand);
-  border-radius: var(--r-sm);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 13px;
-  font-family: inherit;
-  height: auto;
-  padding: 8px 16px;
-  cursor: pointer;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
 
-.bd-copy-btn:hover {
-  background: var(--brand-600);
-  border-color: var(--brand-600);
-}
 
-/* Two proper rectangular share buttons, 50/50 grid */
-.bd-quick-share-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 10px;
-}
 
-.bd-share-btn-wa,
-.bd-share-btn-vi {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 36px;
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  border: none;
-  border-radius: var(--r-sm);
-  text-decoration: none;
-  text-align: center;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: filter 0.15s ease;
-}
 
-.bd-share-btn-wa {
-  background: #25d366;
-  color: #ffffff;
-}
-.bd-share-btn-wa:hover {
-  filter: brightness(0.93);
-  color: #ffffff;
-}
-.bd-share-btn-vi {
-  background: #7360f2;
-  color: #ffffff;
-}
-.bd-share-btn-vi:hover {
-  filter: brightness(0.93);
-  color: #ffffff;
-}
+
+
+
+
+
+
+
+
+
+
+
 
 /* 7. PAYMENT SUMMARY: clean white panel, 8px radius, subtle elevation, sticky */
 .bd-card-payment {
@@ -3856,20 +3772,9 @@ html[data-theme="dark"] .bd-btn-secondary {
 html[data-theme="dark"] .bd-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
 }
-html[data-theme="dark"] .bd-copy-field {
-  color: #f0fdf4;
-}
-html[data-theme="dark"] .bd-copy-btn {
-  background: var(--brand);
-  border-color: var(--brand);
-  /* Dark primary pattern (see promo Apply): near-black text on the
-     bright mint fill, not glowing white. */
-  color: var(--page);
-}
-html[data-theme="dark"] .bd-copy-btn:hover {
-  background: var(--brand-600);
-  border-color: var(--brand-600);
-}
+html[data-theme="dark"] 
+html[data-theme="dark"] 
+html[data-theme="dark"] 
 html[data-theme="dark"] .bd-price-divider {
   border-top-color: rgba(255, 255, 255, 0.2);
 }

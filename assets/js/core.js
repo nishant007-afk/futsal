@@ -3442,11 +3442,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (document.querySelector('#hsOverlay.open')) return true;
         if (document.querySelector('#hsScrim.show')) return true;
         if (document.querySelector('.bdrawer.is-open')) return true;
-        if (document.querySelector('.mfx-sheet.open')) return true;
         const bn = document.getElementById('bnMorePanel');
         if (bn && !bn.hidden) return true;
-        const mfx = document.getElementById('mfxSheet');
-        if (mfx && !mfx.hidden) return true;
         if (document.body.classList.contains('nav-open') || document.body.classList.contains('panel-open') || document.body.classList.contains('cookie-open') || document.body.classList.contains('modal-open') || document.body.classList.contains('search-open')) return true;
         return false;
     }
@@ -3493,7 +3490,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Prevent touch-drag background scrolling on mobile while any popup is open
     document.addEventListener('touchmove', function (e) {
         if (!isAnyPopupOpen()) return;
-        var scrollable = e.target.closest('.bell-list, .cookie-banner, .modal, .msg-card, .gs-dialog, dialog, .bdrawer-panel, .bn-more-panel, .mfx-sheet, .hs-results, #mainNav');
+        var scrollable = e.target.closest('.bell-list, .cookie-banner, .modal, .msg-card, .gs-dialog, dialog, .bdrawer-panel, .bn-more-panel, .hs-results, #mainNav');
         if (!scrollable) {
             e.preventDefault();
         }

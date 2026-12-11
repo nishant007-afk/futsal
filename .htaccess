@@ -155,7 +155,6 @@
     RewriteRule ^receipt$ pages/receipt.php [END,QSA]
     RewriteRule ^reschedule$ pages/reschedule.php [END,QSA]
     RewriteRule ^thank-you$ pages/thank_you.php [END,QSA]
-    RewriteRule ^match$ pages/match.php [END,QSA]
     RewriteRule ^contact/submit$ pages/contact_submit.php [END,QSA]
     RewriteRule ^login/google$ pages/login_google.php [END,QSA]
     RewriteRule ^google/setup$ pages/google_setup.php [END,QSA]

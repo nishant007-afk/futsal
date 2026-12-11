@@ -44,8 +44,6 @@ $isQr = ($b['payment_method'] === 'qr');
 $refCode = !empty($b['booking_ref']) ? $b['booking_ref'] : ('GS-' . str_pad($b['id'], 6, '0', STR_PAD_LEFT));
 $courtName = !empty($b['court_number']) ? $b['court_number'] : 'Pitch 1';
 $durationHours = max(1, round((strtotime($b['end_time']) - strtotime($b['start_time'])) / 3600, 1));
-$matchUrl = absolute_url('match?token=' . urlencode(booking_public_token((int)$b['id'])));
-
 $page_title = 'Booking Confirmed · ' . $b['ground_name'];
 $page_description = 'Your futsal booking at ' . $b['ground_name'] . ' is confirmed. Review your match details and match pass on GoalSpace.';
 require __DIR__ . '/../includes/header.php';
@@ -102,9 +100,6 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="ty-actions">
-            <button type="button" class="btn btn-outline ty-btn-share" id="tyShareMatchBtn" data-url="<?php echo e($matchUrl); ?>">
-                <i class="fa-solid fa-share-nodes"></i> Share with team
-            </button>
             <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="btn btn-primary ty-btn-primary">
                 <i class="fa-regular fa-file-lines"></i> View booking details
             </a>
@@ -120,30 +115,5 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var shareBtn = document.getElementById('tyShareMatchBtn');
-    if (shareBtn) {
-        shareBtn.addEventListener('click', function() {
-            var url = this.getAttribute('data-url');
-            if (navigator.share) {
-                navigator.share({
-                    title: 'Futsal match at <?php echo e(addslashes($b['ground_name'])); ?>',
-                    text: 'Join our futsal match at <?php echo e(addslashes($b['ground_name'])); ?> on <?php echo date('M j', strtotime($b['booking_date'])); ?>!',
-                    url: url
-                }).catch(function() {});
-            } else if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(function() {
-                    shareBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Link copied</span>';
-                    setTimeout(function() {
-                        shareBtn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> <span>Share with team</span>';
-                    }, 2000);
-                });
-            }
-        });
-    }
-});
-</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

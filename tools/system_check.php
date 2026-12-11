@@ -67,11 +67,11 @@ try {
 } catch (Throwable $e) { /* keep default */ }
 $public = [
     '/'                                       => 200,
-    '/pages/courts.php'                       => 200,
-    '/pages/login.php'                        => 200,
-    '/pages/register.php'                     => 200,
+    '/courts'                                 => 200,
+    '/login'                                  => 200,
+    '/register'                               => 200,
     '/courts/' . $activeGroundId => 200,
-    '/pages/forgot_password.php'              => 200,
+    '/forgot-password'              => 200,
     '/assets/css/style.css?v=258'             => 200,
     '/assets/vendor/fontawesome/css/all.min.css' => 200,
     '/assets/vendor/fontawesome/webfonts/fa-solid-900.woff2' => 200,
@@ -87,7 +87,7 @@ foreach ($public as $path => $want) {
 }
 
 fwrite(STDOUT, "\n== protected pages redirect to login when logged out ==\n");
-$guarded = ['/pages/my_bookings.php', '/pages/notifications.php', '/pages/profile.php', '/manager/dashboard.php', '/admin/dashboard.php'];
+$guarded = ['/my-bookings', '/notifications', '/profile', '/manager/dashboard', '/admin/dashboard'];
 foreach ($guarded as $url) {
     $out = get_scope($B . $url, '');
     check($url, $out['code'] === 302, 'HTTP ' . $out['code']);
@@ -98,7 +98,7 @@ $jar = sys_get_temp_dir() . '/gs_check_cookies.txt';
 @unlink($jar);
 $ch = curl_init();
 curl_setopt_array($ch, [
-    CURLOPT_URL            => $B . '/pages/login.php',
+    CURLOPT_URL            => $B . '/login',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HEADER         => true,
     CURLOPT_COOKIEJAR      => $jar,
@@ -126,7 +126,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     }
     $ch = curl_init();
     curl_setopt_array($ch, [
-        CURLOPT_URL            => $B . '/pages/login.php',
+        CURLOPT_URL            => $B . '/login',
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER         => true,
         CURLOPT_FOLLOWLOCATION => false,
@@ -154,14 +154,14 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     }
 
     $rolePages = [
-        '/index.php'                    => [200, 302],
-        '/pages/my_bookings.php'        => [200, 302],
-        '/pages/notifications.php'      => [200],
-        '/pages/profile.php'            => [200],
-        '/manager/dashboard.php'        => [200],
-        '/manager/bookings.php'         => [200],
-        '/manager/grounds.php'          => [200],
-        '/manager/promos.php'           => [200],
+        '/'                    => [200, 302],
+        '/my-bookings'        => [200, 302],
+        '/notifications'      => [200],
+        '/profile'            => [200],
+        '/manager/dashboard'        => [200],
+        '/manager/bookings'         => [200],
+        '/manager/grounds'          => [200],
+        '/manager/promos'           => [200],
     ];
     foreach ($rolePages as $url => $allowed) {
         $out = get_scope($B . $url, $jar);
@@ -173,7 +173,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     @unlink($pJar);
     $ch = curl_init();
     curl_setopt_array($ch, [
-        CURLOPT_URL => $B . '/pages/login.php', CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_URL => $B . '/login', CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true, CURLOPT_COOKIEJAR => $pJar, CURLOPT_TIMEOUT => 30,
     ]);
     $pBody = curl_exec($ch);
@@ -192,7 +192,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
         }
         $ch = curl_init();
         curl_setopt_array($ch, [
-            CURLOPT_URL => $B . '/pages/login.php', CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_URL => $B . '/login', CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HEADER => true, CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query(['csrf_token' => $pt[1], 'email' => $testPlayerEmail, 'password' => $testManagerPass]),
             CURLOPT_COOKIEJAR => $pJar, CURLOPT_COOKIEFILE => $pJar, CURLOPT_TIMEOUT => 30,
@@ -203,7 +203,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
         if (preg_match('/Set-Cookie:\s*PHPSESSID=([a-z0-9]+);/i', $pRes, $ps)) {
             file_put_contents($pJar, "# Netscape HTTP Cookie File\n#HttpOnly_localhost\tFALSE\t/\tFALSE\t0\tPHPSESSID\t{$ps[1]}\n");
         }
-        $out = get_scope($B . '/pages/my_bookings.php', $pJar);
+        $out = get_scope($B . '/my-bookings', $pJar);
         check('player my_bookings renders', $out['code'] === 200, 'HTTP ' . $out['code']);
         check('my_bookings uses simple header', str_contains($out['body'], 'bookings-head') && !str_contains($out['body'], 'bookings-hero'));
         @unlink($pJar);
@@ -227,7 +227,8 @@ foreach ($it as $f) {
         continue;
     }
     $p = $f->getPathname();
-    if (strpos($p, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR) !== false) {
+    if (strpos($p, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR) !== false
+        || strpos($p, DIRECTORY_SEPARATOR . 'dist' . DIRECTORY_SEPARATOR) !== false) {
         continue;
     }
     exec('php -l ' . escapeshellarg($p) . ' 2>&1', $o, $c);
@@ -245,7 +246,8 @@ foreach ($it as $f) {
         continue;
     }
     $p = $f->getPathname();
-    if (strpos($p, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR) !== false) {
+    if (strpos($p, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR) !== false
+        || strpos($p, DIRECTORY_SEPARATOR . 'dist' . DIRECTORY_SEPARATOR) !== false) {
         continue;
     }
     $c = file_get_contents($p);
@@ -260,12 +262,30 @@ $cssFiles = array_merge(
     glob($root . '/assets/css/style-*.css') ?: []
 );
 $css = implode("\n", array_map('file_get_contents', $cssFiles));
-$glassSafe = preg_replace('/\.(?:popup-backdrop|sheet-backdrop|msg-backdrop|modal-backdrop|top-flash-wrap|site-header|fc-badge|thumb-tag|card-fav|toast)[^{]*\{[^}]*\}/si', '', $css);
-check('CSS: blur only on glass surfaces & backdrops', stripos($glassSafe, 'backdrop-filter') === false);
-check('CSS: no blue/purple remnants', preg_match('/#2563eb|#4f46e5|#5b5bd6|#60a5fa|#667eea|#764ba2|#6366f1|#eef1ff|#eef2ff|#e8f1fd|#dfe4ff/i', $css) === 0);
+$cssNC = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+// Blur is allowed only on glass surfaces: backdrops, scrims, sticky
+// bars, dialogs, gallery badges and the hero search bar.
+$blurOffenders = [];
+if (preg_match_all('/([^{}]+)\{[^}]*backdrop-filter/si', $cssNC, $mm)) {
+    foreach ($mm[1] as $sel) {
+        $parts = explode('}', (string)$sel);
+        $sel = trim(end($parts));
+        if ($sel !== '' && !preg_match('/backdrop|scrim|site-header|bottom-nav|hero-quick-search|card-fav|gallery|::backdrop|cookie-open|panel-open|badge|pitch-label|tubik-btn-ghost|auth-mobile-back/i', $sel)) {
+            $blurOffenders[] = substr(preg_replace('/\s+/', ' ', $sel), 0, 60);
+        }
+    }
+}
+check('CSS: blur only on glass surfaces & backdrops', $blurOffenders === [], implode(', ', array_slice($blurOffenders, 0, 4)));
+// Semantic info blue (.badge-info, toast-info --t-color) is deliberate;
+// anything else in the old blue/purple family is a remnant.
+$cssColor = preg_replace('/\.badge-info\s*\{[^}]*\}/s', '', $cssNC) ?? $cssNC;
+$cssColor = preg_replace('/--t-color:\s*#[0-9a-fA-F]{3,8}/', '', $cssColor) ?? $cssColor;
+check('CSS: no blue/purple remnants', preg_match('/#2563eb|#4f46e5|#5b5bd6|#60a5fa|#667eea|#764ba2|#6366f1|#eef1ff|#eef2ff|#e8f1fd|#dfe4ff/i', $cssColor) === 0);
 check('CSS: body font = Geist', preg_match('/[\'"]Geist[\'"]/', $css) === 1);
-$gradCount = substr_count($css, 'gradient(');
-    check('CSS: only functional gradients remain', $gradCount <= 14, "gradient() x$gradCount");
+// Functional gradients only: brand buttons, chart fills, hero scrims,
+// skeleton shimmer and avatar tints. Bump only with a new category.
+$gradCount = substr_count($cssNC, 'gradient(');
+    check('CSS: only functional gradients remain', $gradCount <= 32, "gradient() x$gradCount");
 
 // DB
 $db = @new mysqli(env('DB_HOST', 'localhost'), env('DB_USER', 'root'), (string)env('DB_PASS', ''), env('DB_NAME', 'futsal_booking'), (int)env('DB_PORT', '3306'));

@@ -93,8 +93,6 @@ Test these so nothing surprises you:
 - **Register a player** - the verification code will be shown **on screen**
   because InfinityFree cannot send email (see notes below).
 - **Create a ground** as a manager (manager@futsal.com / password123).
-- **Install as app (PWA):** on your phone, the "Install GoalSpace" prompt
-  appears after ~12 seconds, now that the site is on HTTPS.
 
 ---
 

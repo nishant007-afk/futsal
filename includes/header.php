@@ -211,17 +211,6 @@ $full_page_title = $tab_title_prefix . 'GoalSpace';
       });
     </script>
     <?php endif; ?>
-    <script>
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        return false;
-      });
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          for (var r of regs) { r.unregister(); }
-        });
-      }
-    </script>
     <link rel="stylesheet" href="<?php echo base_url('assets/vendor/fontawesome/css/all.min.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url('assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css')); ?>">
     <?php foreach ([

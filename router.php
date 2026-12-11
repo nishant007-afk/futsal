@@ -134,7 +134,7 @@ if ($norm === '/sitemap.xml') {
 $filePath = __DIR__ . $norm;
 if ($norm !== '/' && is_file($filePath)) {
     $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-    $allowed = ['css','js','mjs','map','png','jpg','jpeg','gif','svg','webp','ico','woff','woff2','ttf','eot','mp3','wav','mp4','webm','json','txt','xml','webmanifest'];
+    $allowed = ['css','js','mjs','map','png','jpg','jpeg','gif','svg','webp','ico','woff','woff2','ttf','eot','mp3','wav','mp4','webm','json','txt','xml'];
     if (in_array($ext, $allowed, true)) return false; // let built-in server serve
     // direct .php file that wasn't redirected (e.g. ajax/, or missed): serve it to avoid breakage
     if ($ext === 'php') return false;

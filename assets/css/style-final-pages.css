@@ -480,7 +480,7 @@ html[data-theme="dark"] .ty-ref-sub strong {
   max-width: 100% !important;
   min-height: 44px;
   padding: 10px 14px !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
   font-family: inherit;
   color: var(--ink) !important;
   background: var(--bg) !important;
@@ -3164,7 +3164,7 @@ textarea,
   background: var(--bg) !important;
   color: var(--ink) !important;
   padding: 12px 14px !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
   line-height: 1.55 !important;
   box-shadow: none !important;
   transition:

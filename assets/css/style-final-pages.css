@@ -2779,7 +2779,8 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
 
 @media (max-width: 768px) {
   .hero-quick-search {
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr) minmax(0, 0.85fr) 38px !important;
+    /* Floors keep the slot label whole even at 320px wide. */
+    grid-template-columns: minmax(77px, 0.92fr) minmax(101px, 1.18fr) minmax(84px, 0.85fr) 38px !important;
     grid-template-areas: none !important;
     height: 54px !important;
     min-height: 54px !important;
@@ -2862,6 +2863,22 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: clip !important;
+  }
+}
+
+/* Very narrow phones (<=400px): smaller field text so the hero area
+   label, hero location value and courts date year stay whole. */
+@media (max-width: 400px) {
+  .hero-quick-search .hqs-label {
+    font-size: 10.5px !important;
+  }
+
+  .hero-quick-search .hqs-field-loc .gs-select-label {
+    font-size: 11px !important;
+  }
+
+  #courtsDate {
+    font-size: 12.5px !important;
   }
 }
 

@@ -3907,6 +3907,17 @@ html[data-theme="dark"] .modal-icon.modal-icon-danger {
   border-color: #b91c1c !important;
   color: #ffffff !important;
 }
+/* Routine confirms (duplicate, mark paid, send) use the brand button;
+   only destructive actions stay red. */
+.modal-actions .btn-primary[data-modal-ok]:not(.btn-hold-confirm) {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.3) !important;
+}
+.modal-actions .btn-primary[data-modal-ok]:not(.btn-hold-confirm):hover {
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
+}
 .modal-actions [data-modal-cancel],
 .modal-actions .btn-ghost {
   background: transparent !important;

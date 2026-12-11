@@ -2116,6 +2116,11 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             const msgLower = String(message || '').toLowerCase();
             const isCancelAction = msgLower.indexOf('cancel') !== -1;
+            // Red is reserved for destructive actions; routine confirms
+            // (duplicate, mark paid, send) get the calm brand button.
+            const titleLower = String(labels.title || '').toLowerCase();
+            const destructiveText = msgLower + ' ' + titleLower;
+            const isDestructive = /delete|cancel|remove|reset|discard|deactivate|destroy/.test(destructiveText);
             const defaultCancel = isCancelAction ? 'No, keep booking' : 'Cancel';
             const defaultOk = labels.okText || confirmOkLabel(message) || (isCancelAction ? 'Yes, cancel' : 'Yes, continue');
             modal.innerHTML =
@@ -2126,7 +2131,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<p class="modal-msg" id="confirmModalMsg">' + esc(message) + '</p>' +
                 '<div class="modal-actions">' +
                     '<button type="button" class="btn btn-ghost" data-modal-cancel>' + esc(labels.cancelText || defaultCancel) + '</button>' +
-                    '<button type="button" class="btn btn-danger" data-modal-ok>' + esc(defaultOk) + '</button>' +
+                    '<button type="button" class="' + (isDestructive ? 'btn btn-danger' : 'btn btn-primary') + '" data-modal-ok>' + esc(defaultOk) + '</button>' +
                 '</div>';
         }
         document.body.appendChild(modal);

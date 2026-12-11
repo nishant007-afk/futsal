@@ -2817,6 +2817,13 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
     padding-right: 0 !important;
   }
 
+  /* Roomier tap targets for the hero selects on small screens.
+     Selector matches the later 25px rule it overrides. */
+  .hero-quick-search .hqs-control .gs-select-trigger {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+
   .hero-quick-search .hqs-field-slot .gs-select-arrow {
     margin-left: 0 !important;
   }

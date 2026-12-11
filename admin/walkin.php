@@ -643,7 +643,7 @@ require __DIR__ . '/../includes/header.php';
 
             <div class="walkin-summary-row">
                 <span class="muted">Duration</span>
-                <span id="sumDuration">0.0 hrs</span>
+                <span id="sumDuration">Not set</span>
             </div>
 
             <div class="walkin-summary-row">
@@ -900,7 +900,7 @@ function recalculatePrice() {
 
     if (!start || !end) {
         document.getElementById('sumTimeSlot').textContent = '–';
-        document.getElementById('sumDuration').textContent = '0.0 hrs';
+        document.getElementById('sumDuration').textContent = 'Not set';
         document.getElementById('sumTotal').textContent = fmtRs(0);
         updateBalanceDue();
         return;

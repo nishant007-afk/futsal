@@ -2259,6 +2259,18 @@ html[data-theme="dark"] .faq-item[open] {
     transform-origin: top right !important;
   }
 
+  /* Roomier tap targets inside the fixed-height mobile bar. */
+  .hero-quick-search .gs-select-trigger {
+    min-height: 30px !important;
+  }
+
+  .loc-pill {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* Slot options stay on one line in this dropdown, so all five fit
      without an internal scroller. */
   .hero-quick-search .hqs-field-slot .gs-select-option-text {

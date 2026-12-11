@@ -1792,6 +1792,15 @@ select {
   border-bottom: 1px solid var(--line);
 }
 
+/* Bookings tables carry bulk + player columns; tighter cell padding
+   keeps the actions column inside the container at desktop widths
+   instead of clipping it into horizontal scroll. */
+.bookings-table-wrap td,
+.bookings-table-wrap th {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
 .table-wrap tr:last-child td {
   border-bottom: none;
 }

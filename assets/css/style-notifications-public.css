@@ -3331,6 +3331,16 @@ html[data-theme="dark"] .auth-card-content {
   background: #0d1811 !important;
 }
 
+/* The mobile bottom-sheet rule above forces a white card with
+   !important at higher specificity; keep the sheet dark too. */
+@media (max-width: 900px) {
+  html[data-theme="dark"] .auth-split-card .auth-card-content,
+  html[data-theme="dark"] .auth-split-card.is-login .auth-card-content,
+  html[data-theme="dark"] .auth-split-card.is-register .auth-card-content {
+    background: #0d1811 !important;
+  }
+}
+
 html[data-theme="dark"] .auth-card-content::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
 }

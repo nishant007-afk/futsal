@@ -105,14 +105,6 @@ function clear_login_attempts(string $key): void
     $stmt->execute();
 }
 
-function suspend_login_identifier(string $key): void
-{
-    global $conn;
-    $stmt = $conn->prepare('UPDATE login_attempts SET suspended = 1, locked_until = NULL WHERE identifier = ?');
-    $stmt->bind_param('s', $key);
-    $stmt->execute();
-}
-
 /**
  * Generic IP-based rate limiting using login_attempts table.
  * @param string $prefix  Namespace prefix (e.g. 'reg', 'emailchk')

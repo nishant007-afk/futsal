@@ -74,50 +74,6 @@ function booking_status_class(string $key): string
 }
 
 /**
- * Minimal booking card for admin/manager lists, matching the player's card.
- * $show: '' (none), 'user' (player name), 'manager' (manager name).
- */
-function booking_card_mini(array $b, string $show = '', string $search = '', ?string $actions_html = null): void
-{
-    $dateLabel = date('M j, Y', strtotime($b['booking_date']));
-    $dayLabel = date('D', strtotime($b['booking_date']));
-    $searchAttr = $search !== '' ? ' data-search="' . e(strtolower($search)) . '"' : '';
-    $st = booking_status_info($b);
-    $statusText = $st['text'];
-    $statusIcon = $st['icon'];
-    $statusClass = ['ok' => 'sm-paid', 'warn' => ($st['key'] === 'partial' ? 'sm-partial' : 'sm-unpaid'), 'danger' => 'sm-cancelled'][$st['tone']] ?? 'sm-unpaid';
-    ?>
-    <div class="mbooking mbooking--card"<?php echo $searchAttr; ?>>
-        <div class="mbooking-date mb-date" aria-label="<?php echo e($dateLabel); ?>">
-            <span class="bd-month"><?php echo e(strtoupper(date('M', strtotime($b['booking_date'])))); ?></span>
-            <span class="bd-day"><?php echo (int)date('d', strtotime($b['booking_date'])); ?></span>
-            <span class="bd-year"><?php echo e(date('Y', strtotime($b['booking_date']))); ?></span>
-            <span class="bd-session">
-                <span class="bd-when"><?php echo e($dayLabel); ?></span>
-                <span class="bd-time"><i class="fa-regular fa-clock"></i> <?php echo e(substr($b['start_time'], 0, 5)); ?> &ndash; <?php echo e(substr($b['end_time'], 0, 5)); ?></span>
-            </span>
-        </div>
-        <div class="mb-main" title="<?php echo e($b['ground_name']); ?>">
-            <h3><?php echo e($b['ground_name']); ?></h3>
-            <?php if ($show !== '' && !empty($b[$show . '_name'])): ?>
-                <span class="mb-person"><i class="fa-solid fa-user"></i> <?php echo e($b[$show . '_name']); ?></span>
-            <?php endif; ?>
-            <div class="mb-price-inline"><?php booking_price_html($b); ?></div>
-            <?php echo booking_payment_method_html($b); ?>
-        </div>
-        <span class="mb-st <?php echo $statusClass; ?>"><i class="fa-solid <?php echo $statusIcon; ?>"></i> <?php echo e($statusText); ?></span>
-        <div class="mb-side">
-            <div class="mb-actions">
-                <?php // $actions_html must be built with e()/base_url() by the caller; never pass raw user input.
-                if ($actions_html !== null): ?><?php echo $actions_html; ?><?php endif; ?>
-                <a href="<?php echo base_url('booking/' . (int)$b['id']); ?>" class="mb-cta mb-cta-more">Details <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-        </div>
-    </div>
-    <?php
-}
-
-/**
  * Badge showing how a booking was paid (QR / at court / online).
  * Returns '' when there is nothing meaningful to show.
  */
@@ -200,11 +156,4 @@ function booking_refund_policy(string $booking_date, string $start_time, float $
         'fee' => 0.0,
         'label' => 'This booking has already started and can no longer be cancelled online.',
     ];
-}
-
-function cancellation_policy_html(): string
-{
-    return '<div class="cancel-policy-notice"><i class="fa-solid fa-circle-info"></i> '
-        . '<strong>Cancellation:</strong> Free up to 24h before. Within 24h: 50% fee. After start: no refund. '
-        . '<a href="' . e(base_url('terms')) . '" class="inline-link">Full terms</a>.</div>';
 }

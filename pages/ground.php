@@ -1,14 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 
-function hm12(string $hm): string
-{
-    $parts = explode(':', $hm);
-    $h = (int)$parts[0];
-    $min = $parts[1] ?? '00';
-    return sprintf('%02d:%s', $h, $min);
-}
-
 $id = (int)($_GET['id'] ?? 0);
 
 $stmt = $conn->prepare('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.id = ? AND g.is_active = 1');

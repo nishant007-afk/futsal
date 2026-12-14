@@ -70,28 +70,6 @@ function subscription_status(int $manager_id): array
     return ['key' => $key, 'label' => $label, 'active' => $active, 'sub' => $sub];
 }
 
-function is_subscription_active(int $manager_id): bool
-{
-    return subscription_status($manager_id)['active'];
-}
-
-function sync_subscription_grounds(): void
-{
-    $now = time();
-    if (isset($_SESSION['last_sub_sync']) && $now - (int)$_SESSION['last_sub_sync'] < 300) {
-        return;
-    }
-    $_SESSION['last_sub_sync'] = $now;
-
-    global $conn;
-    $conn->query(
-        'UPDATE grounds g
-         JOIN manager_subscriptions s ON s.manager_id = g.manager_id
-         SET g.is_active = 0
-         WHERE NOT (s.setup_paid_at IS NOT NULL AND (s.period_end IS NULL OR s.period_end >= CURDATE()))'
-    );
-}
-
 function save_setting(string $key, string $value): void
 {
     global $conn;

@@ -350,30 +350,6 @@ function ground_seo_meta(array $ground): void
     $og_type      = 'article';
 }
 
-function ground_detail_url(int $ground_id): string
-{
-    // Keep the route canonical. The old "courts/12&slug=..." form is not a
-    // valid path and 404s because the router only accepts /courts/{id}.
-    return base_url('courts/' . $ground_id);
-}
-
-function ground_slug(int $ground_id): string
-{
-    global $conn;
-    $slug = '';
-    $stmt = $conn->prepare('SELECT slug FROM grounds WHERE id = ? LIMIT 1');
-    if ($stmt) {
-        $stmt->bind_param('i', $ground_id);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        if ($row = $res->fetch_assoc()) {
-            $slug = (string) ($row['slug'] ?? '');
-        }
-        $stmt->close();
-    }
-    return $slug;
-}
-
 function ground_json_ld(array $ground): string
 {
     $rating = ground_rating($ground['id']);

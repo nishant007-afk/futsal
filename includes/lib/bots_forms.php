@@ -19,41 +19,6 @@ function is_honeypot_filled(): bool
 }
 
 /**
- * Returns true if the current request's User-Agent matches known bad bots,
- * scrapers, or vulnerability scanners.
- * Does NOT block legitimate crawlers (Googlebot, Bingbot, etc.).
- */
-function is_bot_ua(): bool
-{
-    $ua = strtolower((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
-    if ($ua === '') {
-        // No UA at all is a strong bot signal (every real browser sends one)
-        return true;
-    }
-    // Known bad bots, scanners, scrapers
-    $bad = [
-        'sqlmap', 'nikto', 'masscan', 'zgrab', 'nmap', 'nessus',
-        'openvas', 'acunetix', 'burpsuite', 'w3af', 'nuclei',
-        'python-requests', 'python-urllib', 'libwww-perl', 'lwp-trivial',
-        'curl/', 'go-http-client', 'java/', 'jakarta',
-        'scrapy', 'wget/', 'mechanize', 'httpclient',
-        'dirbuster', 'gobuster', 'feroxbuster', 'wfuzz', 'ffuf',
-        'zgrab', 'masscan', 'zgrab2', 'headlesschrome',
-        'phantomjs', 'slimerjs', 'selenium', 'puppeteer',
-        'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot',
-        'petalbot', 'bytespider', 'facebookbot',
-        'twitterbot', 'discordbot', 'rogerbot', 'exabot',
-        'sistrix', 'seokicks', 'blexbot', 'istellabot',
-    ];
-    foreach ($bad as $sig) {
-        if (str_contains($ua, $sig)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
  * Hard-block the worst offending bots immediately (scanners, exploit tools).
  * Call this in db.php AFTER session_start() and functions are loaded.
  * Legitimate search crawlers (GET-only, read-only) are never blocked here.

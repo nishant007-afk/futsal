@@ -381,20 +381,6 @@ function notification_time(?string $created_at): string
     return date('M j', $ts);
 }
 
-function notification_icon_color(string $icon): string
-{
-    $map = [
-        'fa-calendar-check' => 'green',
-        'fa-store' => 'blue',
-        'fa-sack-dollar' => 'gold',
-        'fa-qrcode' => 'green',
-        'fa-circle-xmark' => 'red',
-        'fa-bell' => 'brand',
-        'fa-calendar-xmark' => 'red',
-    ];
-    return $map[$icon] ?? 'brand';
-}
-
 function mark_notifications_read(int $user_id): void
 {
     global $conn;

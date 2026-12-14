@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoalSpace - Create Account</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+    }
+    .auth-centered-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 410px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      background: var(--bg-card);
+    }
+    .auth-header {
+      text-align: center;
+      border-bottom: 1px solid var(--border-main);
+      padding-bottom: 10px;
+    }
+    .auth-header h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .auth-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .role-selector {
+      display: flex;
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      background: var(--bg-subtle);
+      margin-top: 3px;
+    }
+    .role-btn {
+      flex: 1;
+      text-align: center;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      color: var(--text-sub);
+      transition: all 0.15s;
+    }
+    .role-btn.active {
+      background: var(--border-dark);
+      color: #ffffff;
+    }
+    .auth-footer {
+      text-align: center;
+      font-size: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-main);
+    }
+    .auth-footer a {
+      color: var(--text-main);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-centered-wrapper">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <a href="login.html" class="brand-box" style="justify-content: center; margin-bottom: 8px;">
+          <div class="brand-icon" style="width: 26px; height: 26px; font-size: 13px;">G</div>
+          <span style="font-size: 16px;">GoalSpace</span>
+        </a>
+        <h1>Create an Account</h1>
+        <p>Join GoalSpace to book courts and play</p>
+      </div>
+
+      <form action="dashboard.html" method="GET">
+        <div style="margin-bottom: 8px;">
+          <label style="font-size: 11px; font-weight: 600; color: var(--text-sub);">Account Type</label>
+          <div class="role-selector">
+            <button type="button" class="role-btn active" id="btnPlayer" onclick="selectRole('player')">PLAYER / BOOKER</button>
+            <button type="button" class="role-btn" id="btnManager" onclick="selectRole('manager')">COURT MANAGER</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="input-group" style="margin-bottom: 8px;">
+            <label for="name" style="font-size: 11px;">Full Name</label>
+            <input type="text" id="name" class="input-box" placeholder="Full Name" required style="padding: 7px 11px;">
+          </div>
+          <div class="input-group" style="margin-bottom: 8px;">
+            <label for="phone" style="font-size: 11px;">Phone Number</label>
+            <input type="tel" id="phone" class="input-box" placeholder="Phone Number" required style="padding: 7px 11px;">
+          </div>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 8px;">
+          <label for="reg-email" style="font-size: 11px;">Email Address</label>
+          <input type="email" id="reg-email" class="input-box" placeholder="Email Address" required style="padding: 7px 11px;">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="input-group" style="margin-bottom: 8px;">
+            <label for="reg-pass" style="font-size: 11px;">Password</label>
+            <input type="password" id="reg-pass" class="input-box" placeholder="Password" autocomplete="new-password" required style="padding: 7px 11px;">
+          </div>
+          <div class="input-group" style="margin-bottom: 8px;">
+            <label for="reg-confirm" style="font-size: 11px;">Confirm</label>
+            <input type="password" id="reg-confirm" class="input-box" placeholder="Confirm Password" autocomplete="new-password" required style="padding: 7px 11px;">
+          </div>
+        </div>
+
+        <div style="margin: 6px 0 10px; font-size: 11px; color: var(--text-muted); display: flex; align-items: flex-start; gap: 8px;">
+          <input type="checkbox" id="terms" checked required style="margin-top: 2px;">
+          <label for="terms">I agree to the Terms of Service &amp; Cancellation Policy.</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 9px;">
+          Create Account &rarr;
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function selectRole(role) {
+      document.getElementById('btnPlayer').className = role === 'player' ? 'role-btn active' : 'role-btn';
+      document.getElementById('btnManager').className = role === 'manager' ? 'role-btn active' : 'role-btn';
+    }
+  </script>
+</body>
+</html>

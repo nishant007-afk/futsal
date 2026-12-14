@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoalSpace - Browse Courts</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .courts-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Clean Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-md);
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .filter-bar .input-box {
+      font-size: 13px;
+    }
+
+    .courts-layout {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Filter Sidebar */
+    .filter-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px;
+      font-size: 13px;
+    }
+
+    .filter-group-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .filter-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    /* Court Grid */
+    .courts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .court-card {
+      display: flex;
+      gap: 14px;
+      padding: 14px 16px;
+      transition: all 0.15s;
+    }
+
+    .court-card:hover {
+      border-color: #a1a1aa;
+    }
+
+    .court-thumb {
+      width: 100px;
+      height: 100%;
+      min-height: 90px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+    }
+
+    .court-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .court-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .court-loc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .court-tags {
+      display: flex;
+      gap: 6px;
+      margin: 6px 0;
+    }
+
+    .court-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border-main);
+      padding-top: 8px;
+      margin-top: 4px;
+    }
+
+    .court-price {
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div style="display: flex; align-items: center; gap: 28px;">
+        <a href="dashboard.html" class="brand-box">
+          <div class="brand-icon">G</div>
+          <span>GoalSpace</span>
+        </a>
+        <nav class="main-nav">
+          <a href="dashboard.html">Dashboard</a>
+          <a href="courts.html" class="active">Browse Courts</a>
+        </nav>
+      </div>
+
+      <div class="user-menu">
+        <div class="user-badge">
+          <span class="avatar-placeholder"></span>
+          <span>Nishant Dahal</span>
+        </div>
+        <a href="login.html" class="btn btn-sm">Sign Out</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-content">
+      <div class="courts-container">
+        
+        <!-- Filter Toolbar -->
+        <div class="filter-bar">
+          <input type="text" class="input-box" placeholder="Search court name, area..." value="Kathmandu" style="flex: 1.5;">
+          <select class="input-box" style="flex: 1;">
+            <option>All Locations</option>
+            <option selected>Kathmandu</option>
+            <option>Lalitpur</option>
+            <option>Bhaktapur</option>
+          </select>
+          <input type="date" class="input-box" value="2026-10-03" style="flex: 1;">
+          <select class="input-box" style="flex: 1;">
+            <option>All Hours</option>
+            <option>Morning (06:00 - 12:00)</option>
+            <option selected>Evening (17:00 - 22:00)</option>
+          </select>
+          <button class="btn btn-primary" style="white-space: nowrap;">Search</button>
+        </div>
+
+        <!-- Courts Grid Layout -->
+        <div class="courts-layout">
+          
+          <!-- Left Filter Sidebar -->
+          <div class="card filter-sidebar">
+            <div>
+              <div class="filter-group-title">Court Type</div>
+              <label class="filter-checkbox"><input type="checkbox" checked> 5A Standard</label>
+              <label class="filter-checkbox"><input type="checkbox"> 7A Arena</label>
+              <label class="filter-checkbox"><input type="checkbox" checked> Indoor Covered</label>
+            </div>
+
+            <div>
+              <div class="filter-group-title">Amenities</div>
+              <label class="filter-checkbox"><input type="checkbox" checked> Free Parking</label>
+              <label class="filter-checkbox"><input type="checkbox" checked> Changing Room</label>
+              <label class="filter-checkbox"><input type="checkbox"> Night Lights</label>
+            </div>
+
+            <div>
+              <div class="filter-group-title">Hourly Rate</div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Up to Rs. 2,000/hr</div>
+              <input type="range" min="1000" max="2500" value="2000" style="width: 100%; accent-color: #18181b;">
+            </div>
+          </div>
+
+          <!-- Courts 2x2 Grid -->
+          <div class="courts-grid">
+            
+            <!-- Court 1 -->
+            <div class="card court-card">
+              <div class="img-placeholder court-thumb">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span>Court 1</span>
+              </div>
+              <div class="court-info">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <div class="court-name">GoalSpace Arena - Thamel</div>
+                    <span class="tag tag-dark">&starf; 4.9</span>
+                  </div>
+                  <div class="court-loc">Thamel, Kathmandu &bull; 1.2 km away</div>
+                  <div class="court-tags">
+                    <span class="tag">Turf</span>
+                    <span class="tag">Indoor</span>
+                    <span class="tag">Parking</span>
+                  </div>
+                </div>
+                <div class="court-bottom">
+                  <div>
+                    <div class="court-price">Rs. 1,800 <span style="font-size: 11px; font-weight: 400; color: var(--text-muted);">/hr</span></div>
+                    <div style="font-size: 11px; color: var(--text-muted);">4 free slots today</div>
+                  </div>
+                  <a href="court-details.html" class="btn btn-sm btn-primary">Book &rarr;</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Court 2 -->
+            <div class="card court-card">
+              <div class="img-placeholder court-thumb">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span>Court 2</span>
+              </div>
+              <div class="court-info">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <div class="court-name">Kathmandu Futsal Park</div>
+                    <span class="tag">&starf; 4.7</span>
+                  </div>
+                  <div class="court-loc">Baluwatar, Kathmandu &bull; 2.5 km away</div>
+                  <div class="court-tags">
+                    <span class="tag">5A Side</span>
+                    <span class="tag">Showers</span>
+                  </div>
+                </div>
+                <div class="court-bottom">
+                  <div>
+                    <div class="court-price">Rs. 1,500 <span style="font-size: 11px; font-weight: 400; color: var(--text-muted);">/hr</span></div>
+                    <div style="font-size: 11px; color: var(--text-muted);">2 free slots today</div>
+                  </div>
+                  <a href="court-details.html" class="btn btn-sm btn-primary">Book &rarr;</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Court 3 -->
+            <div class="card court-card">
+              <div class="img-placeholder court-thumb">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span>Court 3</span>
+              </div>
+              <div class="court-info">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <div class="court-name">Shankhamul Sports Complex</div>
+                    <span class="tag">&starf; 4.6</span>
+                  </div>
+                  <div class="court-loc">Shankhamul, Kathmandu &bull; 3.8 km away</div>
+                  <div class="court-tags">
+                    <span class="tag">Covered</span>
+                    <span class="tag">Free Bibs</span>
+                  </div>
+                </div>
+                <div class="court-bottom">
+                  <div>
+                    <div class="court-price">Rs. 1,400 <span style="font-size: 11px; font-weight: 400; color: var(--text-muted);">/hr</span></div>
+                    <div style="font-size: 11px; color: var(--text-muted);">6 free slots today</div>
+                  </div>
+                  <a href="court-details.html" class="btn btn-sm btn-primary">Book &rarr;</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Court 4 -->
+            <div class="card court-card">
+              <div class="img-placeholder court-thumb">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span>Court 4</span>
+              </div>
+              <div class="court-info">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <div class="court-name">Valley Premier Futsal</div>
+                    <span class="tag tag-dark">&starf; 4.8</span>
+                  </div>
+                  <div class="court-loc">New Baneshwor, Kathmandu &bull; 4.0 km away</div>
+                  <div class="court-tags">
+                    <span class="tag">FIFA Turf</span>
+                    <span class="tag">Night Lights</span>
+                  </div>
+                </div>
+                <div class="court-bottom">
+                  <div>
+                    <div class="court-price">Rs. 1,700 <span style="font-size: 11px; font-weight: 400; color: var(--text-muted);">/hr</span></div>
+                    <div style="font-size: 11px; color: var(--text-muted);">1 free slot today</div>
+                  </div>
+                  <a href="court-details.html" class="btn btn-sm btn-primary">Book &rarr;</a>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+</body>
+</html>

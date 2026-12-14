@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoalSpace - Sign In</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+    }
+    .auth-centered-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 380px;
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      background: var(--bg-card);
+    }
+    .auth-header {
+      text-align: center;
+      border-bottom: 1px solid var(--border-main);
+      padding-bottom: 12px;
+    }
+    .auth-header h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .auth-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .auth-divider {
+      text-align: center;
+      position: relative;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 4px 0;
+    }
+    .auth-divider::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 42%;
+      height: 1px;
+      background: var(--border-main);
+    }
+    .auth-divider::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: 42%;
+      height: 1px;
+      background: var(--border-main);
+    }
+    .auth-footer {
+      text-align: center;
+      font-size: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-main);
+    }
+    .auth-footer a {
+      color: var(--text-main);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-centered-wrapper">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <a href="login.html" class="brand-box" style="justify-content: center; margin-bottom: 8px;">
+          <div class="brand-icon" style="width: 26px; height: 26px; font-size: 13px;">G</div>
+          <span style="font-size: 16px;">GoalSpace</span>
+        </a>
+        <h1>Sign In</h1>
+        <p>Welcome back to GoalSpace</p>
+      </div>
+
+      <form action="dashboard.html" method="GET">
+        <div class="input-group" style="margin-bottom: 10px;">
+          <label for="email" style="font-size: 12px;">Email Address</label>
+          <input type="email" id="email" class="input-box" placeholder="Email Address" required style="padding: 8px 12px;">
+        </div>
+
+        <div class="input-group" style="margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <label for="password" style="font-size: 12px;">Password</label>
+            <a href="forgot-password.html" style="font-size: 11px; color: var(--text-muted); text-decoration: underline;">Forgot?</a>
+          </div>
+          <input type="password" id="password" class="input-box" placeholder="Password" autocomplete="current-password" required style="padding: 8px 12px;">
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px;">
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-sub);">
+            <input type="checkbox" checked> Remember me
+          </label>
+          <span class="tag" style="font-size: 10px; padding: 2px 6px;">Player</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 9px;">
+          Sign In &rarr;
+        </button>
+      </form>
+
+      <div class="auth-divider">OR</div>
+
+      <a href="dashboard.html" class="btn" style="width: 100%; font-size: 12px; padding: 8px; gap: 8px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12H3"/><path d="M15 6l6 6-6 6"/></svg>
+        Continue with Google
+      </a>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="register.html">Sign Up</a>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

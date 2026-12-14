@@ -132,5 +132,3 @@ futsal/
 
 - `deploy/README-DEPLOY.md`: the InfinityFree hosting walkthrough.
 - `tools/system_check.php`: live PHP/extension/config/table health check.
-- Design specs live in `docs/superpowers/specs/`. The worked product and
-  design documents are kept locally and are not published to GitHub.

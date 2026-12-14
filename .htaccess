@@ -19,7 +19,6 @@
 # deploy/ and tools/ contain DB setup / diagnostics / cron workers that must never run via HTTP.
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /futsal/
     RewriteRule ^config(/|$) - [F,L]
     RewriteRule ^deploy(/|$) - [F,L]
     RewriteRule ^tools(/|$) - [F,L]

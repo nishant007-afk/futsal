@@ -2111,11 +2111,11 @@ html[data-theme="dark"] .faq-item[open] {
   .hqs-field {
     min-height: unset !important;
     height: 46px !important;
-    padding: 4px 6px !important;
+    padding: 3px 6px !important;
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
-    gap: 2px !important;
+    gap: 5px !important;
     flex: 1 1 0 !important;
     min-width: 0 !important;
     max-width: 100% !important;
@@ -2379,8 +2379,8 @@ html[data-theme="dark"] .faq-item[open] {
     text-transform: none !important;
     letter-spacing: 0 !important;
     color: #64748b !important;
-    margin-bottom: 2px !important;
-    line-height: 1 !important;
+    margin-bottom: 0 !important;
+    line-height: 1.25 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: flex-start !important;
@@ -2517,7 +2517,9 @@ html[data-theme="dark"] .faq-item[open] {
     padding: 3px 4px 3px 6px !important;
     height: 50px !important;
     min-height: 50px !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 34px !important;
+    /* Floors sized for the longest selected values (see final-pages);
+       final-pages wraps this bar to two rows at <=375px. */
+    grid-template-columns: minmax(100px, 1fr) minmax(94px, 1.08fr) minmax(88px, 0.85fr) 38px !important;
   }
 
   .hqs-field {

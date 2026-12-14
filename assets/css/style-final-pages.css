@@ -2779,8 +2779,9 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
 
 @media (max-width: 768px) {
   .hero-quick-search {
-    /* Floors keep the slot label whole even at 320px wide. */
-    grid-template-columns: minmax(77px, 0.92fr) minmax(101px, 1.18fr) minmax(84px, 0.85fr) 38px !important;
+    /* Floors fit the longest selected values (Kathmandu (7), the date,
+       12pm-5pm) in the single-row layout down to 376px. */
+    grid-template-columns: minmax(100px, 0.92fr) minmax(94px, 1.18fr) minmax(88px, 0.85fr) 38px !important;
     grid-template-areas: none !important;
     height: 54px !important;
     min-height: 54px !important;
@@ -2821,8 +2822,13 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   /* Roomier tap targets for the hero selects on small screens.
      Selector matches the later 25px rule it overrides. */
   .hero-quick-search .hqs-control .gs-select-trigger {
-    height: 32px !important;
-    min-height: 32px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    line-height: 26px !important;
+  }
+
+  .hero-quick-search .hqs-label {
+    line-height: 1.25 !important;
   }
 
   .hero-quick-search .hqs-field-slot .gs-select-arrow {
@@ -2874,11 +2880,44 @@ body:not(.auth-page):not(.flow-page) .page-back-arrow {
   }
 
   .hero-quick-search .hqs-field-loc .gs-select-label {
-    font-size: 11px !important;
+    font-size: 10.5px !important;
+  }
+
+  .hero-quick-search .hqs-field-slot .gs-select-label {
+    font-size: 12px !important;
   }
 
   #courtsDate {
     font-size: 12.5px !important;
+  }
+}
+
+/* Smallest phones (<=375px): three fields + button cannot fit one row
+   without ellipsizing the selected values, so the bar wraps to two
+   rows: location + date on top, time slot + search below. */
+@media (max-width: 375px) {
+  .hero-quick-search {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px !important;
+    height: auto !important;
+    min-height: 96px !important;
+    padding: 6px !important;
+    row-gap: 6px !important;
+  }
+
+  .hero-quick-search .hqs-field-loc {
+    grid-column: 1 !important;
+  }
+
+  .hero-quick-search .hqs-field-date {
+    grid-column: 2 !important;
+  }
+
+  .hero-quick-search .hqs-field-slot {
+    grid-column: 1 / span 2 !important;
+  }
+
+  .hero-quick-search .hqs-submit {
+    grid-column: 3 !important;
   }
 }
 

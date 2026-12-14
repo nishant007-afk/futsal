@@ -44,15 +44,8 @@ PRODUCT.md
 /js(lab1)/
 lab1.pdf
 
-# Local tooling & scratch dirs (kept off GitHub)
-/.opencode/
-/.agents/
+# Local scratch dirs (kept off GitHub)
 /.impeccable/
-.reticle.json
-
-# Local agent config (this machine only, never publish)
-/AGENTS.md
-/opencode.json
 
 # Deployment build output
 /dist/

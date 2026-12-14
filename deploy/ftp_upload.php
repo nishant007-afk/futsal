@@ -59,7 +59,7 @@ $strayFiles = [
     'htdocs/reset_password.php', 'htdocs/announce.php', 'htdocs/edit_page.php',
     'htdocs/pages.php', 'htdocs/grounds.php', 'htdocs/change_email_otp.php',
     'htdocs/change_password_otp.php', 'htdocs/contact_submit.php', 'htdocs/delete_account_otp.php',
-    'htdocs/page.php', 'htdocs/style.css', 'htdocs/header.php', 'htdocs/.reticle.json',
+    'htdocs/page.php', 'htdocs/style.css', 'htdocs/header.php',
     'htdocs/design.docx', 'htdocs/DESIGN.md', 'htdocs/PRODUCT.md', 'htdocs/prompt.txt'
 ];
 foreach ($strayFiles as $stray) {
@@ -68,7 +68,7 @@ foreach ($strayFiles as $stray) {
 
 // Collect local files
 $excludeDirs = ['.git', 'dist', 'futsal_low', 'js(lab1)', '.idea', '.vscode'];
-$excludeFiles = ['.env', '.reticle.json', 'prompt.txt', 'design.docx', 'DESIGN.md', 'PRODUCT.md', 'Proposal.docx', 'lab1.pdf'];
+$excludeFiles = ['.env', 'prompt.txt', 'design.docx', 'DESIGN.md', 'PRODUCT.md', 'Proposal.docx', 'lab1.pdf'];
 
 function collectFiles(string $dir, string $baseRel = '', array $excludeDirs = [], array $excludeFiles = []): array {
     $files = [];

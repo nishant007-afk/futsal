@@ -124,38 +124,30 @@ function send_mail(string $to, string $subject, string $body, bool $html = false
         ? mb_encode_mimeheader($subject, 'UTF-8')
         : '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
-    $logoPath = dirname(__DIR__) . '/assets/img/apple-touch-icon.png';
-    if (!file_exists($logoPath)) {
-        $logoPath = dirname(__DIR__) . '/assets/img/icon-192.png';
-    }
-    $hasInlineLogo = $html && (strpos($body, 'cid:goalspace-logo') !== false) && file_exists($logoPath);
-
-    if ($hasInlineLogo) {
-        $body = str_replace('cid:goalspace-logo"', 'cid:goalspace-logo@goalspace.app"', $body);
-        $body = str_replace("cid:goalspace-logo'", "cid:goalspace-logo@goalspace.app'", $body);
+    if ($html) {
+        // multipart/alternative: derived plain-text part + HTML part.
+        // No CID embedding: templates reference the hosted logo URL, so
+        // previews, forwards, and Outlook keep a working image.
+        $plain = html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $body)), ENT_QUOTES, 'UTF-8');
+        $plain = preg_replace("/\n{3,}/", "\n\n", trim($plain)) ?? $plain;
+        $plain = wordwrap($plain, 72, "\n", true);
 
         $boundary = '----=_Part_' . bin2hex(random_bytes(16));
         $headers = 'From: ' . MAIL_FROM_NAME . ' <' . MAIL_FROM . '>' . "\r\n";
         $headers .= 'To: <' . $to . '>' . "\r\n";
         $headers .= 'Subject: ' . $subjectEncoded . "\r\n";
         $headers .= 'MIME-Version: 1.0' . "\r\n";
-        $headers .= 'Content-Type: multipart/related; type="text/html"; boundary="' . $boundary . '"' . "\r\n";
-
-        $logoData = chunk_split(base64_encode((string)file_get_contents($logoPath)));
-        $htmlData = chunk_split(base64_encode($body));
+        $headers .= 'Content-Type: multipart/alternative; boundary="' . $boundary . '"' . "\r\n";
 
         $msgBody = '--' . $boundary . "\r\n";
-        $msgBody .= 'Content-Type: text/html; charset=UTF-8' . "\r\n";
+        $msgBody .= 'Content-Type: text/plain; charset=UTF-8' . "\r\n";
         $msgBody .= 'Content-Transfer-Encoding: base64' . "\r\n\r\n";
-        $msgBody .= $htmlData . "\r\n";
+        $msgBody .= chunk_split(base64_encode($plain)) . "\r\n";
 
         $msgBody .= '--' . $boundary . "\r\n";
-        $msgBody .= 'Content-Type: image/png; name="apple-touch-icon.png"' . "\r\n";
-        $msgBody .= 'Content-Transfer-Encoding: base64' . "\r\n";
-        $msgBody .= 'Content-ID: <goalspace-logo@goalspace.app>' . "\r\n";
-        $msgBody .= 'Content-Location: apple-touch-icon.png' . "\r\n";
-        $msgBody .= 'Content-Disposition: inline; filename="apple-touch-icon.png"' . "\r\n\r\n";
-        $msgBody .= $logoData;
+        $msgBody .= 'Content-Type: text/html; charset=UTF-8' . "\r\n";
+        $msgBody .= 'Content-Transfer-Encoding: base64' . "\r\n\r\n";
+        $msgBody .= chunk_split(base64_encode($body)) . "\r\n";
 
         $msgBody .= '--' . $boundary . '--';
         $message = $headers . "\r\n" . $msgBody;

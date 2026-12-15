@@ -230,7 +230,7 @@ function send_booking_email(string $to, string $subject, string $heading, array 
  * No em dashes are used in the messages. Human-friendly tone.
  *
  * @param string[] $slugs  legal page slugs (privacy, terms, about, help, contact)
- * @param string   $date   humanized date, e.g. "August 7, 2026"
+ * @param string   $date   formatted date, e.g. "August 7, 2026"
  * @param string   $scope  "all", "admins", "managers" or "users"
  * @return int  number of users notified
  */

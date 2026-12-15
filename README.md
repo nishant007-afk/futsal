@@ -1,6 +1,6 @@
 # GoalSpace: Futsal Booking System
 
-GoalSpace is a futsal court booking site I built. Players find a court, pick a time, and pay. Managers look after their own courts and their income. Admins run the whole platform. It is plain PHP with MySQL and vanilla JavaScript. No framework, no build step, no npm. It runs on XAMPP, on any regular PHP host, and even on an Android phone.
+GoalSpace is a futsal court booking site. Players find a court, pick a time, and pay. Managers look after their own courts and their income. Admins run the whole platform. It is plain PHP with MySQL and vanilla JavaScript. No framework, no build step, no npm. It runs on XAMPP, on any regular PHP host, and even on an Android phone.
 
 ## The three roles
 

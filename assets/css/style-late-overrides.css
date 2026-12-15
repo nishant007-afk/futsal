@@ -1845,8 +1845,9 @@ html[data-theme="dark"] .faq-item[open] {
   /* Slot gets extra room only via its floor: the longest labels
      (Afternoon 12:00-17:00) need ~222px at tablet widths, but at
      full width the proportional share below that keeps the column
-     from dominating the bar. */
-  grid-template-columns: minmax(140px, 1.3fr) minmax(150px, 0.95fr) minmax(222px, 1.05fr) auto !important;
+     from dominating the bar. Area keeps a 190px floor so
+     "Kathmandu (n)" never clips at tablet widths. */
+  grid-template-columns: minmax(190px, 1.08fr) minmax(150px, 0.95fr) minmax(222px, 1.05fr) auto !important;
   align-items: center !important;
   gap: 8px !important;
   max-width: 840px !important;

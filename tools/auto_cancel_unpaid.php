@@ -14,7 +14,8 @@ if (PHP_SAPI !== 'cli') {
 
 $r = cron_run_auto_cancel();
 
-$timeoutMinutes = (int)(setting('unpaid_cancel_timeout_minutes') ?? '30');
+$timeoutMinutes = (int)setting('unpaid_cancel_timeout_minutes', '30');
+if ($timeoutMinutes <= 0) { $timeoutMinutes = 30; }
 if ($r['cancelled'] > 0) {
     echo "Cancelled {$r['cancelled']} unpaid booking(s) older than $timeoutMinutes minutes.\n";
 } else {

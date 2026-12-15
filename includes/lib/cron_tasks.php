@@ -87,8 +87,12 @@ function cron_run_auto_cancel(): array
 {
     global $conn;
 
-    $timeoutMinutes = (int)(setting('unpaid_cancel_timeout_minutes') ?? '30');
-    $qrTimeoutMinutes = (int)(setting('qr_verify_timeout_minutes') ?? '120');
+    // setting() returns '' (not null) for a missing key, so ?? never fires;
+    // treat empty/non-positive as the safe defaults instead of 0 minutes.
+    $timeoutMinutes = (int)setting('unpaid_cancel_timeout_minutes', '30');
+    if ($timeoutMinutes <= 0) { $timeoutMinutes = 30; }
+    $qrTimeoutMinutes = (int)setting('qr_verify_timeout_minutes', '120');
+    if ($qrTimeoutMinutes <= 0) { $qrTimeoutMinutes = 120; }
 
     // 1. Online checkouts abandoned unpaid past the timeout.
     // 2. QR claims the venue never verified within the window.

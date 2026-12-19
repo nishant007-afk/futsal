@@ -1848,29 +1848,7 @@ body.courts-page .site-header .header-search-toggle {
   cursor: pointer;
 }
 
-/* Welcome bar at top of courts page (logged-in users) */
-.courts-welcome {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
-.courts-welcome-title {
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.courts-welcome-sub {
-  color: var(--ink-2);
-  font-size: 15px;
-  margin: 0;
-}
-
-.page-head:has(.courts-welcome) {
-  align-items: flex-start;
-}
 
 /* Courts search toolbar - outer toolbar card + inner field cards */
 .courts-search {
@@ -2219,7 +2197,5 @@ button.page-link:disabled {
     gap: 12px;
   }
 
-  .courts-welcome-title {
-    font-size: 15px;
-  }
+
 }

@@ -108,13 +108,7 @@ body.auth-page main.page {
   font-size: 16px;
 }
 
-.auth-brand-name {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-  text-transform: none;
-}
+
 
 .auth-social {
   display: flex;

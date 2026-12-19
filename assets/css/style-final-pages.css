@@ -1462,22 +1462,7 @@ main:has(.admin-bookings-toolbar) .admin-bk-viewbar {
 .walkin-type-card.is-active .walkin-type-label {
   color: #fff;
 }
-.walkin-type-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-sm, 6px);
-  background: var(--bg-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  color: var(--ink);
-  flex-shrink: 0;
-}
-.walkin-type-card.is-active .walkin-type-icon {
-  background: var(--brand);
-  color: #fff;
-}
+
 .walkin-type-label {
   font-weight: 600;
   font-size: 0.88rem;
@@ -1487,11 +1472,7 @@ main:has(.admin-bookings-toolbar) .admin-bk-viewbar {
   margin-right: 6px;
   font-size: 13px;
 }
-.walkin-type-desc {
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-top: 2px;
-}
+
 .walkin-slot-grid {
   display: grid;
   margin: 8px 0 2px;
@@ -1525,55 +1506,7 @@ main:has(.admin-bookings-toolbar) .admin-bk-viewbar {
     grid-column: 1 / -1;
   }
 }
-.walkin-slot-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg-soft);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease,
-    opacity 0.18s ease;
-  text-align: center;
-  user-select: none;
-}
-.walkin-slot-btn:hover:not(.is-taken):not(:disabled) {
-  border-color: var(--brand);
-  background: var(--brand-light, #ecfdf5);
-  color: var(--brand-dark, #065f46);
-}
-.walkin-slot-btn.is-selected {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: #fff;
-  box-shadow: none;
-}
-.walkin-slot-btn.is-taken {
-  opacity: 0.6;
-  background: var(--bg-muted, #f1f5f9);
-  color: var(--muted);
-  cursor: not-allowed;
-  border-style: dashed;
-}
-.walkin-slot-time {
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-.walkin-slot-status {
-  font-size: 0.7rem;
-  margin-top: 0;
-  text-transform: none;
-  letter-spacing: normal;
-}
+
 .walkin-duration-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3567,73 +3500,12 @@ html[data-theme="dark"] .walkin-type-card.is-active {
   border-color: #10b981 !important;
   box-shadow: none !important;
 }
-html[data-theme="dark"] .walkin-type-icon {
-  background: rgba(255, 255, 255, 0.07) !important;
-  color: #f0fdf4 !important;
-}
-html[data-theme="dark"] .walkin-type-card.is-active .walkin-type-icon {
-  background: #10b981 !important;
-  color: #ffffff !important;
-}
 html[data-theme="dark"] .walkin-type-label {
   color: #f0fdf4 !important;
 }
-html[data-theme="dark"] .walkin-type-desc {
-  color: #94a3b8 !important;
-}
-html[data-theme="dark"] .walkin-type-card.is-active .walkin-type-desc {
-  color: #cbd5e1 !important;
-}
 
-/* Walkin Slots in Dark Mode */
-html[data-theme="dark"] .walkin-slot-btn {
-  background: var(--bg) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  color: #f0fdf4 !important;
-}
-html[data-theme="dark"] .walkin-slot-btn .walkin-slot-time {
-  color: #f0fdf4 !important;
-}
-html[data-theme="dark"] .walkin-slot-btn .walkin-slot-status {
-  color: #34d399 !important;
-  font-weight: 600;
-}
-html[data-theme="dark"] .walkin-slot-btn:hover:not(.is-taken):not(:disabled) {
-  background: rgba(16, 185, 129, 0.16) !important;
-  border-color: #10b981 !important;
-  color: #ffffff !important;
-}
-html[data-theme="dark"]
-  .walkin-slot-btn:hover:not(.is-taken):not(:disabled)
-  .walkin-slot-time {
-  color: #ffffff !important;
-}
-html[data-theme="dark"]
-  .walkin-slot-btn:hover:not(.is-taken):not(:disabled)
-  .walkin-slot-status {
-  color: #6ee7b7 !important;
-}
-html[data-theme="dark"] .walkin-slot-btn.is-selected {
-  background: #10b981 !important;
-  border-color: #10b981 !important;
-  color: #ffffff !important;
-  box-shadow: none !important;
-}
-html[data-theme="dark"] .walkin-slot-btn.is-selected .walkin-slot-time,
-html[data-theme="dark"] .walkin-slot-btn.is-selected .walkin-slot-status {
-  color: #ffffff !important;
-}
-html[data-theme="dark"] .walkin-slot-btn.is-taken {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  border-style: dashed !important;
-  color: rgba(255, 255, 255, 0.35) !important;
-  opacity: 0.65 !important;
-}
-html[data-theme="dark"] .walkin-slot-btn.is-taken .walkin-slot-time,
-html[data-theme="dark"] .walkin-slot-btn.is-taken .walkin-slot-status {
-  color: rgba(255, 255, 255, 0.35) !important;
-}
+
+
 
 /* Walkin Duration Chips */
 html[data-theme="dark"] .walkin-chip {
@@ -4528,9 +4400,7 @@ html[data-theme="dark"] .cr-link.active,
 /* role-seg-btn.active sits on the DARK green #047857, where white text
  already passes (5.48:1) - dark text there would fail, so it is not listed */
 html[data-theme="dark"] .subtab.is-active .subtab-count,
-html[data-theme="dark"] .walkin-slot-btn.is-selected,
 html[data-theme="dark"] .walkin-chip.is-active,
-html[data-theme="dark"] .walkin-type-card.is-active .walkin-type-icon,
 html[data-theme="dark"] .helpful-btn.helped,
 html[data-theme="dark"] .price-off,
 html[data-theme="dark"] .promo-code-badge,
@@ -4616,9 +4486,6 @@ html[data-theme="dark"] .auth-submit-btn {
   box-shadow: none !important;
 }
 html[data-theme="dark"] .walkin-type-card.is-active {
-  box-shadow: none !important;
-}
-html[data-theme="dark"] .walkin-slot-btn.is-selected {
   box-shadow: none !important;
 }
 html[data-theme="dark"] .hero-quick-search.has-select-open {

@@ -1706,9 +1706,7 @@ html[data-theme="dark"] .msg-backdrop {
   background: rgba(0, 0, 0, 0.7);
 }
 
-html[data-theme="dark"] .location-prompt {
-  background: var(--bg);
-}
+
 
 /* Dark mode cards */
 html[data-theme="dark"] .form-card,
@@ -3157,94 +3155,7 @@ html[data-theme="dark"] .notice.notice-info {
   cursor: default;
 }
 
-.location-prompt-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: fadeIn 0.15s ease-out;
-}
 
-.location-prompt {
-  background: var(--card, #fff);
-  border-radius: var(--r-lg);
-  padding: 25px;
-  max-width: 400px;
-  width: 100%;
-  text-align: center;
-  animation: slideUp 0.2s ease-out;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-}
-
-.location-prompt-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 16px;
-  font-size: 24px;
-}
-
-.location-prompt h3 {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-}
-
-.location-prompt > p {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0 0 16px;
-}
-
-.location-prompt-benefits {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 16px;
-  text-align: left;
-}
-
-.location-prompt-benefits li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 0;
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.location-prompt-benefits i {
-  color: var(--brand);
-  font-size: 14px;
-}
-
-.location-prompt-note {
-  font-size: 21px !important;
-  color: var(--muted) !important;
-  margin-top: 8px !important;
-}
-
-.location-prompt-actions {
-  display: flex;
-  gap: 9px;
-  justify-content: center;
-  margin-top: 18px;
-}
-
-.location-prompt-actions .btn {
-  flex: 1;
-  max-width: 140px;
-}
 
 @keyframes slideUp {
   from {
@@ -3288,12 +3199,7 @@ html[data-theme="dark"] .notice.notice-info {
   color: var(--muted);
 }
 
-.promo-codes-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 8px;
-}
+
 
 .promo-code-badge {
   background: var(--brand-soft);

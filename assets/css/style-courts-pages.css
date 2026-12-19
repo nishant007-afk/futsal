@@ -1773,31 +1773,7 @@ body[data-role="user"] .stat-grid {
   padding: 26px 28px;
 }
 
-.settings-narrow {
-  max-width: 520px;
-  margin: 0 auto;
-}
 
-.settings-content {
-  min-width: 0;
-}
-
-.settings-group-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-3);
-  margin: 0 0 14px;
-}
-
-.settings-group-title i {
-  font-size: 14px;
-  color: var(--brand-700);
-}
 
 .settings-stack {
   display: flex;
@@ -1820,25 +1796,7 @@ body[data-role="user"] .stat-grid {
   margin-top: 18px;
 }
 
-.settings-danger-zone {
-  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
-}
 
-.settings-danger-zone .dz-title {
-  color: var(--danger);
-}
-
-.settings-danger-zone .dz-title i {
-  color: var(--danger);
-}
-
-.settings-danger-zone .pref-row {
-  padding: 4px 0 8px;
-}
-
-.settings-danger-zone form {
-  margin-top: 12px;
-}
 
 /* Pref rows / toggles */
 .pref-row {

@@ -1,27 +1,6 @@
 <?php
 
 /**
- * Echo a booking's price.
- * Shows the discounted (net) amount. When a promo/discount was applied,
- * the original total is shown struck through (reusing .price-orig) and a
- * green "Rs X off" .discount-tag pill is shown - matching the ground card
- * and booking_details conventions.
- */
-function booking_price_html(array $b): void
-{
-    $total = (float)($b['total_price'] ?? 0);
-    $discount = (float)($b['discount'] ?? 0);
-    $netDue = max(0, $total - $discount);
-    $hasDiscount = $discount > 0;
-
-    echo '<strong class="mb-price"><span class="mb-price-cur">Rs</span> ' . number_format($netDue, 0) . '</strong>';
-    if ($hasDiscount):
-        echo '<span class="price-orig">Rs ' . number_format($total, 0) . '</span>';
-        echo '<span class="discount-tag" title="' . e(!empty($b['promo_code']) ? ('Promo ' . $b['promo_code'] . ' applied, Rs ' . number_format($discount, 0) . ' off') : 'Rs ' . number_format($discount, 0) . ' off') . '"><i class="fa-solid fa-tag"></i> Rs ' . number_format($discount, 0) . ' off</span>';
-    endif;
-}
-
-/**
  * Canonical status for a booking, shared by every list (player home, My
  * Bookings, manager/admin tables, mini cards) so the same booking never reads
  * differently in two places. Payment state is folded in, so a confirmed court

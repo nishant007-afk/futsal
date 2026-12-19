@@ -129,7 +129,7 @@ function ground_rating(int $ground_id): array
 
 /**
  * Batch preload covers/ratings/favorites for a list of grounds (1 query each
- * instead of N per card). Call once in courts/player_home before the loop.
+ * instead of N per card). Call once before the loop.
  */
 function preload_ground_cards(array $groundIds): void
 {

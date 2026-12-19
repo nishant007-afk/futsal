@@ -709,12 +709,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (next) next.hidden = (idx >= n - 1 || n <= 1);
     }
 
-    function stepCardPhoto(card, dir) {
-        const gal = getCardGallery(card);
-        if (!gal) return;
-        setCardPhoto(card, (gal._idx || 0) + dir);
-    }
-
     function finishCardSlide(card) {
         const gal = card.querySelector('.card-gallery');
         if (!gal) return;

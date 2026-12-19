@@ -1,0 +1,236 @@
+# Block access to environment / dotfiles / secrets / backups
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Double-lock .env files (belt-and-suspenders with server config)
+<Files ".env">
+    Require all denied
+</Files>
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^(\.env.*|composer\.(json|lock)|database.*\.sql|.*\.docx?|prompt\.txt)$">
+    Require all denied
+</FilesMatch>
+
+# Keep .php files under /config, /deploy, /tools out of the web (defense in depth).
+# deploy/ and tools/ contain DB setup / diagnostics / cron workers that must never run via HTTP.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^config(/|$) - [F,L]
+    RewriteRule ^deploy(/|$) - [F,L]
+    RewriteRule ^tools(/|$) - [F,L]
+</IfModule>
+
+# Block direct access to SQL dumps anywhere
+<FilesMatch "\.sql$">
+    Require all denied
+</FilesMatch>
+
+# Clean/professional URLs: 301 legacy -> clean, then rewrite clean -> PHP handlers
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # sitemap
+    RewriteRule ^sitemap\.xml$ pages/sitemap.xml.php [L,QSA]
+
+    # --- 301 redirects for legacy .php / pages URLs (GET) ---
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^index\.php$ ./ [R=301,L]
+
+    # page.php?slug=about -> /about
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)slug=([a-z0-9\-]+)(&|$) [NC]
+    RewriteRule ^pages/page\.php$ %2? [R=301,L,NC]
+
+    # ground.php?id=5 -> /courts/5 (preserve other params except id)
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^id=(\d+)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%1? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^id=(\d+)&(.*)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%1?%2 [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} ^(.*)&id=(\d+)$ [NC]
+    RewriteRule ^pages/ground\.php$ courts/%2?%1 [R=301,L,NC]
+
+    # booking-linked pages: ?booking_id= -> /booking/{id}/...
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/payment\.php$ booking/%2/payment? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/receipt\.php$ booking/%2/receipt? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/receipt_pdf\.php$ booking/%2/receipt-pdf? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)booking_id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/reschedule\.php$ booking/%2/reschedule? [R=301,L,NC]
+
+    # booking_details.php?id= -> /booking/{id}
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/booking_details\.php$ booking/%2? [R=301,L,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)id=(\d+)(&|$) [NC]
+    RewriteRule ^pages/notification_details\.php$ notification/%2? [R=301,L,NC]
+
+    # register role
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{QUERY_STRING} (^|&)role=manager(&|$) [NC]
+    RewriteRule ^pages/register\.php$ register/manager? [R=301,L,NC]
+
+    # generic pages/*.php -> clean (underscore to hyphen)
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^pages/my_bookings\.php$ my-bookings [R=301,L,QSA]
+    RewriteRule ^pages/forgot_password\.php$ forgot-password [R=301,L,QSA]
+    RewriteRule ^pages/reset_password\.php$ reset-password [R=301,L,QSA]
+    RewriteRule ^pages/otp_verify\.php$ otp-verify [R=301,L,QSA]
+    RewriteRule ^pages/change_email_otp\.php$ change-email-otp [R=301,L,QSA]
+    RewriteRule ^pages/change_password_otp\.php$ change-password-otp [R=301,L,QSA]
+    RewriteRule ^pages/delete_account_otp\.php$ delete-account-otp [R=301,L,QSA]
+    RewriteRule ^pages/notification_details\.php$ notification [R=301,L,QSA]
+    RewriteRule ^pages/settings_account\.php$ settings/account [R=301,L,QSA]
+    RewriteRule ^pages/settings_notifications\.php$ settings/notifications [R=301,L,QSA]
+    RewriteRule ^pages/settings_preferences\.php$ settings/preferences [R=301,L,QSA]
+    RewriteRule ^pages/booking_details\.php$ booking/details [R=301,L,QSA]
+    RewriteRule ^pages/payment_actions\.php$ payment/actions [R=301,L,QSA]
+    RewriteRule ^pages/receipt_pdf\.php$ receipt-pdf [R=301,L,QSA]
+    RewriteRule ^pages/booking_ics\.php$ booking/ics [R=301,L,QSA]
+    RewriteRule ^pages/thank_you\.php$ thank-you [R=301,L,QSA]
+    RewriteRule ^pages/contact_submit\.php$ contact/submit [R=301,L,QSA]
+    RewriteRule ^pages/login_google\.php$ login/google [R=301,L,QSA]
+    RewriteRule ^pages/google_setup\.php$ google/setup [R=301,L,QSA]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^pages/([a-z0-9_]+)\.php$ $1 [R=301,L,QSA,NC]
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteRule ^(admin|manager)/([a-z0-9_]+)\.php$ $1/$2 [R=301,L,QSA,NC]
+
+    # --- internal rewrites for clean URLs (serve existing PHP) ---
+    # static/real files pass through
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^login$ pages/login.php [END,QSA]
+    RewriteRule ^register/manager$ pages/register.php?role=manager [END,QSA]
+    RewriteRule ^register$ pages/register.php [END,QSA]
+    RewriteRule ^logout$ pages/logout.php [END,QSA]
+    RewriteRule ^forgot-password$ pages/forgot_password.php [END,QSA]
+    RewriteRule ^reset-password$ pages/reset_password.php [END,QSA]
+    RewriteRule ^otp-verify$ pages/otp_verify.php [END,QSA]
+    RewriteRule ^change-email-otp$ pages/change_email_otp.php [END,QSA]
+    RewriteRule ^change-password-otp$ pages/change_password_otp.php [END,QSA]
+    RewriteRule ^delete-account-otp$ pages/delete_account_otp.php [END,QSA]
+    RewriteRule ^my-bookings$ pages/my_bookings.php [END,QSA]
+    RewriteRule ^faq$ pages/faq.php [END,QSA]
+    RewriteRule ^favorites$ pages/favorites.php [END,QSA]
+    RewriteRule ^notifications$ pages/notifications.php [END,QSA]
+    RewriteRule ^notification/(\d+)$ pages/notification_details.php?id=$1 [END,QSA]
+    RewriteRule ^notification$ pages/notification_details.php [END,QSA]
+    RewriteRule ^profile$ pages/profile.php [END,QSA]
+    RewriteRule ^settings/account$ pages/settings_account.php [END,QSA]
+    RewriteRule ^settings/notifications$ pages/settings_notifications.php [END,QSA]
+    RewriteRule ^settings/preferences$ pages/settings_preferences.php [END,QSA]
+    RewriteRule ^settings$ pages/settings.php [END,QSA]
+    RewriteRule ^security$ pages/security.php [END,QSA]
+    RewriteRule ^courts/(\d+)/book$ pages/ground.php?id=$1 [END,QSA]
+    RewriteRule ^courts/(\d+)$ pages/ground.php?id=$1 [END,QSA]
+    RewriteRule ^courts$ pages/courts.php [END,QSA]
+    RewriteRule ^book$ pages/book.php [END,QSA]
+    RewriteRule ^booking/(\d+)/payment$ pages/payment.php?booking_id=$1 [END,QSA]
+    RewriteRule ^booking/(\d+)/receipt-pdf$ pages/receipt_pdf.php?booking_id=$1 [END,QSA]
+    RewriteRule ^booking/(\d+)/receipt$ pages/receipt.php?booking_id=$1 [END,QSA]
+    RewriteRule ^booking/(\d+)/reschedule$ pages/reschedule.php?booking_id=$1 [END,QSA]
+    RewriteRule ^booking/(\d+)$ pages/booking_details.php?id=$1 [END,QSA]
+    RewriteRule ^booking/details$ pages/booking_details.php [END,QSA]
+    RewriteRule ^booking/ics$ pages/booking_ics.php [END,QSA]
+    RewriteRule ^payment/actions$ pages/payment_actions.php [END,QSA]
+    RewriteRule ^payment$ pages/payment.php [END,QSA]
+    RewriteRule ^receipt-pdf$ pages/receipt_pdf.php [END,QSA]
+    RewriteRule ^receipt$ pages/receipt.php [END,QSA]
+    RewriteRule ^reschedule$ pages/reschedule.php [END,QSA]
+    RewriteRule ^thank-you$ pages/thank_you.php [END,QSA]
+    RewriteRule ^contact/submit$ pages/contact_submit.php [END,QSA]
+    RewriteRule ^login/google$ pages/login_google.php [END,QSA]
+    RewriteRule ^google/setup$ pages/google_setup.php [END,QSA]
+    RewriteRule ^verify$ pages/verify.php [END,QSA]
+    RewriteRule ^403$ pages/403.php [END,QSA]
+    RewriteRule ^404$ pages/404.php [END,QSA]
+    RewriteRule ^500$ pages/500.php [END,QSA]
+
+    # slug pages
+    RewriteRule ^(about|contact|terms|privacy|help)$ pages/page.php?slug=$1 [END,QSA]
+
+    # admin/manager
+    RewriteRule ^admin$ admin/dashboard.php [END,QSA]
+    RewriteRule ^manager$ manager/dashboard.php [END,QSA]
+    RewriteRule ^(admin|manager)/grounds-actions$ $1/grounds_actions.php [END,QSA]
+    RewriteRule ^(admin|manager)/invoice-pdf$ $1/invoice_pdf.php [END,QSA]
+    RewriteRule ^(admin|manager)/dashboard-chart$ $1/dashboard_chart.php [END,QSA]
+    RewriteRule ^(admin|manager)/contact-messages$ $1/contact_messages.php [END,QSA]
+    RewriteRule ^(admin|manager)/notify-policy$ $1/notify_policy.php [END,QSA]
+    RewriteRule ^(admin|manager)/edit-user$ $1/edit_user.php [END,QSA]
+    RewriteRule ^(admin|manager)/edit-page$ $1/edit_page.php [END,QSA]
+    RewriteRule ^manager/subscription-pay$ manager/subscription_pay.php [END,QSA]
+    RewriteRule ^(admin|manager)/([a-z0-9\-]+)$ $1/$2.php [END,QSA,NC]
+</IfModule>
+
+# Serve styled error pages (works both in /futsal/ subdirectory and domain root)
+<If "%{REQUEST_URI} =~ m#^/futsal/#">
+    ErrorDocument 403 /futsal/pages/403.php
+    ErrorDocument 404 /futsal/pages/404.php
+    ErrorDocument 500 /futsal/pages/500.php
+</If>
+<Else>
+    ErrorDocument 403 /pages/403.php
+    ErrorDocument 404 /pages/404.php
+    ErrorDocument 500 /pages/500.php
+</Else>
+
+# Gzip text assets (CSS/JS is ~1MB uncompressed across the module files)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/x-javascript application/json text/xml application/xml image/svg+xml
+</IfModule>
+
+# Far-future caching for versioned static assets (files are cache-busted with ?v=)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType application/font-woff2 "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|svg|webp|jpe?g|png|gif|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com; frame-src https://maps.googleapis.com https://www.google.com https://maps.google.com https://accounts.google.com https://oauth2.googleapis.com; connect-src 'self' https://nominatim.openstreetmap.org https://photon.komoot.io; base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
+</IfModule>
+
+# Block indexing of admin and manager areas via HTTP response header
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "(^|/)(admin|manager)(/|$)" PRIVATE_AREA
+</IfModule>
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" env=PRIVATE_AREA
+</IfModule>

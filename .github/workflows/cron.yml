@@ -1,0 +1,29 @@
+name: GoalSpace cron
+
+# InfinityFree free hosting has no cron and no SSH, so this workflow drives the
+# token-protected /cron.php endpoint instead. The token lives in the CRON_URL
+# repository secret, never in this file.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: goalspace-cron
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Trigger mail queue and unpaid cancellations
+        env:
+          CRON_URL: ${{ secrets.CRON_URL }}
+        run: node tools/cron_ping.mjs

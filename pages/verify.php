@@ -1,0 +1,109 @@
+<?php
+require_once __DIR__ . '/../config/db.php';
+
+if (is_logged_in()) {
+    redirect('/');
+}
+
+$email = trim($_POST['email'] ?? ($_GET['email'] ?? ''));
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $resend = !empty($_POST['resend']);
+
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Enter a valid email address, e.g. you@example.com.';
+    } else {
+        $stmt = $conn->prepare('SELECT id, role FROM users WHERE email = ? AND email_verified = 0');
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+
+        if (!$user) {
+            set_flash('info', 'This email is already verified or no pending account exists.');
+            redirect('login');
+        }
+
+        if ($resend) {
+            $cooldown = otp_send_cooldown($email, 'email_verify');
+            if ($cooldown > 0) {
+                set_flash('info', 'Please wait ' . format_otp_wait($cooldown) . ' before requesting another code. Your previous code is still active.');
+                redirect('verify?email=' . urlencode($email));
+            }
+            $otp = issue_otp($email, 'email_verify');
+            $sent = send_otp_mail($email, $otp, 'email_verify');
+            if (!$sent) {
+                error_log('OTP email delivery failed for purpose: email_verify');
+            }
+            set_flash('success', $sent ? 'A new code has been sent to ' . $email . '.' : 'Email delivery is unavailable. Please try again shortly.');
+        } else {
+            $code = preg_replace('/\D/', '', $_POST['code'] ?? '');
+            if ($code === '') {
+                $errors['code'] = 'Enter the 6-digit code from your email.';
+            } elseif (verify_otp($email, 'email_verify', $code)) {
+                $stmt = $conn->prepare('UPDATE users SET email_verified = 1, verify_token = NULL WHERE id = ?');
+                $stmt->bind_param('i', $user['id']);
+                $stmt->execute();
+
+                if (($user['role'] ?? '') === 'manager' && !manager_subscription((int)$user['id'])) {
+                    create_manager_subscription((int)$user['id']);
+                }
+
+                set_flash('success', 'Your email is verified. You can now log in.');
+                redirect('login');
+            } else {
+                $errors['code'] = otp_error_message($email, 'email_verify', $code);
+            }
+        }
+    }
+}
+
+$page_title = 'Verify Email';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<div class="auth-wrap">
+<div class="auth-card form-card otp-card">
+    <div class="auth-topline">
+        <div class="title-back-row">
+            <a href="<?php echo base_url('register'); ?>" class="page-back-arrow" data-back aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1>Verify your email</h1>
+        </div>
+        <p class="muted">Enter the 6-digit verification code sent to your email.</p>
+    </div>
+
+    <?php if (!empty($errors['general'])): render_inline($errors['general']); endif; ?>
+
+    <form method="post" action="<?php echo base_url('verify'); ?>" class="mt-18" novalidate>
+        <?php echo csrf_field(); ?>
+        <input type="hidden" name="email" value="<?php echo e($email); ?>">
+        <input type="hidden" name="resend" value="0">
+        <div class="form-group<?php echo has_error($errors, 'email'); ?>">
+            <div class="input-group floating">
+                <input type="email" id="email" name="email" value="<?php echo e($email); ?>" autocomplete="email" placeholder=" " required aria-required="true">
+                <label for="email">Email <span class="req">*</span></label>
+            </div>
+            <?php field_error($errors, 'email'); ?>
+        </div>
+        <div class="form-group<?php echo has_error($errors, 'code'); ?>">
+            <label for="vcode">Verification code <span class="req">*</span></label>
+            <input type="hidden" name="code" class="otp-source" required aria-required="true">
+            <div class="otp-boxes" role="group" aria-label="Verification code">
+                <input class="otp-box" type="tel" id="vcode" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="one-time-code" spellcheck="false" aria-label="First digit">
+                <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Second digit">
+                <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Third digit">
+                <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Fourth digit">
+                <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Fifth digit">
+                <input class="otp-box" type="tel" inputmode="numeric" maxlength="1" pattern="[0-9]*" aria-label="Sixth digit">
+            </div>
+            <?php field_error($errors, 'code'); ?>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-arrow-right"></i> Verify email</button>
+        <button type="submit" name="resend" value="1" formnovalidate class="btn btn-ghost btn-block mt-8"><i class="fa-solid fa-rotate-right"></i> Resend code</button>
+    </form>
+    <p class="form-foot"><a href="<?php echo base_url('register'); ?>">Create a new account</a></p>
+</div>
+</div>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

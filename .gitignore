@@ -1,0 +1,58 @@
+# Local credentials: copy the .example files in config/
+config/db.php
+config/mail.php
+.env
+deploy/env.live
+deploy/.env
+deploy/*_diag.php
+deploy/_setup_db.php
+deploy/_base_probe.php
+deploy/_cleanup.php
+deploy/ftp_upload.php
+
+# Composer dependencies (restore with: composer install)
+/vendor/
+
+# Uploaded user content
+/uploads/avatars/*
+/uploads/grounds/*
+!/uploads/avatars/.gitkeep
+!/uploads/grounds/.gitkeep
+
+# WebP migration backups (old originals kept locally)
+/uploads/_legacy_backup/
+
+# Logs & OS cruft
+*.log
+Thumbs.db
+.DS_Store
+~$*
+_backinv.txt
+*_backinv.txt
+
+# Local design docs & low-fi mockups (keep off GitHub)
+Proposal.docx
+/futsal_low/
+/lofi/
+prompt.txt
+DESIGN.md
+design.docx
+PRODUCT.md
+*.pptx
+
+# Local lab work (keep off GitHub)
+/js(lab1)/
+lab1.pdf
+
+# Local scratch dirs (kept off GitHub)
+/.impeccable/
+
+# Deployment build output
+/dist/
+
+# Local dev preview helper (localhost-only previews)
+tools/preview.php
+
+# Editor folders
+.idea/
+.vscode/

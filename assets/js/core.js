@@ -689,26 +689,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function setCardPhoto(card, i) {
-        const gal = getCardGallery(card);
-        if (!gal) return;
-        const imgs = gal._imgs;
-        const n = imgs.length;
-        const idx = Math.min(Math.max(i, 0), n - 1);
-        const cover = card.querySelector('.card-cover');
-        if (cover && imgs[idx]) {
-            cover.loading = 'eager';
-            cover.src = imgs[idx];
-        }
-        gal._idx = idx;
-        const cur = gal.querySelector('.gallery-counter-current');
-        if (cur) cur.textContent = String(idx + 1);
-        const prev = gal.querySelector('.card-gprev');
-        const next = gal.querySelector('.card-gnext');
-        if (prev) prev.hidden = (idx <= 0 || n <= 1);
-        if (next) next.hidden = (idx >= n - 1 || n <= 1);
-    }
-
     function finishCardSlide(card) {
         const gal = card.querySelector('.card-gallery');
         if (!gal) return;

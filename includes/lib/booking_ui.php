@@ -53,41 +53,6 @@ function booking_status_class(string $key): string
 }
 
 /**
- * Badge showing how a booking was paid (QR / at court / online).
- * Returns '' when there is nothing meaningful to show.
- */
-function booking_payment_method_html(array $b): string
-{
-    $method = (string)($b['payment_method'] ?? '');
-    $status = (string)($b['payment_status'] ?? '');
-    if ($method === '') {
-        return '';
-    }
-    if ($status === 'paid') {
-        $map = [
-            'qr'       => ['Paid via QR', 'fa-qrcode', 'pm-qr'],
-            'at_court' => ['Paid at court', 'fa-coins', 'pm-court'],
-            'online'   => ['Paid online', 'fa-credit-card', 'pm-online'],
-        ];
-        if (!isset($map[$method])) {
-            return '';
-        }
-        [$label, $icon, $class] = $map[$method];
-        return '<span class="mb-paymethod ' . $class . '"><i class="fa-solid ' . $icon . '"></i> ' . $label . '</span>';
-    }
-    if ($method === 'qr') {
-        if ($status === 'partial') {
-            return '<span class="mb-paymethod pm-qr"><i class="fa-solid fa-qrcode"></i> Partially paid via QR</span>';
-        }
-        return '<span class="mb-paymethod pm-qr"><i class="fa-solid fa-qrcode"></i> QR submitted, awaiting verification</span>';
-    }
-    if ($method === 'at_court' && $status !== 'paid') {
-        return '<span class="mb-paymethod pm-court"><i class="fa-solid fa-store"></i> Pay at court</span>';
-    }
-    return '';
-}
-
-/**
  * True when a booking is still in a state where the player can change or
  * record a payment (confirmed and not already paid). Used after an UPDATE so
  * a no-op update (0 affected rows) is not mistaken for a failure.

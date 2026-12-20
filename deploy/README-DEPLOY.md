@@ -113,4 +113,11 @@ Re-upload the changed files via File Manager/FTP. **Never overwrite `.env`**
 with the old one if your database password changed, and never upload your
 local `.env` (it has localhost credentials).
 
+> **`.htaccess` over FTP:** InfinityFree truncates `.htaccess` uploads to
+> 0 bytes, which silently breaks every clean URL (`/courts`, `/login`, …)
+> while the homepage keeps working. After any FTP deploy, rewrite it with
+> a small PHP helper (upload `htaccess_payload.txt` + the helper, run the
+> helper in the browser, then delete both), or upload via the File Manager.
+> Verify `/courts` and `/login` load after every deploy.
+
 If you change any `.env` value, save and reload the page - no restart needed.

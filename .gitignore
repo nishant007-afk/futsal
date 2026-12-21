@@ -19,6 +19,10 @@ deploy/ftp_upload.php
 !/uploads/avatars/.gitkeep
 !/uploads/grounds/.gitkeep
 
+# Local asset upload copies (demo/dev)
+/assets/uploads/grounds/*
+!/assets/uploads/grounds/.gitkeep
+
 # WebP migration backups (old originals kept locally)
 /uploads/_legacy_backup/
 

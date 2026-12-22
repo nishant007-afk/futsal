@@ -118,6 +118,6 @@ local `.env` (it has localhost credentials).
 > while the homepage keeps working. After any FTP deploy, rewrite it with
 > a small PHP helper (upload `htaccess_payload.txt` + the helper, run the
 > helper in the browser, then delete both), or upload via the File Manager.
-> Verify `/courts` and `/login` load after every deploy.
+> Verify `/`, `/courts`, `/login`, and a logged-in player home load after every deploy.
 
 If you change any `.env` value, save and reload the page - no restart needed.

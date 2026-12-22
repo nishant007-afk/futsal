@@ -132,3 +132,10 @@ futsal/
 
 - `deploy/README-DEPLOY.md`: the InfinityFree hosting walkthrough.
 - `tools/system_check.php`: live PHP/extension/config/table health check.
+
+## Local demo checklist
+
+- Start Apache and MySQL (or run `php -S 127.0.0.1:8081 router.php`).
+- Open `http://localhost/futsal/` and confirm the home, courts, and login pages load.
+- Use a seeded player/manager account for the walkthrough.
+- Reset `login_count` before presenting so OTP prompts do not interrupt the flow.

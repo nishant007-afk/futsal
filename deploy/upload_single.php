@@ -1,7 +1,21 @@
 <?php
-$ftp = ftp_connect('ftpupload.net', 21, 30);
-if (!$ftp || !ftp_login($ftp, 'if0_42568501', 'HBX6u7ybjI3')) {
-    die("FTP login failed\n");
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit("CLI only.\n");
+}
+
+$host = getenv('FTP_HOST') ?: 'ftpupload.net';
+$user = getenv('FTP_USER') ?: '';
+$pass = getenv('FTP_PASS') ?: '';
+if ($user === '' || $pass === '') {
+    fwrite(STDERR, "Missing FTP credentials. Set FTP_USER and FTP_PASS.\n");
+    exit(1);
+}
+
+$ftp = ftp_connect($host, 21, 30);
+if (!$ftp || !ftp_login($ftp, $user, $pass)) {
+    fwrite(STDERR, "FTP login failed\n");
+    exit(1);
 }
 ftp_pasv($ftp, true);
 

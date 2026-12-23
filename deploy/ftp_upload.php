@@ -11,13 +11,13 @@ if (PHP_SAPI !== 'cli') {
     exit("CLI only.\n");
 }
 
-$user = $argv[1] ?? getenv('FTP_USER') ?: 'if0_42568501';
-$pass = $argv[2] ?? getenv('FTP_PASS') ?: 'HBX6u7ybjI3';
-$host = $argv[3] ?? getenv('FTP_HOST') ?: 'ftpupload.net';
-$remoteBase = $argv[4] ?? getenv('FTP_REMOTE_PATH') ?: 'htdocs';
+$user = $argv[1] ?? (getenv('FTP_USER') ?: '');
+$pass = $argv[2] ?? (getenv('FTP_PASS') ?: '');
+$host = $argv[3] ?? (getenv('FTP_HOST') ?: 'ftpupload.net');
+$remoteBase = $argv[4] ?? (getenv('FTP_REMOTE_PATH') ?: 'htdocs');
 
-if (empty($user) || empty($pass)) {
-    echo "Usage: php deploy/ftp_upload.php <ftp_username> <ftp_password> [ftp_host] [remote_dir]\n";
+if ($user === '' || $pass === '') {
+    fwrite(STDERR, "Missing FTP credentials. Set FTP_USER/FTP_PASS or pass them as arguments.\n");
     exit(1);
 }
 

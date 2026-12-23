@@ -38,7 +38,6 @@ _backinv.txt
 Proposal.docx
 /futsal_low/
 /lofi/
-prompt.txt
 DESIGN.md
 design.docx
 PRODUCT.md
@@ -47,9 +46,6 @@ PRODUCT.md
 # Local lab work (keep off GitHub)
 /js(lab1)/
 lab1.pdf
-
-# Local scratch dirs (kept off GitHub)
-/.impeccable/
 
 # Deployment build output
 /dist/

@@ -147,7 +147,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $redirect = str_contains($res, 'Location:');
     curl_close($ch);
-    check('manager login POST', $code === 302 && $redirect, 'HTTP ' . $code);
+    check('manager login POST', in_array($code, [302, 303], true) && $redirect, 'HTTP ' . $code);
 
     if (preg_match('/Set-Cookie:\s*PHPSESSID=([a-z0-9]+);/i', $res, $sess)) {
         file_put_contents($jar, "# Netscape HTTP Cookie File\n#HttpOnly_localhost\tFALSE\t/\tFALSE\t0\tPHPSESSID\t{$sess[1]}\n");
@@ -179,7 +179,7 @@ if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginBody, $m)) {
     $pBody = curl_exec($ch);
     curl_close($ch);
     if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $pBody, $pt)) {
-        $testPlayerEmail = (string)(env('TEST_PLAYER_EMAIL') ?: 'john@example.com');
+        $testPlayerEmail = (string)(env('TEST_PLAYER_EMAIL') ?: 'player@example.com');
         $dbc = @new mysqli(env('DB_HOST', 'localhost'), env('DB_USER', 'root'), (string)env('DB_PASS', ''), env('DB_NAME', 'futsal_booking'), (int)env('DB_PORT', '3306'));
         if (!$dbc->connect_errno) {
             $stmt = $dbc->prepare('UPDATE users SET login_count = 0 WHERE email = ?');

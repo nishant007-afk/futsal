@@ -2324,13 +2324,8 @@ body.register-page main.page {
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  transform: scale(1.02);
-  transition: transform 0.6s ease;
 }
 
-.auth-card-media:hover .auth-media-bg {
-  transform: scale(1.05);
-}
 
 .auth-media-overlay {
   position: absolute;

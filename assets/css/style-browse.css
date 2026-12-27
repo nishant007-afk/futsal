@@ -1164,6 +1164,17 @@ main:has(.section-courts) + .site-footer {
   font-weight: 600;
 }
 
+.price-avail {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #18794e;
+}
+
+.price-avail.is-full {
+  color: #b42318;
+}
+
 .card-action-btn {
   padding: 7px 14px !important;
   font-size: 13px !important;

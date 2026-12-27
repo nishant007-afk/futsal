@@ -159,6 +159,15 @@ function ground_card_html(array $ground, array|string|null $availability = null,
                             <span class="price-off">-<?php echo $cardOff; ?>%</span>
                         <?php endif; ?>
                     </div>
+                    <?php if ($availability !== null && is_array($availability)): ?>
+                        <div class="price-avail <?php echo ((int)($availability['free'] ?? 0) === 0) ? 'is-full' : ''; ?>">
+                            <?php if ((int)($availability['free'] ?? 0) === 0): ?>
+                                No slots left
+                            <?php else: ?>
+                                <?php echo (int)$availability['free']; ?> slot<?php echo (int)$availability['free'] === 1 ? '' : 's'; ?> open
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <a href="<?php echo base_url('courts/' . (int)$ground['id']); ?>" class="btn btn-primary btn-sm card-action-btn">
                     <span>Book slot</span>

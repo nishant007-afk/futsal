@@ -26,6 +26,9 @@ deploy/ftp_upload.php
 # WebP migration backups (old originals kept locally)
 /uploads/_legacy_backup/
 
+# Local backups
+/backups/
+
 # Logs & OS cruft
 *.log
 Thumbs.db

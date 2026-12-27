@@ -128,7 +128,7 @@ if ($sort === 'price_desc') {
 }
 
 $isMobile = preg_match('/(android|iphone|ipad|ipod|blackberry|iemobile|opera mobile|mobile|kindle)/i', $_SERVER['HTTP_USER_AGENT'] ?? '');
-$perPage = $isMobile ? 6 : 12;
+$perPage = $isMobile ? 4 : 9;
 $page = max(1, (int)($_GET['page'] ?? 1));
 $offset = ($page - 1) * $perPage;
 

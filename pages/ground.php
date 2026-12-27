@@ -88,6 +88,7 @@ $photos = array_map(fn($img) => ['image' => $img], $photosList);
 $reviews = ground_reviews((int)$ground['id']);
 $rating = ground_rating((int)$ground['id']);
 $my_review = user_rating_for((int)$ground['id']);
+$canReview = is_logged_in() && is_player() && ($my_review || user_has_played((int)$ground['id']));
 $groundFeatures = ground_card_features($ground);
 $is_blocked = date_is_blocked((int)$ground['id'], $selected_date);
 
@@ -401,6 +402,15 @@ require __DIR__ . '/../includes/header.php';
                 <div class="bp-section bp-time-section">
                     <div class="bp-label-row">
                         <span class="bp-label">Pick your time</span>
+                        <?php
+                        $nextOpenSlot = '';
+                        foreach ($slots as $s) {
+                            if (!$slotBusy($s)) { $nextOpenSlot = substr($s['start'], 0, 5) . ' - ' . substr($s['end'], 0, 5); break; }
+                        }
+                        ?>
+                        <?php if ($nextOpenSlot !== ''): ?>
+                            <span class="bp-next-open">Next open: <?php echo e($nextOpenSlot); ?></span>
+                        <?php endif; ?>
                     </div>
                     <?php if (!$freeSlots): ?>
                         <div class="slot-empty">
@@ -575,7 +585,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <?php if (is_logged_in() && is_player() && $rating['count'] > 0): ?>
+        <?php if ($canReview): ?>
             <button type="button" class="btn btn-outline btn-sm rh-write-btn" id="toggleReviewFormBtn" data-toggle-review-form>
                 <i class="fa-solid fa-pen-to-square"></i> <?php echo $my_review ? 'Edit review' : 'Write a review'; ?>
             </button>
@@ -583,7 +593,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <!-- Review Submission Card -->
-    <?php if (is_logged_in() && is_player()): ?>
+    <?php if ($canReview): ?>
         <div class="review-form-card" id="reviewFormDrawer" style="<?php echo $my_review ? '' : 'display:none;'; ?>">
             <div class="rfc-head">
                 <h4><?php echo $my_review ? 'Update your review' : 'Rate your match experience'; ?></h4>

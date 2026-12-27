@@ -1443,6 +1443,13 @@ html[data-theme="dark"] .qr-frame {
   min-height: 28px;
 }
 
+.bp-next-open {
+  font-size: 12px;
+  font-weight: 600;
+  color: #18794e;
+  white-space: nowrap;
+}
+
 .bp-label {
   font-size: 13px;
   font-weight: 600;

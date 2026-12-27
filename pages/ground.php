@@ -285,20 +285,43 @@ require __DIR__ . '/../includes/header.php';
             </form>
             <div class="date-chips" id="dateChips" role="tablist" aria-label="Select date">
                 <?php
-                // Quick picks: next 5 days - use the calendar for anything later.
-                for ($d = 0; $d < 5; $d++):
+                // Quick picks: next 7 days with open-slot count (week view).
+                $weekStart = date('Y-m-d');
+                $weekEnd = date('Y-m-d', strtotime('+6 days'));
+                $weekBlocked = [];
+                $bsW = $conn->prepare('SELECT block_date FROM blocked_dates WHERE ground_id = ? AND block_date BETWEEN ? AND ?');
+                $bsW->bind_param('iss', $ground['id'], $weekStart, $weekEnd);
+                $bsW->execute();
+                foreach ($bsW->get_result()->fetch_all(MYSQLI_ASSOC) as $br) { $weekBlocked[$br['block_date']] = true; }
+                $weekBusy = [];
+                $btW = $conn->prepare("SELECT booking_date, start_time, end_time FROM bookings WHERE ground_id = ? AND status != 'cancelled' AND booking_date BETWEEN ? AND ?");
+                $btW->bind_param('iss', $ground['id'], $weekStart, $weekEnd);
+                $btW->execute();
+                foreach ($btW->get_result()->fetch_all(MYSQLI_ASSOC) as $br) {
+                    $weekBusy[$br['booking_date']][] = [substr($br['start_time'],0,5), substr($br['end_time'],0,5)];
+                }
+                for ($d = 0; $d < 7; $d++):
                     $chipTs = strtotime("+$d day");
                     $chipDate = date('Y-m-d', $chipTs);
                     $chipActive = ($chipDate === $selected_date);
+                    $daySlotsW = slots_for_day($chipDate, (int)$ground['id']);
+                    $freeW = 0;
+                    if (!isset($weekBlocked[$chipDate])) {
+                        foreach ($daySlotsW as $ds) {
+                            $ss = substr($ds['start'],0,5); $se = substr($ds['end'],0,5); $busy = false;
+                            foreach (($weekBusy[$chipDate] ?? []) as $rg) { if ($rg[0] < $se && $rg[1] > $ss) { $busy = true; break; } }
+                            if (!$busy) $freeW++;
+                        }
+                    }
                 ?>
                     <a href="?id=<?php echo (int)$ground['id']; ?>&amp;date=<?php echo e($chipDate); ?>"
-                       class="date-chip <?php echo $chipActive ? 'active' : ''; ?>"
+                       class="date-chip <?php echo $chipActive ? 'active' : ''; ?> <?php echo $freeW === 0 ? 'is-full' : ''; ?>"
                        role="tab"
                        aria-controls="slotGrid"
                        aria-selected="<?php echo $chipActive ? 'true' : 'false'; ?>">
                         <span class="chip-day"><?php echo e(date('D', $chipTs)); ?></span>
                         <span class="chip-num"><?php echo e(date('j', $chipTs)); ?></span>
-                        <span class="chip-mon"><?php echo e(date('M', $chipTs)); ?></span>
+                        <span class="chip-mon"><?php echo e($freeW === 0 ? 'Full' : $freeW . ' open'); ?></span>
                     </a>
                 <?php endfor; ?>
                 <?php if ($selected_date > date('Y-m-d', strtotime('+6 days'))): ?>
@@ -408,7 +431,7 @@ require __DIR__ . '/../includes/header.php';
                             if (!$slotBusy($s)) { $nextOpenSlot = substr($s['start'], 0, 5) . ' - ' . substr($s['end'], 0, 5); break; }
                         }
                         ?>
-                        <?php if ($nextOpenSlot !== ''): ?>
+                        <?php if ($nextOpenSlot !== '' && !$is_blocked): ?>
                             <span class="bp-next-open">Next open: <?php echo e($nextOpenSlot); ?></span>
                         <?php endif; ?>
                     </div>

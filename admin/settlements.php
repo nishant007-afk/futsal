@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_setup'])) {
     } elseif (!in_array($channel, subscription_payment_channels(), true)) {
         set_flash_error(
             'Payment channel is required.',
-            'Choose how the manager paid (eSewa, Khalti or bank transfer) so an invoice can be issued.',
+            'Choose how the manager paid (QR or bank transfer) so an invoice can be issued.',
             'Pick a channel and enter the transaction reference, then save again.',
             'admin/settlements'
         );

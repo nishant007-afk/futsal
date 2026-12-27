@@ -8,7 +8,7 @@ GoalSpace is a futsal court booking site. Players find a court, pick a time, and
 |------|------------------|
 | **Admin** | Runs everything: users and roles, every court on the platform, every booking, settlements and payment history, walk-in bookings, announcements, legal pages, reviews, contact messages, and the revenue dashboard. |
 | **Manager** | Owns their courts: add, edit, and delete courts with photos and a map pin, set prices and opening hours, block whole dates, confirm or cancel bookings, take walk-ins with slot holds, create promo codes, pay their subscription, and track income with PDF invoices. |
-| **Player** | Books slots: browse and search courts, book a single slot or a weekly repeat, join a waitlist when a slot is full, pay online with eSewa or at the court with a QR code, reschedule or cancel, download receipts, review a visit, invite friends to a match, and manage notifications. |
+| **Player** | Books slots: browse and search courts, book a single slot or a weekly repeat, join a waitlist when a slot is full, pay by QR or at the court, reschedule or cancel, download receipts, review a visit, invite friends to a match, and manage notifications. |
 
 ## What it can do
 
@@ -20,7 +20,6 @@ GoalSpace is a futsal court booking site. Players find a court, pick a time, and
 - Calendar export as an .ics file.
 
 **Money**
-- eSewa checkout, switchable between test and live in `.env`.
 - Pay at the court, or scan a QR code and pay later.
 - Printable receipts plus PDF receipts for players.
 - Admin settlements and payment history, with overdue flags and reminders.
@@ -64,7 +63,7 @@ Any PHP and MySQL setup works. The common paths:
 1. Copy the `futsal` folder into `htdocs`.
 2. Start Apache and MySQL.
 3. Open phpMyAdmin, create a database, and import `database.sql`.
-4. Copy `.env.example` to `.env` and fill in your database credentials. SMTP, Google, and eSewa are optional.
+4. Copy `.env.example` to `.env` and fill in your database credentials. SMTP and Google are optional.
 5. Copy `config/db.example.php` to `config/db.php`.
 6. Visit `http://localhost/futsal`.
 
@@ -91,7 +90,7 @@ Importing `database.sql` gives you three test accounts, all with the password `p
 | Manager | manager@futsal.com |
 | Player | john@example.com |
 
-Change these passwords after your first login. Everything works without SMTP, Google, and eSewa credentials. Those only power the optional integrations.
+Change these passwords after your first login. Everything works without SMTP and Google credentials. Those only power the optional integrations.
 
 ## Project structure
 
@@ -99,7 +98,7 @@ Change these passwords after your first login. Everything works without SMTP, Go
 futsal/
 ├── index.php            Home page
 ├── database.sql         Schema and seed data (start here)
-├── .env.example         Config template: database, SMTP, Google, eSewa
+├── .env.example         Config template: database, SMTP, Google
 ├── config/              env loader, db.php, mail settings
 ├── includes/            header, footer, functions, view templates
 │   ├── lib/             auth, notify, exports, holds, security, list tools

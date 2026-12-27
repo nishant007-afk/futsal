@@ -44,7 +44,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'Which digital wallets and bank apps work for QR payment?',
-                'a' => 'Any service supporting Nepal QR / Fonepay works, including eSewa, Khalti, IME Pay, and all major Nepali mobile banking apps scanning the court\'s QR code.'
+                'a' => 'Any service supporting Nepal QR / Fonepay works, including mobile banking apps that scan the court\'s QR code.'
             ],
             [
                 'q' => 'How does QR verification work?',
@@ -99,7 +99,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do I set up my payment QR code?',
-                'a' => 'In My courts, click Edit on your venue and upload your merchant QR image (Fonepay / eSewa / Khalti). Players scan this QR code directly during checkout.'
+                'a' => 'In My courts, click Edit on your venue and upload your merchant QR image (Nepal QR / mobile banking). Players scan this QR code directly during checkout.'
             ],
             [
                 'q' => 'How do I record cash payments collected at the arena?',
@@ -128,7 +128,7 @@ $faqCategories = [
             ],
             [
                 'q' => 'How do I pay and renew my monthly subscription?',
-                'a' => 'Transfer your fee via eSewa, Khalti, or Bank Transfer to GoalSpace\'s official platform accounts shown in your <a href="' . base_url('manager/subscription') . '">Subscription & Billing</a> dashboard, then click "Confirm Renewal". Admin verifies and extends your billing cycle within 2 hours.'
+                'a' => 'Transfer your fee via QR or bank transfer to GoalSpace\'s official platform accounts shown in your <a href="' . base_url('manager/subscription') . '">Subscription & Billing</a> dashboard, then click "Confirm Renewal". Admin verifies and extends your billing cycle within 2 hours.'
             ],
             [
                 'q' => 'What happens if my subscription is overdue?',

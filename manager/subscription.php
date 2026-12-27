@@ -110,7 +110,7 @@ if ($subNudgeDays >= 0):
             <div class="sub-expand-panel" id="panelRenew" <?php echo $subPayErrors ? '' : 'hidden'; ?>>
                 <div class="sep-header">
                     <h4><i class="fa-solid fa-receipt"></i> Submit payment notification</h4>
-                    <p>Transfer the fee via eSewa, Khalti, or Bank, then confirm below for admin verification.</p>
+                    <p>Transfer the fee via QR or bank transfer, then confirm below for admin verification.</p>
                     <button type="button" class="btn btn-outline btn-sm mb-14" data-open-dialog="dlgPayInfo">
                         <i class="fa-solid fa-building-columns"></i> Platform payment details
                     </button>
@@ -122,7 +122,7 @@ if ($subNudgeDays >= 0):
                     <div class="sub-pay-details">
                         <div class="form-group<?php echo has_error($subPayErrors, 'txn_ref'); ?>">
                             <label for="subTxnRef">Transaction reference <span class="req">*</span></label>
-                            <input type="text" id="subTxnRef" name="txn_ref" maxlength="80" value="<?php echo e(old_value($subPayOld, 'txn_ref')); ?>" placeholder="e.g. eSewa/Khalti serial no." autocomplete="off">
+                            <input type="text" id="subTxnRef" name="txn_ref" maxlength="80" value="<?php echo e(old_value($subPayOld, 'txn_ref')); ?>" placeholder="e.g. QR transaction reference" autocomplete="off">
                             <?php field_error($subPayErrors, 'txn_ref'); ?>
                         </div>
                         <div class="sub-pay-row">
@@ -644,9 +644,9 @@ document.addEventListener('DOMContentLoaded', function () {
         <p class="sep-header-p" style="margin-bottom:12px;">Use any of the official methods below and mention your court or manager name in the remarks.</p>
         <div class="payment-methods-grid">
             <div class="pay-method-card">
-                <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
+                <div class="pm-head"><i class="fa-solid fa-qrcode text-green"></i> <strong>QR / mobile banking</strong></div>
                 <p class="pm-data">ID: <code>9800000000</code>
-                    <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy eSewa / Khalti ID"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy QR payment ID"><i class="fa-solid fa-copy"></i> Copy</button>
                 </p>
                 <p class="pm-note">Name: GoalSpace Sports Pvt. Ltd.</p>
             </div>

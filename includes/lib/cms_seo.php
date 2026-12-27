@@ -146,7 +146,7 @@ function legal_pages_defaults(): array
             <ul>
                 <li><strong>Transparent Rates:</strong> Ground hourly rates are determined directly by venue operators and displayed prior to checkout without hidden surcharges.</li>
                 <li><strong>Payment Options:</strong> Depending on the venue\'s configuration, reservations may be secured via full online payment, an advance deposit with remaining balance payable upon arrival, or full payment on-site.</li>
-                <li><strong>Merchant Transfers:</strong> Digital QR transactions (e.g. Khalti, eSewa, mobile banking) transfer funds directly to the registered merchant account of the respective venue.</li>
+                <li><strong>Merchant Transfers:</strong> Digital QR transactions (mobile banking / Nepal QR) transfer funds directly to the registered merchant account of the respective venue.</li>
             </ul>
 
             <h2>4. Cancellations &amp; Refunds</h2>
@@ -192,7 +192,7 @@ function legal_pages_defaults(): array
             <p>Browse courts on the <a href="' . base_url('courts') . '">Courts page</a> or search by city and neighborhood. Tap any court to view available dates, then click on your preferred open time slot to begin checkout.</p>
 
             <h3>How does payment work?</h3>
-            <p>GoalSpace supports flexible payment options. You can pay a 20% advance and settle the balance when you arrive, pay 100% upfront by scanning the court\'s official QR code (eSewa, Khalti, or mobile banking) and submitting your transaction reference for the court to verify, or pay directly at the venue counter.</p>
+            <p>GoalSpace supports flexible payment options. You can pay a 20% advance and settle the balance when you arrive, pay 100% upfront by scanning the court\'s official QR code (mobile banking / Nepal QR) and submitting your transaction reference for the court to verify, or pay directly at the venue counter.</p>
 
             <h3>Can I reschedule or cancel my match?</h3>
             <p>Yes. Go to <a href="' . base_url('my-bookings') . '">My bookings</a>, choose your upcoming game, and tap Cancel or Reschedule. Cancellations made 24 hours or more before kickoff qualify for a full refund of amounts paid; in every case a refund request is created and reviewed before payout.</p>
@@ -202,7 +202,7 @@ function legal_pages_defaults(): array
             <p>Sign up and select the <strong>Venue Manager</strong> account role, or visit <a href="%MANAGER_URL%">Become a Manager</a>. From your manager dashboard, navigate to "My Courts" and click "Add new court" to set your rates, photos, and ground specifications.</p>
 
             <h3>How do I configure digital QR payments?</h3>
-            <p>In "My Courts", open your court in the editor and go to the "Media &amp; QR" tab. Upload a clear photo or screenshot of your Khalti, eSewa, or mobile banking QR code so players can scan and transfer fees directly to you.</p>
+            <p>In "My Courts", open your court in the editor and go to the "Media &amp; QR" tab. Upload a clear photo or screenshot of your mobile banking / Nepal QR code so players can scan and transfer fees directly to you.</p>
 
             <h3>How do I mark payments collected in cash?</h3>
             <p>In your manager Bookings tab, locate the player\'s reservation and click "Mark Paid". The booking status will immediately update to reflect full settlement.</p>

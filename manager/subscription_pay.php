@@ -51,8 +51,8 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
             <div class="payment-methods-grid">
                 <div class="pay-method-card">
                     <div class="pm-top">
-                        <div class="pm-head"><i class="fa-solid fa-mobile-screen-button text-green"></i> <strong>eSewa / Khalti</strong></div>
-                        <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy eSewa / Khalti ID"><i class="fa-solid fa-copy"></i> Copy</button>
+                        <div class="pm-head"><i class="fa-solid fa-qrcode text-green"></i> <strong>QR / mobile banking</strong></div>
+                        <button type="button" class="btn btn-outline btn-xs sub-copy-btn" data-copy="9800000000" aria-label="Copy QR payment ID"><i class="fa-solid fa-copy"></i> Copy</button>
                     </div>
                     <p class="pm-value pm-value--mono">9800000000</p>
                     <p class="pm-note">GoalSpace Sports Pvt. Ltd.</p>
@@ -74,7 +74,7 @@ $dueAmount = $isSetup ? (float)$sub['setup_fee'] : (float)($sub['monthly_fee'] ?
                 <div class="sub-pay-details">
                     <div class="form-group<?php echo has_error($subPayErrors, 'txn_ref'); ?>">
                         <label for="subTxnRef">Transaction reference <span class="req">*</span></label>
-                        <input type="text" id="subTxnRef" name="txn_ref" maxlength="80" value="<?php echo e(old_value($subPayOld, 'txn_ref')); ?>" placeholder="e.g. eSewa/Khalti serial no." autocomplete="off">
+                        <input type="text" id="subTxnRef" name="txn_ref" maxlength="80" value="<?php echo e(old_value($subPayOld, 'txn_ref')); ?>" placeholder="e.g. QR transaction reference" autocomplete="off">
                         <?php field_error($subPayErrors, 'txn_ref'); ?>
                     </div>
                     <div class="sub-pay-row">

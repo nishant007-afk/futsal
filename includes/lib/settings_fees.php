@@ -88,14 +88,14 @@ function save_setting(string $key, string $value): void
 /** @return array<int,string> */
 function subscription_payment_channels(): array
 {
-    return ['esewa', 'khalti', 'bank'];
+    return ['khalti', 'bank'];
 }
 
 function subscription_channel_label(string $channel): string
 {
     $labels = [
-        'esewa' => 'eSewa',
-        'khalti' => 'Khalti',
+        'esewa' => 'QR / mobile banking',
+        'khalti' => 'QR / mobile banking',
         'bank' => 'Bank transfer',
     ];
     return $labels[$channel] ?? ucfirst($channel);

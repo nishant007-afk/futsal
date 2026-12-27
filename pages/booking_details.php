@@ -254,6 +254,9 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
 
                 <div class="bd-card-actions">
+                    <?php if ($canChangeBooking && $me['role'] === 'user' && $paidSoFar > 0): ?>
+                        <p class="bd-pay-helper" style="margin:0 0 10px;"><?php echo e($policy['label']); ?></p>
+                    <?php endif; ?>
                     <?php if ($canChangeBooking && $me['role'] === 'user'): ?>
                         <a href="<?php echo base_url('booking/' . (int)$b['id'] . '/reschedule'); ?>" class="btn btn-outline">
                             Reschedule booking

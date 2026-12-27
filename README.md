@@ -122,6 +122,7 @@ futsal/
 - `tools/queue_worker.php` sends queued emails. Run it from cron every few minutes, with `--limit=100` to cap a run.
 - `tools/auto_cancel_unpaid.php` frees slots when payment never arrived.
 - `tools/send_reminders.php` sends booking reminders.
+- `tools/backup_db.php` writes a timestamped MySQL dump into `backups/` (CLI only).
 - `tools/migrate.php`, `tools/migrate_v2.php`, and `tools/migrate_v3.php` upgrade older live databases. Run `php tools/migrate_v3.php` after deploying to add the latest booking, refund, and list-page schema changes.
 
 ## Deploying

@@ -943,12 +943,12 @@ main:has(.section-courts) + .site-footer {
 
 .card:hover {
   border-color: var(--line-2);
-  box-shadow: var(--s2);
+  box-shadow: var(--s1);
 }
 
 .card-img {
   position: relative;
-  aspect-ratio: 16/10;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #092617;
 }

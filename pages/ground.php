@@ -693,15 +693,13 @@ document.querySelectorAll('[data-toggle-review-form]').forEach(function (btn) {
 </script>
 
 <?php if ($similar): ?>
-    <section class="section similar-courts">
-        <div class="section-head reveal full mb-18">
-            <h2 class="section-title">Similar courts<?php echo $cityMatch !== '' ? ' in ' . e($cityMatch) : ''; ?></h2>
+    <section class="section similar-courts section-top-compact">
+        <div class="section-head section-head-row reveal" style="margin-bottom: 14px;">
+            <h2 class="section-title">More courts<?php echo $cityMatch !== '' ? ' in ' . e($cityMatch) : ''; ?></h2>
+            <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-sm">View all</a>
         </div>
         <div class="grid grid-3 similar-grid">
             <?php foreach ($similar as $sg) { ground_card_html($sg); } ?>
-        </div>
-        <div class="similar-all">
-            <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline">View all courts <i class="fa-solid fa-arrow-right"></i></a>
         </div>
     </section>
 <?php endif; ?>

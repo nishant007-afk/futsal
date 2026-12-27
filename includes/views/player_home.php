@@ -20,7 +20,7 @@ $upcoming = $conn->query(
      ORDER BY b.booking_date ASC, b.start_time ASC LIMIT 3"
 )->fetch_all(MYSQLI_ASSOC);
 
-$grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.is_active = 1 ORDER BY g.id LIMIT 6')->fetch_all(MYSQLI_ASSOC);
+$grounds = $conn->query('SELECT g.*, u.name AS owner_name FROM grounds g LEFT JOIN users u ON u.id = g.manager_id WHERE g.is_active = 1 ORDER BY g.id LIMIT 3')->fetch_all(MYSQLI_ASSOC);
 if (!empty($grounds)) {
     preload_ground_cards(array_column($grounds, 'id'));
 }
@@ -85,20 +85,18 @@ $upcomingTotal = (int)$conn->query(
     <?php endif; ?>
 </section>
 
-<section class="section section-courts" id="courts">
-    <div class="section-head section-head-row reveal" style="margin-bottom: 20px;">
+<section class="section section-courts section-top-compact" id="courts">
+    <div class="section-head section-head-row reveal" style="margin-bottom: 14px;">
         <div>
-            <h2 class="section-title">Courts on GoalSpace</h2>
+            <h2 class="section-title">Book a court</h2>
         </div>
+        <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-sm">View all courts</a>
     </div>
     <?php if (!$grounds): ?>
         <?php empty_state('fa-solid fa-futbol', 'No courts available right now', 'Check back soon &middot; courts open for booking will appear here.'); ?>
     <?php else: ?>
         <div class="grid grid-3">
             <?php foreach ($grounds as $ground) { ground_card_html($ground); } ?>
-        </div>
-        <div class="section-foot reveal center">
-            <a href="<?php echo grounds_list_url(); ?>" class="btn btn-outline btn-lg"><i class="fa-solid fa-layer-group"></i> View all courts</a>
         </div>
     <?php endif; ?>
 </section>

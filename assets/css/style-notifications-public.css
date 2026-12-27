@@ -5207,6 +5207,10 @@ html[data-theme="dark"] .form-error {
   padding-bottom: 12px !important;
 }
 
+.similar-courts {
+  padding-top: 20px !important;
+}
+
 .section-divider {
   border: 0 !important;
   height: 1px !important;

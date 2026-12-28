@@ -159,7 +159,18 @@ require __DIR__ . '/../includes/header.php';
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
         <h3>Net revenue</h3>
-        <p class="stat-amount"><?php echo format_price($revenue); ?></p>
+        
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
+        <h3>Avg bookings/day</h3>
+        <p class="stat-amount"><?php echo number_format($weekCount / $days, 1); ?></p>
+        <span class="dash-stat-sub"><?php echo $days . "-day average"; ?></span>
+    </a>
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
+        <h3>Rev per day</h3>
+        <p class="stat-amount"><?php echo number_format($weekRevenue / $days, 2); ?></p>
+        <span class="dash-stat-sub"><?php echo $days . "-day average"; ?></span>
+    </a>
+<p class="stat-amount"><?php echo format_price($revenue); ?></p>
         <span class="dash-stat-sub">All-time, across your courts</span>
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">

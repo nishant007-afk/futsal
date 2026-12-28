@@ -173,7 +173,13 @@ require __DIR__ . '/../includes/header.php';
 <p class="stat-amount"><?php echo format_price($revenue); ?></p>
         <span class="dash-stat-sub">All-time, across your courts</span>
     </a>
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
+    
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds'); ?>">
+        <h3>Reviews</h3>
+        <p class="stat-amount"><?php $revCount = 0; $revQ = $conn->query('SELECT COUNT(*) as c FROM reviews WHERE ground_id IN ('' . implode('', $myGroundIds) . '')'); if ($revQ): $r = $revQ->fetch_assoc(); $revCount = (int)$r['c']; endif; echo $revCount; ?></p>
+        <span class="dash-stat-sub">Total review count</span>
+    </a>
+<a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
         <h3>Subscription</h3>
         <p class="stat-amount"><?php echo e($subStatus['label']); ?></p>
         <span class="dash-stat-sub"><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?><?php else: ?>Plan details &amp; renewal<?php endif; ?></span>

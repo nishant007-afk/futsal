@@ -159,39 +159,37 @@ require __DIR__ . '/../includes/header.php';
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
         <h3>Net revenue</h3>
-        
+        <p class="stat-amount"><?php echo format_price($revenue); ?></p>
+        <span class="dash-stat-sub">All-time, across your courts</span>
+    </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
         <h3>Avg bookings/day</h3>
-        <p class="stat-amount"><?php echo number_format($weekCount / $days, 1); ?></p>
-        <span class="dash-stat-sub"><?php echo $days . "-day average"; ?></span>
+        <p class="stat-amount"><?php echo number_format($weekCount / max(1, $days), 1); ?></p>
+        <span class="dash-stat-sub"><?php echo $days; ?>-day average</span>
     </a>
     <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/bookings'); ?>">
         <h3>Rev per day</h3>
-        <p class="stat-amount"><?php echo number_format($weekRevenue / $days, 2); ?></p>
-        <span class="dash-stat-sub"><?php echo $days . "-day average"; ?></span>
+        <p class="stat-amount"><?php echo format_price($weekRevenue / max(1, $days)); ?></p>
+        <span class="dash-stat-sub"><?php echo $days; ?>-day average</span>
     </a>
-<p class="stat-amount"><?php echo format_price($revenue); ?></p>
-        <span class="dash-stat-sub">All-time, across your courts</span>
-    </a>
-    
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url("manager/grounds"); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds'); ?>">
         <h3>Reviews</h3>
         <p class="stat-amount"><?php
             $revCount = 0;
-            $groundIds = array_column($myGrounds, "id");
-            if (!empty($groundIds)):
-                $placeholders = implode(",", array_map("intval", $groundIds));
+            $groundIds = array_column($myGrounds, 'id');
+            if (!empty($groundIds)) {
+                $placeholders = implode(',', array_map('intval', $groundIds));
                 $revQ = $conn->query("SELECT COUNT(*) as c FROM reviews WHERE ground_id IN ($placeholders)");
-                if ($revQ):
+                if ($revQ) {
                     $r = $revQ->fetch_assoc();
-                    $revCount = (int)$r["c"];
-                endif;
-            endif;
+                    $revCount = (int)($r['c'] ?? 0);
+                }
+            }
             echo $revCount;
         ?></p>
         <span class="dash-stat-sub">Total review count</span>
     </a>
-<a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
         <h3>Subscription</h3>
         <p class="stat-amount"><?php echo e($subStatus['label']); ?></p>
         <span class="dash-stat-sub"><?php if ($subStatus['sub'] && !empty($subStatus['sub']['period_end'])): ?>Valid until <?php echo date('M j, Y', strtotime($subStatus['sub']['period_end'])); ?><?php else: ?>Plan details &amp; renewal<?php endif; ?></span>
@@ -204,6 +202,9 @@ a.dash-stat-link { text-decoration: none; color: inherit; display: block; transi
 a.dash-stat-link:hover { border-color: var(--line-2); box-shadow: var(--s2); }
 a.dash-stat-link:hover h3 { color: var(--brand-700); }
 .dash-stat-sub { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+/* Dashboard spacing: keep the stats area breathable */
+.stat-grid { gap: 18px !important; margin: 22px 0 30px !important; }
+.stat { padding: 18px 20px !important; }
 </style>
 
 <div class="<?php echo empty($todayList) ? 'dash-bookings-empty' : ''; ?>">

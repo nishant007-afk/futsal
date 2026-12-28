@@ -174,9 +174,21 @@ require __DIR__ . '/../includes/header.php';
         <span class="dash-stat-sub">All-time, across your courts</span>
     </a>
     
-    <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/grounds'); ?>">
+    <a class="stat reveal dash-stat-link" href="<?php echo base_url("manager/grounds"); ?>">
         <h3>Reviews</h3>
-        <p class="stat-amount"><?php $revCount = 0; $revQ = $conn->query('SELECT COUNT(*) as c FROM reviews WHERE ground_id IN ('' . implode('', $myGroundIds) . '')'); if ($revQ): $r = $revQ->fetch_assoc(); $revCount = (int)$r['c']; endif; echo $revCount; ?></p>
+        <p class="stat-amount"><?php
+            $revCount = 0;
+            $groundIds = array_column($myGrounds, "id");
+            if (!empty($groundIds)):
+                $placeholders = implode(",", array_map("intval", $groundIds));
+                $revQ = $conn->query("SELECT COUNT(*) as c FROM reviews WHERE ground_id IN ($placeholders)");
+                if ($revQ):
+                    $r = $revQ->fetch_assoc();
+                    $revCount = (int)$r["c"];
+                endif;
+            endif;
+            echo $revCount;
+        ?></p>
         <span class="dash-stat-sub">Total review count</span>
     </a>
 <a class="stat reveal dash-stat-link" href="<?php echo base_url('manager/subscription'); ?>">
